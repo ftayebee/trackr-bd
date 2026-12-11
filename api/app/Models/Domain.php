@@ -3,13 +3,16 @@
 namespace App\Models;
 
 use App\Enums\DomainStatus;
+use App\Observers\DomainObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[ObservedBy(DomainObserver::class)]
 #[Fillable(['container_id', 'host', 'kind', 'record_type', 'expected_target', 'cdn_mode', 'status', 'status_reason', 'observed', 'check_attempts', 'checks_started_at', 'last_checked_at', 'next_check_at', 'verified_at', 'cert_expires_at'])]
 class Domain extends Model
 {
@@ -45,7 +48,7 @@ class Domain extends Model
     public function restartChecks(): void
     {
         $this->forceFill([
-            'status' => \App\Enums\DomainStatus::PendingDns,
+            'status' => DomainStatus::PendingDns,
             'check_attempts' => 0,
             'checks_started_at' => now(),
             'next_check_at' => now(),

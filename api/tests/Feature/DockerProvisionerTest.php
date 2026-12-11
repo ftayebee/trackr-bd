@@ -1,0 +1,315 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ContainerStatus;
+use App\Jobs\ProvisionContainerJob;
+use App\Models\Container;
+use App\Services\Gateway\InMemoryRouteBus;
+use App\Services\Gateway\RouteBus;
+use App\Services\Runtime\ContainerProvisioner;
+use App\Services\Runtime\DockerProvisioner;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
+use RuntimeException;
+use Tests\Support\FakeDocker;
+use Tests\TestCase;
+
+class DockerProvisionerTest extends TestCase
+{
+    private FakeDocker $docker;
+
+    private const IMAGE = 'gcr.io/cloud-tagging-10302018/gtm-cloud-image@sha256:59ef3fa649e2aebf831e354d42454cf80700a445bd9199acc3fcdd0a30fa3749';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['platform.provisioner' => 'docker', 'platform.docker.ready_timeout' => 5]);
+        $this->app->forgetInstance(ContainerProvisioner::class);
+        $this->docker = FakeDocker::install();
+        Sleep::fake(syncWithCarbon: true);
+    }
+
+    private function bus(): InMemoryRouteBus
+    {
+        return app(RouteBus::class);
+    }
+
+    private function containerWithConfig(): Container
+    {
+        [, $workspace] = $this->userWithWorkspace();
+        $container = $this->makeContainer($workspace);
+        $container->forceFill(['gtm_config' => self::CONFIG, 'gtm_container_id' => 'GTM-TEST1234', 'status' => ContainerStatus::Provisioning])->save();
+
+        return $container->fresh();
+    }
+
+    private function healthy(): void
+    {
+        Http::fake(['127.0.0.1:*/healthz' => Http::response('ok')]);
+    }
+
+    private function provision(Container $container): Container
+    {
+        (new ProvisionContainerJob($container))->handle(app(ContainerProvisioner::class));
+
+        return $container->fresh();
+    }
+
+    public function test_provision_runs_tagging_with_env_file_and_limits(): void
+    {
+        $this->healthy();
+        $container = $this->containerWithConfig();
+
+        $this->provision($container);
+
+        $run = $this->docker->commandsFor('run')[0];
+        $text = implode(' ', $run);
+        foreach ([
+            "--name trackr-{$container->public_id}",
+            '--network trackr',
+            '--env-file',
+            '--memory 256m',
+            '--cpus 0.25',
+            '--restart unless-stopped',
+            '-p 127.0.0.1:20000:8080',
+            '-e PORT=8080',
+            "-e PREVIEW_SERVER_URL=https://{$container->public_id}-preview.eu.trk.example.io",
+            "--label trackr.container={$container->public_id}",
+            '--label trackr.role=tagging',
+        ] as $part) {
+            $this->assertStringContainsString($part, $text);
+        }
+        $this->assertSame(self::IMAGE, end($run));
+        $this->assertStringNotContainsString(self::CONFIG, $this->docker->allCommandText(), 'config must never be a process argument');
+        $this->assertStringNotContainsString('fakeAuthValue', $this->docker->allCommandText());
+    }
+
+    public function test_plan_limits_and_local_overrides(): void
+    {
+        $this->healthy();
+        $container = $this->containerWithConfig();
+        config(['platform.docker.resource_overrides' => ['memory' => '512m']]);
+
+        $this->provision($container);
+
+        $text = implode(' ', $this->docker->commandsFor('run')[0]);
+        $this->assertStringContainsString('--memory 512m', $text);
+        $this->assertStringContainsString('--cpus 0.25', $text);
+    }
+
+    public function test_env_file_contains_config_and_is_deleted(): void
+    {
+        $this->healthy();
+        $this->provision($this->containerWithConfig());
+
+        $this->assertSame('CONTAINER_CONFIG='.self::CONFIG."\n", $this->docker->envFileContents);
+        $this->assertFileDoesNotExist($this->docker->envFilePath);
+    }
+
+    public function test_healthy_container_becomes_running_with_port_and_route(): void
+    {
+        $this->healthy();
+        $container = $this->provision($this->containerWithConfig());
+
+        $this->assertSame(ContainerStatus::Running, $container->status);
+        $this->assertNull($container->status_reason);
+        $this->assertSame(20000, $container->runtime['port']);
+        $this->assertSame(20000, $container->host_port);
+        $this->assertSame(self::IMAGE, $container->runtime['image']);
+        $this->assertNotNull($container->provisioned_at);
+        $route = $this->bus()->routes[$container->builtinHost()];
+        $this->assertSame('running', $route['state']);
+        $this->assertSame('127.0.0.1:20000', $route['upstream']);
+    }
+
+    public function test_unready_container_becomes_error_with_scrubbed_logs_and_is_removed(): void
+    {
+        Http::fake(['127.0.0.1:*/healthz' => Http::response('', 503)]);
+        $this->docker->logs = "Starting server\nFetching config gtm_auth=fakeAuthValue&gtm_preview=env-1 from ".self::CONFIG."\nstill waiting on upstream";
+        $container = $this->provision($this->containerWithConfig());
+
+        $this->assertSame(ContainerStatus::Error, $container->status);
+        $this->assertStringContainsString('did not become healthy within 5 seconds', $container->status_reason);
+        $this->assertStringNotContainsString(self::CONFIG, $container->status_reason);
+        $this->assertStringNotContainsString('fakeAuthValue', $container->status_reason);
+        $this->assertNull($container->runtime);
+        $this->assertContains(['docker', 'rm', '-f', "trackr-{$container->public_id}"], $this->docker->commands);
+        $this->assertSame('error', $this->bus()->routes[$container->builtinHost()]['state']);
+    }
+
+    public function test_google_404_is_explained_and_fails_fast(): void
+    {
+        Http::fake(['127.0.0.1:*/healthz' => fn () => throw new ConnectionException('refused')]);
+        $this->docker->crashAfterRun = true;
+        $this->docker->logs = 'Qa [HttpNotFoundError]: Fetching container from https://www.googletagmanager.com/server.js?id=GTM-TEST1234&gtm_preview=env-1&gtm_auth=fakeAuthValue failed: Received HTTP status code 404.';
+        $start = now();
+
+        $container = $this->provision($this->containerWithConfig());
+
+        $this->assertSame(ContainerStatus::Error, $container->status);
+        $this->assertSame("Google could not find this container config (HTTP 404). Copy it again from the server container's settings in GTM.", $container->status_reason);
+        $this->assertLessThan(5, $start->diffInSeconds(now()), 'a crash-looping container should fail without waiting for the full timeout');
+    }
+
+    public function test_docker_unavailable_sets_clear_error(): void
+    {
+        $this->docker->daemonDown = true;
+        $container = $this->provision($this->containerWithConfig());
+
+        $this->assertSame(ContainerStatus::Error, $container->status);
+        $this->assertSame('Docker is not reachable on this machine.', $container->status_reason);
+    }
+
+    public function test_deleted_before_the_job_runs_cleans_up_and_publishes_nothing(): void
+    {
+        $this->healthy();
+        $container = $this->containerWithConfig();
+        $job = new ProvisionContainerJob($container);
+        $this->docker->containers["trackr-{$container->public_id}"] = ['running' => true, 'port' => 1, 'restarts' => 0, 'container' => $container->public_id, 'oom' => false];
+        $container->delete();
+        $this->bus()->reset();
+
+        $job->handle(app(ContainerProvisioner::class));
+
+        $this->assertEmpty($this->docker->commandsFor('run'));
+        $this->assertContains(['docker', 'rm', '-f', "trackr-{$container->public_id}"], $this->docker->commands);
+        $this->assertEmpty($this->bus()->routes);
+    }
+
+    public function test_deleted_during_provisioning_is_torn_down(): void
+    {
+        $this->healthy();
+        $container = $this->containerWithConfig();
+        $this->docker->onRun = fn () => Container::whereKey($container->id)->first()->delete();
+
+        $this->provision($container);
+
+        $this->assertArrayNotHasKey("trackr-{$container->public_id}", $this->docker->containers);
+        $runningPuts = array_filter($this->bus()->puts, fn ($p) => $p[1]['state'] === 'running');
+        $this->assertSame([], $runningPuts, 'a deleted container must never be published as running');
+        $this->assertNull(Container::withTrashed()->find($container->id)->runtime);
+    }
+
+    public function test_paused_during_provisioning_stays_paused_and_is_torn_down(): void
+    {
+        $this->healthy();
+        $container = $this->containerWithConfig();
+        $this->docker->onRun = fn () => Container::whereKey($container->id)->first()->update(['status' => ContainerStatus::Paused]);
+
+        $container = $this->provision($container);
+
+        $this->assertSame(ContainerStatus::Paused, $container->status);
+        $this->assertArrayNotHasKey("trackr-{$container->public_id}", $this->docker->containers);
+        $this->assertSame('paused', $this->bus()->routes[$container->builtinHost()]['state']);
+    }
+
+    public function test_job_for_a_paused_container_does_nothing(): void
+    {
+        Queue::fake();
+        $container = $this->containerWithConfig();
+        $container->forceFill(['status' => ContainerStatus::Paused])->saveQuietly();
+
+        $container = $this->provision($container);
+
+        $this->assertSame(ContainerStatus::Paused, $container->status);
+        $this->assertEmpty($this->docker->commandsFor('run'));
+        Queue::assertNothingPushed();
+    }
+
+    public function test_each_container_gets_its_own_fixed_port(): void
+    {
+        $this->healthy();
+        $a = $this->provision($this->containerWithConfig());
+        $b = $this->provision($this->containerWithConfig());
+        $again = $this->provision($a);
+
+        $this->assertSame(20000, $a->host_port);
+        $this->assertSame(20001, $b->host_port);
+        $this->assertSame(20000, $again->runtime['port'], 'a redeploy keeps the same port');
+    }
+
+    public function test_port_held_by_another_program_moves_to_the_next(): void
+    {
+        $this->healthy();
+        $this->docker->takenPorts = [20000];
+
+        $container = $this->provision($this->containerWithConfig());
+
+        $this->assertSame(ContainerStatus::Running, $container->status);
+        $this->assertSame(20001, $container->host_port);
+        $this->assertSame(20001, $container->runtime['port']);
+    }
+
+    public function test_stale_env_files_are_swept(): void
+    {
+        $this->healthy();
+        $dir = config('platform.docker.env_dir');
+        File::ensureDirectoryExists($dir);
+        file_put_contents($old = $dir.'/leftover.env', 'CONTAINER_CONFIG=secret');
+        touch($old, time() - 3600);
+
+        $this->provision($this->containerWithConfig());
+
+        $this->assertFileDoesNotExist($old);
+    }
+
+    public function test_config_changed_during_provision_redispatches(): void
+    {
+        $this->healthy();
+        Queue::fake();
+        $container = $this->containerWithConfig();
+        $this->docker->onRun = fn () => Container::whereKey($container->id)->first()
+            ->forceFill(['gtm_config' => base64_encode('id=GTM-OTHER99&env=1&auth=x')])->save();
+
+        $this->provision($container);
+
+        Queue::assertPushed(ProvisionContainerJob::class, fn ($job) => $job->containerId === $container->id);
+    }
+
+    public function test_failed_does_not_overwrite_existing_reason(): void
+    {
+        $container = $this->containerWithConfig();
+        $container->forceFill(['status' => ContainerStatus::Error, 'status_reason' => 'Docker is not reachable on this machine.'])->save();
+
+        (new ProvisionContainerJob($container))->failed(new RuntimeException('boom'));
+        $this->assertSame('Docker is not reachable on this machine.', $container->fresh()->status_reason);
+
+        $other = $this->containerWithConfig();
+        (new ProvisionContainerJob($other))->failed(new RuntimeException('boom'));
+        $this->assertSame(ContainerStatus::Error, $other->fresh()->status);
+        $this->assertStringStartsWith('Provisioning failed', $other->fresh()->status_reason);
+    }
+
+    public function test_failed_scrubs_the_config_from_the_reason(): void
+    {
+        $container = $this->containerWithConfig();
+
+        (new ProvisionContainerJob($container))->failed(new RuntimeException('docker: poorly formatted env file near '.self::CONFIG.' fakeAuthValue'));
+
+        $reason = $container->fresh()->status_reason;
+        $this->assertStringNotContainsString(self::CONFIG, $reason);
+        $this->assertStringNotContainsString('fakeAuthValue', $reason);
+    }
+
+    public function test_scrub_handles_url_safe_configs(): void
+    {
+        $urlSafe = rtrim(strtr(base64_encode('id=GTM-TEST1234&env=1&auth=a?b>c~secretvalue'), '+/', '-_'), '=');
+
+        $out = DockerProvisioner::scrub('auth value a?b>c~secretvalue leaked', $urlSafe);
+
+        $this->assertStringNotContainsString('secretvalue', $out);
+    }
+
+    public function test_scrub_removes_raw_and_decoded_config_values(): void
+    {
+        $out = DockerProvisioner::scrub('a '.self::CONFIG.' b gtm_auth=fakeAuthValue&gtm_preview=env-1 c fakeAuthValue', self::CONFIG);
+
+        $this->assertStringNotContainsString(self::CONFIG, $out);
+        $this->assertStringNotContainsString('fakeAuthValue', $out);
+        $this->assertStringNotContainsString('env-1', $out);
+    }
+}

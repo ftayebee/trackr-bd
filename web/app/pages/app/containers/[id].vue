@@ -34,6 +34,8 @@ onBeforeUnmount(() => clearInterval(timer))
 
 const customDomains = computed(() => container.value?.domains?.filter(d => d.kind === 'custom') ?? [])
 const builtin = computed(() => container.value?.domains?.find(d => d.kind === 'builtin'))
+// The API decides scheme and port (https in production, http://…:8780 on the local gateway).
+const serverUrl = computed(() => container.value?.server_url ?? '')
 const canAddDomain = computed(() => auth.canManageInfra && customDomains.value.length < (container.value?.plan?.domain_limit ?? 0))
 
 function onDomainUpdated(d: Domain) {
@@ -118,7 +120,7 @@ const steps = computed(() => {
   const c = container.value
   if (!c) return []
   return [
-    { done: true, label: 'Container created', detail: `Built-in URL live at ${c.builtin_url.replace('https://', '')}` },
+    { done: true, label: 'Container created', detail: `Built-in URL live at ${c.builtin_url.replace(/^https?:\/\//, '')}` },
     { done: customDomains.value.some(d => d.status === 'active'), label: 'First-party domain', detail: customDomains.value.length ? customDomains.value.map(d => d.host).join(', ') : 'Add a subdomain of your site' },
     { done: c.has_config, label: 'GTM config', detail: c.gtm_container_id ?? 'Paste your server container config' },
   ]
@@ -141,9 +143,10 @@ const steps = computed(() => {
         <UiStatusBadge :status="container.status" class="mt-2" />
       </div>
 
-      <div v-if="container.runtime_simulated" class="mt-5 flex gap-3 rounded-xl border border-server/25 bg-server/5 px-4 py-3 text-sm">
+      <div v-if="container.runtime_simulated || container.certificates_simulated" class="mt-5 flex gap-3 rounded-xl border border-server/25 bg-server/5 px-4 py-3 text-sm">
         <svg viewBox="0 0 24 24" class="mt-0.5 h-4 w-4 shrink-0 text-server" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M12 8h.01M11 12h1v4h1" /></svg>
-        <p class="text-muted"><span class="text-fg">Development environment.</span> Containers are marked running and certificates issued without a real tracking gateway. DNS checks are real.</p>
+        <p v-if="container.runtime_simulated" class="text-muted"><span class="text-fg">Development environment.</span> Containers are marked running and certificates issued without a real tracking gateway. DNS checks are real.</p>
+        <p v-else class="text-muted"><span class="text-fg">Real runtime: Docker on this machine.</span> Your tagging server runs Google's image behind the local gateway. Certificates are simulated, so custom domains are not served over HTTPS yet.</p>
       </div>
 
       <!-- Setup progress -->
@@ -205,9 +208,9 @@ const steps = computed(() => {
             <p class="mt-1 text-xs text-muted">In GTM, set this as the container's server URL once your domain is active:</p>
             <div class="mt-3 flex items-center gap-1 rounded-lg border border-line bg-ink-2 px-3 py-2">
               <span class="mono min-w-0 flex-1 truncate text-xs text-server">
-                https://{{ customDomains.find(d => d.status === 'active')?.host ?? builtin?.host }}
+                {{ serverUrl }}
               </span>
-              <UiCopy :value="`https://${customDomains.find(d => d.status === 'active')?.host ?? builtin?.host}`" />
+              <UiCopy :value="serverUrl" />
             </div>
           </div>
 

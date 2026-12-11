@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Services\Gateway;
+
+/**
+ * Write side of the gateway configuration bus (docs/05 §3.2, bus schema 1).
+ * The Go gateway reads gw:routes and follows cfg:updates.
+ */
+interface RouteBus
+{
+    public const SCHEMA = '1';
+
+    /** Write one host's route and notify gateways. */
+    public function put(string $host, array $route): void;
+
+    /** Remove one host and notify gateways. */
+    public function forget(string $host): void;
+
+    /** Replace every route at once (host => route) and tell gateways to reload. */
+    public function replaceAll(array $routesByHost): void;
+
+    /** False when the bus has never been written (e.g. Redis restarted empty). */
+    public function isInitialized(): bool;
+}

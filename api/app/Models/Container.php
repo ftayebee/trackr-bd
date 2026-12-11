@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Enums\ContainerStatus;
+use App\Observers\ContainerObserver;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
-#[Fillable(['workspace_id', 'region_id', 'plan_id', 'name', 'gtm_config', 'gtm_container_id', 'status', 'status_reason', 'limit_state', 'provisioned_at'])]
+#[ObservedBy(ContainerObserver::class)]
+#[Fillable(['workspace_id', 'region_id', 'plan_id', 'name', 'gtm_config', 'gtm_container_id', 'status', 'status_reason', 'limit_state', 'provisioned_at', 'runtime'])]
 #[Hidden(['gtm_config', 'api_key_hash'])]
 class Container extends Model
 {
@@ -32,6 +35,8 @@ class Container extends Model
             'gtm_config' => 'encrypted',
             'status' => ContainerStatus::class,
             'provisioned_at' => 'datetime',
+            'runtime' => 'array',
+            'host_port' => 'integer',
         ];
     }
 

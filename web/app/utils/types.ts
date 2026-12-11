@@ -57,12 +57,14 @@ export interface Container {
   has_config: boolean
   gtm_container_id: string | null
   builtin_url: string
+  server_url: string
   region?: Region
   plan?: Plan
   domains?: Domain[]
   domains_count?: number
   api_key_hint: string | null
   runtime_simulated: boolean
+  certificates_simulated: boolean
   provisioned_at: string | null
   created_at: string
 }

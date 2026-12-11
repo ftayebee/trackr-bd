@@ -5,13 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Enums\ContainerStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ContainerResource;
+use App\Jobs\DeprovisionContainerJob;
 use App\Jobs\ProvisionContainerJob;
 use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\Plan;
 use App\Models\Region;
 use App\Models\Workspace;
-use App\Services\Runtime\ContainerProvisioner;
 use App\Support\GtmConfig;
 use Closure;
 use Illuminate\Http\Request;
@@ -91,6 +91,7 @@ class ContainerController extends Controller
     public function updateConfig(Request $request, Container $container)
     {
         $this->authorize('update', $container);
+        abort_if($container->status === ContainerStatus::Disabled, 409, 'This container has been disabled by the platform. Contact support to re-enable it.');
         $data = $request->validate(['gtm_config' => ['required', 'string', 'max:2000', $this->configRule()]]);
 
         $this->applyConfig($container, $data['gtm_config']);
@@ -108,14 +109,15 @@ class ContainerController extends Controller
         return response()->json(['api_key' => $key, 'api_key_hint' => '••••'.$container->api_key_hint]);
     }
 
-    public function destroy(Container $container, ContainerProvisioner $provisioner)
+    public function destroy(Container $container)
     {
         $this->authorize('delete', $container);
 
-        $provisioner->deprovision($container);
+        $hosts = $container->domains()->pluck('host')->all();
         AuditLog::record('container.deleted', $container, $container->workspace, ['name' => $container->name]);
         $container->domains()->delete();
         $container->delete();
+        DeprovisionContainerJob::dispatch($container->public_id, $hosts);
 
         return response()->noContent();
     }
@@ -123,14 +125,16 @@ class ContainerController extends Controller
     private function applyConfig(Container $container, string $raw): void
     {
         $config = GtmConfig::parse($raw);
+        $container->forceFill(['gtm_config' => $config->raw, 'gtm_container_id' => $config->containerId]);
 
-        $container->forceFill([
-            'gtm_config' => $config->raw,
-            'gtm_container_id' => $config->containerId,
-            'status' => ContainerStatus::Provisioning,
-            'status_reason' => null,
-        ])->save();
+        // A paused container keeps the new config and deploys it when resumed.
+        if ($container->status === ContainerStatus::Paused) {
+            $container->save();
 
+            return;
+        }
+
+        $container->forceFill(['status' => ContainerStatus::Provisioning, 'status_reason' => null])->save();
         ProvisionContainerJob::dispatch($container);
     }
 

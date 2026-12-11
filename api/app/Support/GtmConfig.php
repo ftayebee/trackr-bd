@@ -20,6 +20,11 @@ final class GtmConfig
     public static function parse(string $config): self
     {
         $raw = trim($config);
+        // One line of base64 only. base64_decode() skips embedded whitespace, so without this
+        // a pasted value could smuggle extra lines into the runtime's env file.
+        if (! preg_match('/^[A-Za-z0-9+\/_=-]+$/', $raw)) {
+            throw new InvalidArgumentException('The config string must be a single line with no spaces. Copy it again from GTM: Admin > Container settings.');
+        }
         $decoded = base64_decode(strtr($raw, '-_', '+/'), true);
 
         if ($decoded === false || $decoded === '') {

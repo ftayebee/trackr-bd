@@ -5,7 +5,9 @@ namespace App\Services\Dns;
 final class DnsAnswer
 {
     public const OK = 'ok';
+
     public const NXDOMAIN = 'nxdomain';
+
     public const ERROR = 'error';
 
     /**

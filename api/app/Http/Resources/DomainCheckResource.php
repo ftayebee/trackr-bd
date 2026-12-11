@@ -2,10 +2,11 @@
 
 namespace App\Http\Resources;
 
+use App\Models\DomainCheck;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin \App\Models\DomainCheck */
+/** @mixin DomainCheck */
 class DomainCheckResource extends JsonResource
 {
     public function toArray(Request $request): array

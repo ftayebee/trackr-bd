@@ -1,0 +1,207 @@
+package proxy
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"testing"
+
+	"trackr/gateway/internal/logx"
+	"trackr/gateway/internal/routes"
+)
+
+type fakeTable struct {
+	loaded bool
+	m      map[string]routes.Route
+}
+
+func (f *fakeTable) Loaded() bool { return f.loaded }
+func (f *fakeTable) Lookup(h string) (routes.Route, bool) {
+	r, ok := f.m[routes.NormalizeHost(h)]
+	return r, ok
+}
+
+const host = "qqmc59sw.eu.trk.localhost"
+
+// upstream echoes the request headers it received as JSON.
+func newUpstream(t *testing.T) *httptest.Server {
+	t.Helper()
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"host":  r.Host,
+			"xff":   r.Header.Get("X-Forwarded-For"),
+			"xfh":   r.Header.Get("X-Forwarded-Host"),
+			"xfp":   r.Header.Get("X-Forwarded-Proto"),
+			"reqid": r.Header.Get("X-Gw-Request-Id"),
+			"path":  r.URL.RequestURI(),
+		})
+	}))
+	t.Cleanup(up.Close)
+	return up
+}
+
+func setup(t *testing.T, r routes.Route) (http.Handler, *bytes.Buffer) {
+	t.Helper()
+	buf := &bytes.Buffer{}
+	tb := &fakeTable{loaded: true, m: map[string]routes.Route{host: r}}
+	return New(tb, logx.New(buf)), buf
+}
+
+func do(h http.Handler, method, target, hostHeader string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, target, nil)
+	req.Host = hostHeader
+	req.RemoteAddr = "203.0.113.9:5555"
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestGatewayHealth(t *testing.T) {
+	tb := &fakeTable{}
+	h := New(tb, logx.New(io.Discard))
+
+	if rec := do(h, "GET", "/_gw/health", "anything"); rec.Code != 503 {
+		t.Errorf("before load: %d, want 503", rec.Code)
+	}
+	tb.loaded = true
+	rec := do(h, "GET", "/_gw/health", "anything")
+	if rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != "ok" {
+		t.Errorf("after load: %d %q", rec.Code, rec.Body.String())
+	}
+}
+
+func TestUnknownHostIs421(t *testing.T) {
+	h, _ := setup(t, routes.Route{Container: "qqmc59sw", State: "running"})
+	if rec := do(h, "GET", "/g/collect", "nope.eu.trk.localhost"); rec.Code != http.StatusMisdirectedRequest {
+		t.Errorf("got %d, want 421", rec.Code)
+	}
+}
+
+func TestNotReadyTableIs503ForTraffic(t *testing.T) {
+	h := New(&fakeTable{}, logx.New(io.Discard))
+	if rec := do(h, "GET", "/g/collect", host); rec.Code != 503 {
+		t.Errorf("got %d, want 503 while routes are not loaded", rec.Code)
+	}
+}
+
+func TestHealthyIsOkInEveryState(t *testing.T) {
+	for _, st := range []string{"awaiting_config", "provisioning", "running", "error", "paused", "disabled"} {
+		h, _ := setup(t, routes.Route{Container: "qqmc59sw", State: st, LimitState: "blocked"})
+		rec := do(h, "GET", "/healthy", host)
+		if rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != "ok" {
+			t.Errorf("state %s: %d %q", st, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+func TestBlockedAndDisabledAre403(t *testing.T) {
+	up := newUpstream(t)
+	for _, r := range []routes.Route{
+		{Container: "c", State: "running", LimitState: "blocked", Upstream: up.Listener.Addr().String()},
+		{Container: "c", State: "disabled", LimitState: "ok"},
+	} {
+		h, _ := setup(t, r)
+		if rec := do(h, "GET", "/g/collect", host); rec.Code != 403 {
+			t.Errorf("%+v: got %d, want 403", r, rec.Code)
+		}
+	}
+}
+
+func TestNotRunningStatesAre503WithJSON(t *testing.T) {
+	for _, st := range []string{"provisioning", "error", "paused", "awaiting_config"} {
+		h, _ := setup(t, routes.Route{Container: "c", State: st, LimitState: "ok"})
+		rec := do(h, "GET", "/g/collect", host)
+		if rec.Code != 503 || rec.Header().Get("Retry-After") != "30" {
+			t.Errorf("%s: %d retry-after=%q", st, rec.Code, rec.Header().Get("Retry-After"))
+		}
+		var body map[string]string
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body["error"] != "container_not_running" || body["state"] != st {
+			t.Errorf("%s: body %q", st, rec.Body.String())
+		}
+	}
+}
+
+func TestRunningIsProxiedWithForwardingHeaders(t *testing.T) {
+	up := newUpstream(t)
+	h, _ := setup(t, routes.Route{Container: "qqmc59sw", State: "running", LimitState: "warn", Upstream: up.Listener.Addr().String()})
+
+	rec := do(h, "GET", "/g/collect?v=2&en=page_view", "QQMC59SW.eu.trk.localhost:8780")
+	if rec.Code != 200 {
+		t.Fatalf("got %d: %s", rec.Code, rec.Body.String())
+	}
+	var got map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	id := rec.Header().Get("X-Gw-Request-Id")
+	if !regexp.MustCompile(`^[0-9a-f]{32}$`).MatchString(id) {
+		t.Errorf("response request id %q", id)
+	}
+	if got["reqid"] != id {
+		t.Errorf("upstream saw request id %q, client got %q", got["reqid"], id)
+	}
+	if got["host"] != "QQMC59SW.eu.trk.localhost:8780" {
+		t.Errorf("upstream Host = %q; the original Host must be kept for first-party cookies", got["host"])
+	}
+	if got["xff"] != "203.0.113.9" || got["xfh"] != "QQMC59SW.eu.trk.localhost:8780" || got["xfp"] != "http" {
+		t.Errorf("forwarding headers: %+v", got)
+	}
+	if got["path"] != "/g/collect?v=2&en=page_view" {
+		t.Errorf("path %q", got["path"])
+	}
+}
+
+func TestClientSuppliedForwardingHeadersAreReplaced(t *testing.T) {
+	up := newUpstream(t)
+	h, _ := setup(t, routes.Route{Container: "c", State: "running", Upstream: up.Listener.Addr().String()})
+	req := httptest.NewRequest("GET", "/x", nil)
+	req.Host = host
+	req.RemoteAddr = "203.0.113.9:5555"
+	req.Header.Set("X-Forwarded-For", "6.6.6.6")
+	req.Header.Set("X-Gw-Request-Id", "spoofed")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	var got map[string]string
+	_ = json.Unmarshal(rec.Body.Bytes(), &got)
+	if got["xff"] != "203.0.113.9" || got["reqid"] == "spoofed" {
+		t.Errorf("client headers leaked through: %+v", got)
+	}
+}
+
+func TestDeadUpstreamIs502JSON(t *testing.T) {
+	l, _ := net.Listen("tcp", "127.0.0.1:0")
+	dead := l.Addr().String()
+	_ = l.Close()
+	h, _ := setup(t, routes.Route{Container: "c", State: "running", Upstream: dead})
+
+	rec := do(h, "GET", "/g/collect", host)
+	if rec.Code != 502 || !strings.Contains(rec.Body.String(), `"upstream_unavailable"`) {
+		t.Errorf("got %d %q", rec.Code, rec.Body.String())
+	}
+}
+
+func TestLogLineHasNoIPOrQuery(t *testing.T) {
+	up := newUpstream(t)
+	h, buf := setup(t, routes.Route{Container: "qqmc59sw", State: "running", Upstream: up.Listener.Addr().String()})
+
+	do(h, "GET", "/g/collect?v=2&en=page_view&uip=1.2.3.4", host)
+
+	line := buf.String()
+	for _, want := range []string{`"ga4_event":"page_view"`, `"path":"/g/collect"`, `"container":"qqmc59sw"`, `"status":200`, `"request_id":"`} {
+		if !strings.Contains(line, want) {
+			t.Errorf("log line missing %s: %s", want, line)
+		}
+	}
+	for _, banned := range []string{"203.0.113.9", "1.2.3.4", "uip", "v=2"} {
+		if strings.Contains(line, banned) {
+			t.Errorf("log line leaks %q: %s", banned, line)
+		}
+	}
+}

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Domain;
 use App\Notifications\DomainStatusChanged;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -111,7 +112,7 @@ class DomainVerificationTest extends TestCase
     public function test_resolver_outage_keeps_state_and_says_so(): void
     {
         [, $container] = $this->setUpContainer();
-        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response('', 503)]);
+        Http::fake(['*' => Http::response('', 503)]);
 
         $res = $this->postJson("/api/v1/containers/{$container->id}/domains", ['host' => 'data.shop.com'])
             ->assertJsonPath('data.status', 'pending_dns');

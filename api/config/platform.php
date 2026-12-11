@@ -19,6 +19,47 @@ return [
     'provisioner' => env('PLATFORM_PROVISIONER', 'simulated'),
     'cert_issuer' => env('PLATFORM_CERT_ISSUER', 'simulated'),
 
+    /*
+    | Gateway (Go data plane). The bus is the Redis connection the gateway reads;
+    | "memory" keeps routes in-process (tests, or no gateway running).
+    | Public scheme/port only shape the URLs shown to users: locally the gateway is
+    | plain HTTP on 8780; in production it is https with no port.
+    */
+    'gateway' => [
+        'bus' => env('GATEWAY_BUS', 'memory'),
+        'connection' => 'gateway',
+        'public_scheme' => env('GATEWAY_PUBLIC_SCHEME', 'https'),
+        'public_port' => env('GATEWAY_PUBLIC_PORT') ?: null,
+    ],
+
+    /*
+    | Docker runtime (PLATFORM_PROVISIONER=docker): one gtm-cloud-image container
+    | per customer container on this machine. Stand-in for Nomad (docs/05 §3.4).
+    */
+    'docker' => [
+        'binary' => env('DOCKER_BINARY', 'docker'),
+        // Pinned by digest (docs/05 §3.3); bump through a controlled rollout.
+        'image' => env('SGTM_IMAGE', 'gcr.io/cloud-tagging-10302018/gtm-cloud-image@sha256:59ef3fa649e2aebf831e354d42454cf80700a445bd9199acc3fcdd0a30fa3749'),
+        'network' => env('DOCKER_NETWORK', 'trackr'),
+        'bind_host' => env('DOCKER_BIND_HOST', '127.0.0.1'),
+        'ready_timeout' => (int) env('SGTM_READY_TIMEOUT', 120),
+        // Each container gets a fixed host port from this range (127.0.0.1 only).
+        'port_range' => [(int) env('SGTM_PORT_MIN', 20000), (int) env('SGTM_PORT_MAX', 29999)],
+        // Secret env files live here for the length of one `docker run`; stale ones are swept.
+        'env_dir' => storage_path('app/private/sgtm-env'),
+        // Memory / CPU per plan (docs/05 §3.3).
+        'limits' => [
+            'free' => ['memory' => '256m', 'cpus' => '0.25'],
+            'pro' => ['memory' => '512m', 'cpus' => '1'],
+            'business' => ['memory' => '1g', 'cpus' => '2'],
+        ],
+        // Local relaxation, e.g. SGTM_MEMORY_OVERRIDE=512m, if the image will not boot at plan limits.
+        'resource_overrides' => array_filter([
+            'memory' => env('SGTM_MEMORY_OVERRIDE'),
+            'cpus' => env('SGTM_CPUS_OVERRIDE'),
+        ]),
+    ],
+
     'dns' => [
         // Resolvers queried for each check (DNS-over-HTTPS JSON APIs).
         'resolvers' => array_filter(explode(',', env('DNS_RESOLVERS', 'cloudflare,google'))),

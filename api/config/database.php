@@ -166,6 +166,18 @@ return [
             'backoff_cap' => env('REDIS_BACKOFF_CAP', 1000),
         ],
 
+        // Gateway configuration bus (docs/05 §3.2). No key prefix: the Go gateway reads
+        // gw:routes / gw:schema and subscribes to cfg:updates by these exact names.
+        'gateway' => [
+            'url' => env('GATEWAY_REDIS_URL'),
+            'host' => env('GATEWAY_REDIS_HOST', env('REDIS_HOST', '127.0.0.1')),
+            'username' => env('REDIS_USERNAME'),
+            'password' => env('REDIS_PASSWORD'),
+            'port' => env('GATEWAY_REDIS_PORT', env('REDIS_PORT', '6379')),
+            'database' => env('GATEWAY_REDIS_DB', '2'),
+            'options' => ['prefix' => ''],
+        ],
+
         'cache' => [
             'url' => env('REDIS_URL'),
             'host' => env('REDIS_HOST', '127.0.0.1'),

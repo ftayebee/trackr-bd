@@ -3,8 +3,13 @@
 namespace App\Providers;
 
 use App\Services\Dns\ResolverPool;
+use App\Services\Gateway\InMemoryRouteBus;
+use App\Services\Gateway\RedisRouteBus;
+use App\Services\Gateway\RouteBus;
 use App\Services\Runtime\CertificateIssuer;
 use App\Services\Runtime\ContainerProvisioner;
+use App\Services\Runtime\Docker\DockerCli;
+use App\Services\Runtime\DockerProvisioner;
 use App\Services\Runtime\SimulatedCertificateIssuer;
 use App\Services\Runtime\SimulatedProvisioner;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -18,8 +23,17 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ResolverPool::class, fn () => ResolverPool::fromConfig());
 
+        $this->app->singleton(RouteBus::class, fn () => match (config('platform.gateway.bus')) {
+            'redis' => new RedisRouteBus(config('platform.gateway.connection')),
+            'memory' => new InMemoryRouteBus,
+            default => throw new InvalidArgumentException('Unknown gateway bus: '.config('platform.gateway.bus')),
+        });
+
+        $this->app->bind(DockerCli::class, fn () => new DockerCli(config('platform.docker.binary')));
+
         $this->app->singleton(ContainerProvisioner::class, fn () => match (config('platform.provisioner')) {
             'simulated' => new SimulatedProvisioner,
+            'docker' => $this->app->make(DockerProvisioner::class),
             default => throw new InvalidArgumentException('Unknown provisioner: '.config('platform.provisioner')),
         });
 

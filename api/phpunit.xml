@@ -32,5 +32,11 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="TRACKING_BASE_DOMAIN" value="trk.example.io"/>
+        <env name="PLATFORM_PROVISIONER" value="simulated"/>
+        <env name="PLATFORM_CERT_ISSUER" value="simulated"/>
+        <env name="GATEWAY_BUS" value="memory"/>
+        <env name="GATEWAY_PUBLIC_SCHEME" value="https"/>
+        <env name="GATEWAY_PUBLIC_PORT" value=""/>
     </php>
 </phpunit>

@@ -12,6 +12,6 @@ class ListWorkspaces extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            ];
+        ];
     }
 }

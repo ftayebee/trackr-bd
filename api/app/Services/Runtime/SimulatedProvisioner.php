@@ -23,9 +23,9 @@ final class SimulatedProvisioner implements ContainerProvisioner
         ])->save();
     }
 
-    public function deprovision(Container $container): void
+    public function deprovision(string $publicId): void
     {
-        Log::info('Simulated deprovision', ['container' => $container->public_id]);
+        Log::info('Simulated deprovision', ['container' => $publicId]);
     }
 
     public function isSimulated(): bool

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\WorkspaceRole;
 use App\Models\User;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\WorkspaceInvitationNotification;
@@ -69,8 +70,8 @@ class WorkspaceTest extends TestCase
         [$owner, $workspace] = $this->userWithWorkspace();
         $viewer = User::factory()->create();
         $developer = User::factory()->create();
-        $workspace->addMember($viewer, \App\Enums\WorkspaceRole::Viewer);
-        $workspace->addMember($developer, \App\Enums\WorkspaceRole::Developer);
+        $workspace->addMember($viewer, WorkspaceRole::Viewer);
+        $workspace->addMember($developer, WorkspaceRole::Developer);
 
         // Viewer: read only.
         $this->actingAs($viewer)->getJson("/api/v1/workspaces/{$workspace->id}/containers")->assertOk();
