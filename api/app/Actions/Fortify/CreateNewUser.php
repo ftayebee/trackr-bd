@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Actions\Fortify;
+
+use App\Models\AuditLog;
+use App\Models\User;
+use App\Models\Workspace;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Laravel\Fortify\Contracts\CreatesNewUsers;
+
+class CreateNewUser implements CreatesNewUsers
+{
+    use PasswordValidationRules;
+
+    /**
+     * Validate and create a newly registered user.
+     *
+     * @param  array<string, string>  $input
+     *
+     * @throws ValidationException
+     */
+    public function create(array $input): User
+    {
+        Validator::make($input, [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'email:rfc',
+                'max:255',
+                Rule::unique(User::class),
+            ],
+            'password' => $this->passwordRules(),
+        ])->validate();
+
+        return DB::transaction(function () use ($input) {
+            $user = User::create([
+                'name' => $input['name'],
+                'email' => strtolower($input['email']),
+                'password' => Hash::make($input['password']),
+            ]);
+
+            // Every account starts with a personal workspace.
+            $workspace = Workspace::createFor($user, trim(strtok($input['name'], ' '))."'s workspace");
+            AuditLog::create([
+                'workspace_id' => $workspace->id,
+                'actor_id' => $user->id,
+                'action' => 'workspace.created',
+                'subject_type' => $workspace->getMorphClass(),
+                'subject_id' => $workspace->id,
+                'created_at' => now(),
+            ]);
+
+            return $user;
+        });
+    }
+}

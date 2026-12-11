@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Design tokens: a dark "signal" palette. Lime = live signal, cyan = server, ink = background. */
+@theme {
+  --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-ink: #07090d;
+  --color-ink-2: #0b0e14;
+  --color-surface: #0f131b;
+  --color-surface-2: #151a24;
+  --color-line: #1f2733;
+  --color-line-2: #2b3543;
+  --color-fg: #e9eef6;
+  --color-muted: #8a96aa;
+  --color-faint: #5b6678;
+
+  --color-signal: #c8f560;
+  --color-signal-dim: #93b83f;
+  --color-server: #4fd8ff;
+  --color-ok: #43d99b;
+  --color-warn: #ffb74a;
+  --color-bad: #ff6274;
+
+  --radius-card: 14px;
+}
+
+@layer base {
+  html { background: var(--color-ink); color: var(--color-fg); color-scheme: dark; }
+  body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  ::selection { background: color-mix(in oklab, var(--color-signal) 35%, transparent); }
+  :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; border-radius: 6px; }
+}
+
+@layer components {
+  .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+  .label { @apply block text-xs font-medium uppercase tracking-[0.08em] text-muted mb-1.5; }
+  .input {
+    @apply w-full rounded-lg border border-line-2 bg-ink-2 px-3 py-2.5 text-sm text-fg placeholder:text-faint
+      transition focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20;
+  }
+  .mono { font-family: var(--font-mono); font-feature-settings: "zero" 1; }
+}
+
+/* Buttons are utilities so they can compose (@apply btn) and take variants. */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium whitespace-nowrap transition
+    disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-signal text-ink hover:bg-[#d6ff7a] active:translate-y-px;
+}
+@utility btn-ghost {
+  @apply btn border border-line-2 text-fg hover:border-faint hover:bg-surface-2;
+}
+@utility btn-danger {
+  @apply btn border border-bad/40 text-bad hover:bg-bad/10;
+}

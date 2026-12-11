@@ -1,0 +1,66 @@
+
+######## server.json  exportFormatVersion=2
+container usageContext: ["SERVER"] name: SA - [ECOM.STP] SERVER
+
+== client (2)
+ - Data Client | type=cvt_224356485_31 | responseStatusCode=200; generateClientId=true; responseBody=timestamp; prolongCookies=true; httpOnlyCookie=false; responseBodyGet=false; acceptMultipleEvents=false; exposeFPIDCookie=false
+ - GA4 | type=gaaw_client | cookieDomain=auto; cookieMaxAgeInSec=63072000; activateDefaultPaths=true; cookiePath=/; migrateFromJsClientId=false; cookieManagement=server; cookieName=FPID
+
+== tag (8)
+ - [Stape] GA4 - Base | type=sgtmgaaw | firing=["64"] | redactVisitorIp=false; epToIncludeDropdown=all; upToIncludeDropdown=all
+ - [Stape] Meta - InitiateCheckout | type=cvt_5TP8W | firing=["59"] | logType=debug; adStorageConsent=optional; eventNameStandard=InitiateCheckout; generateFbp=true; overrideCookieDomain=false; userDataList=[list 9]; accessToken={{const - meta_capi_token}}; inheritEventName=override; actionSource=website; pixelId={{const - meta_pixel_id}}; useHttpOnlyCookie=false; itemIdKey=; customDataList=[list 5]; useOptimisticScenario=false; bigQueryLogType=no; eventName=standard; serverEventDataList=[list 1]; enableMultipixelSetup=false; enableEventEnhancement=true
+ - [Stape] Meta - Purchase | type=cvt_5TP8W | firing=["39"] | logType=debug; adStorageConsent=optional; eventNameStandard=Purchase; generateFbp=true; overrideCookieDomain=false; userDataList=[list 9]; accessToken={{const - meta_capi_token}}; inheritEventName=override; actionSource=website; pixelId={{const - meta_pixel_id}}; useHttpOnlyCookie=false; itemIdKey=; customDataList=[list 5]; useOptimisticScenario=false; bigQueryLogType=no; eventName=standard; serverEventDataList=[list 1]; enableMultipixelSetup=false; enableEventEnhancement=true
+ - [Stape] Meta - ViewContent | type=cvt_5TP8W | firing=["62"] | logType=debug; adStorageConsent=optional; eventNameStandard=ViewContent; generateFbp=true; overrideCookieDomain=false; userDataList=[list 5]; accessToken={{const - meta_capi_token}}; inheritEventName=override; actionSource=website; pixelId={{const - meta_pixel_id}}; useHttpOnlyCookie=false; itemIdKey=; customDataList=[list 4]; useOptimisticScenario=false; bigQueryLogType=no; eventName=standard; serverEventDataList=[list 1]; enableMultipixelSetup=false; enableEventEnhancement=true
+ - [Stape] Meta - AddToCart | type=cvt_5TP8W | firing=["24"] | logType=debug; adStorageConsent=optional; eventNameStandard=AddToCart; generateFbp=true; overrideCookieDomain=false; userDataList=[list 5]; accessToken={{const - meta_capi_token}}; inheritEventName=override; actionSource=website; pixelId={{const - meta_pixel_id}}; useHttpOnlyCookie=false; itemIdKey=; customDataList=[list 4]; useOptimisticScenario=false; bigQueryLogType=no; eventName=standard; serverEventDataList=[list 1]; enableMultipixelSetup=false; enableEventEnhancement=true
+ - [Stape] Meta - AddPaymentInfo | type=cvt_5TP8W | firing=["78"] | logType=debug; adStorageConsent=optional; eventNameStandard=AddPaymentInfo; generateFbp=true; overrideCookieDomain=false; userDataList=[list 9]; accessToken={{const - meta_capi_token}}; inheritEventName=override; actionSource=website; pixelId={{const - meta_pixel_id}}; useHttpOnlyCookie=false; itemIdKey=; customDataList=[list 4]; useOptimisticScenario=false; bigQueryLogType=no; eventName=standard; serverEventDataList=[list 1]; enableMultipixelSetup=false; enableEventEnhancement=true
+ - [Stape] Meta - Search | type=cvt_5TP8W | firing=["11"] | logType=debug; adStorageConsent=optional; eventNameStandard=Search; generateFbp=true; overrideCookieDomain=false; userDataList=[list 5]; accessToken={{const - meta_capi_token}}; inheritEventName=override; actionSource=website; pixelId={{const - meta_pixel_id}}; useHttpOnlyCookie=false; itemIdKey=; customDataList=[list 1]; useOptimisticScenario=false; bigQueryLogType=no; eventName=standard; serverEventDataList=[list 1]; enableMultipixelSetup=false; enableEventEnhancement=true
+ - [Stape] Meta - PageView | type=cvt_5TP8W | firing=["8"] | logType=debug; adStorageConsent=optional; eventNameStandard=PageView; generateFbp=true; overrideCookieDomain=false; accessToken={{const - meta_capi_token}}; inheritEventName=override; actionSource=website; pixelId={{const - meta_pixel_id}}; useHttpOnlyCookie=false; itemIdKey=; useOptimisticScenario=false; bigQueryLogType=no; eventName=standard; serverEventDataList=[list 1]; enableMultipixelSetup=false; enableEventEnhancement=true
+
+== trigger (11)
+ - dc - page_view | type=CUSTOM_EVENT | id=8 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"page_view"}]}]
+ - dc - search | type=CUSTOM_EVENT | id=11 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"search"}]}]
+ - ga4 - begin_checkout | type=CUSTOM_EVENT | id=17 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"begin_checkout"}]}]
+ - dc - add_to_cart | type=CUSTOM_EVENT | id=24 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"add_to_cart"}]}]
+ - dc - purchase | type=CUSTOM_EVENT | id=39 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"purchase"}]}]
+ - ga4 - purchase | type=CUSTOM_EVENT | id=53 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"purchase"}]}]
+ - dc - begin_checkout | type=CUSTOM_EVENT | id=59 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"begin_checkout"}]}]
+ - dc - view_item | type=CUSTOM_EVENT | id=62 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"view_item"}]}]
+ - clientName - GA4 | type=ALWAYS | id=64 | [{"type":"CONTAINS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{Client Name}}"},{"type":"TEMPLATE","key":"arg1","value":"GA4"}]}]
+ - ga4 - add_to_cart | type=CUSTOM_EVENT | id=71 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"add_to_cart"}]}]
+ - dc - add_payment_info | type=CUSTOM_EVENT | id=78 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"add_payment_info"}]}]
+
+== variable (19)
+ - ed - event_id | type=ed | setDefaultValue=false; keyPath=event_id
+ - ed - value | type=ed | setDefaultValue=false; keyPath=value
+ - ed - currency | type=ed | setDefaultValue=false; keyPath=currency
+ - ed - user_id | type=ed | setDefaultValue=false; keyPath=user_id
+ - ed - email_address | type=ed | setDefaultValue=false; keyPath=email_address
+ - ed - last_name | type=ed | setDefaultValue=false; keyPath=last_name
+ - ed - first_name | type=ed | setDefaultValue=false; keyPath=first_name
+ - ed - phone_number | type=ed | setDefaultValue=false; keyPath=phone_number
+ - meta_contents | type=ed | setDefaultValue=false; keyPath=meta_contents
+ - const - meta_capi_token | type=c | value=PUT_YOUR_VALUE_HERE
+ - ed - postal_code | type=ed | setDefaultValue=false; keyPath=postal_code
+ - ed - city | type=ed | setDefaultValue=false; keyPath=city
+ - ed - region | type=ed | setDefaultValue=false; keyPath=region
+ - ed - country | type=ed | setDefaultValue=false; keyPath=country
+ - ed - search_string | type=ed | setDefaultValue=false; keyPath=search_string
+ - ed - transaction_id | type=ed | setDefaultValue=false; keyPath=transaction_id
+ - meta_content_ids | type=ed | setDefaultValue=false; keyPath=meta_content_ids
+ - ed - num_items | type=ed | setDefaultValue=false; keyPath=num_items
+ - const - meta_pixel_id | type=c | value=PUT_YOUR_VALUE_HERE
+
+== builtInVariable (2)
+ - Event Name
+ - Client Name
+
+== customTemplate (2)
+ - Data Client | gallery: /
+ - Facebook Conversion API | gallery: stape-io/facebook-tag
+
+== folder (3)
+ - [Stape] Event Data
+ - [Stape] Meta
+ - [Stape] GA4
+
+== transformation (0)

@@ -1,0 +1,65 @@
+<template>
+  <section id="how" aria-labelledby="how-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
+    <div class="mx-auto max-w-6xl px-5 sm:px-8">
+      <LandingSectionHeading id="how-title" index="01" eyebrow="How it works" title="Three steps. The first one already gives you a URL.">
+        No servers to size and no Cloud Run to babysit. Steps 2 and 3 do not depend on each other, so DNS can propagate while you set up GTM.
+      </LandingSectionHeading>
+
+      <ol class="mt-14 grid gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line lg:grid-cols-3">
+        <!-- 1 -->
+        <li class="flex flex-col bg-ink-2 p-6 sm:p-8">
+          <div class="flex items-baseline justify-between">
+            <span class="mono text-xs text-muted">step 1</span>
+            <span class="mono text-xs text-ok">instant</span>
+          </div>
+          <h3 class="mt-5 font-display text-xl font-semibold text-fg">Create a container</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">
+            Pick a region and name it. It gets a working built-in URL straight away, before you touch DNS.
+          </p>
+          <div class="mono mt-auto pt-6 text-[12.5px]">
+            <div class="rounded-lg border border-line bg-ink px-3 py-2.5">
+              <span class="text-muted">https://</span><span class="text-server">k7m2q9</span><span class="text-fg">.eu.trk.example.io</span>
+            </div>
+          </div>
+        </li>
+
+        <!-- 2 -->
+        <li class="flex flex-col bg-ink-2 p-6 sm:p-8">
+          <div class="flex items-baseline justify-between">
+            <span class="mono text-xs text-muted">step 2</span>
+            <span class="mono text-xs text-muted">at your DNS host</span>
+          </div>
+          <h3 class="mt-5 font-display text-xl font-semibold text-fg">Point a CNAME</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">
+            Add one record on a subdomain you own. We verify it and issue the certificate, even if your GTM config doesn't exist yet.
+          </p>
+          <div class="mono mt-auto pt-6 text-[12.5px]">
+            <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-line bg-ink px-3 py-2.5">
+              <span class="text-muted">host</span><span class="text-fg">data.shop.com</span>
+              <span class="text-muted">type</span><span class="text-fg">CNAME</span>
+              <span class="text-muted">value</span><span class="text-server">eu.trk.example.io</span>
+            </div>
+          </div>
+        </li>
+
+        <!-- 3 -->
+        <li class="flex flex-col bg-ink-2 p-6 sm:p-8">
+          <div class="flex items-baseline justify-between">
+            <span class="mono text-xs text-muted">step 3</span>
+            <span class="mono text-xs text-muted">from GTM</span>
+          </div>
+          <h3 class="mt-5 font-display text-xl font-semibold text-fg">Paste your GTM config</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted">
+            Copy the container config string from your server container in Google Tag Manager. We run the tagging server for you.
+          </p>
+          <div class="mono mt-auto pt-6 text-[12.5px]">
+            <div class="flex items-center justify-between gap-3 rounded-lg border border-line bg-ink px-3 py-2.5">
+              <span class="truncate text-fg">aWQ9R1RNLVhYWFhYWFgmZW52PTEmYXV0aD1...</span>
+              <span class="shrink-0 rounded bg-ok/10 px-1.5 py-0.5 text-[11px] text-ok">running</span>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+</template>

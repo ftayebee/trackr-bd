@@ -1,0 +1,72 @@
+export type Role = 'owner' | 'admin' | 'developer' | 'billing' | 'viewer'
+
+export interface User {
+  id: number
+  name: string
+  email: string
+  two_factor_enabled: boolean
+  two_factor_pending: boolean
+  current_workspace_id: string | null
+  is_admin: boolean
+}
+
+export interface Workspace {
+  id: string
+  name: string
+  owner_id: number
+  role: Role
+  containers_count?: number
+  members_count?: number
+}
+
+export interface Region { id: number, code: string, name: string, location: string, ingress_host: string }
+export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, log_retention_days: number, replicas: number, price_monthly_cents: number | null }
+
+export type ContainerStatus = 'awaiting_config' | 'provisioning' | 'running' | 'paused' | 'disabled' | 'error'
+export type DomainStatus = 'pending_dns' | 'dns_mismatch' | 'proxied_detected' | 'caa_blocked' | 'dns_ok' | 'issuing' | 'active' | 'acme_failed' | 'expired_unverified'
+
+export interface DnsRecord { type: string, name: string, value: string, recommended: boolean }
+
+export interface Domain {
+  id: string
+  container_id: string
+  host: string
+  kind: 'builtin' | 'custom'
+  record_type: 'cname' | 'a'
+  expected_target: string
+  status: DomainStatus
+  status_reason: string | null
+  observed: { resolvers?: Record<string, { verdict: string, cname?: string[], a?: string[], error?: string }>, caa?: any, certificate?: { issuer: string, note?: string } } | null
+  records?: DnsRecord[]
+  check_attempts: number
+  last_checked_at: string | null
+  next_check_at: string | null
+  verified_at: string | null
+  cert_expires_at: string | null
+  warnings: string[]
+}
+
+export interface Container {
+  id: string
+  public_id: string
+  workspace_id: string
+  name: string
+  status: ContainerStatus
+  status_reason: string | null
+  limit_state: string
+  has_config: boolean
+  gtm_container_id: string | null
+  builtin_url: string
+  region?: Region
+  plan?: Plan
+  domains?: Domain[]
+  domains_count?: number
+  api_key_hint: string | null
+  runtime_simulated: boolean
+  provisioned_at: string | null
+  created_at: string
+}
+
+export interface Member { id: number, name: string, email: string, role: Role, two_factor_enabled: boolean, joined_at: string }
+export interface Invitation { id: string, email: string, role: Role, workspace: { id: string, name: string }, invited_by: string, expires_at: string, pending: boolean }
+export interface AuditEntry { id: number, action: string, actor: { id: number, name: string } | null, subject_type: string | null, subject_id: string | null, properties: Record<string, any> | null, created_at: string }

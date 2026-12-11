@@ -1,0 +1,3 @@
+# Local tooling (composer.phar downloaded for this machine)
+.tools/
+.claude/settings.local.json

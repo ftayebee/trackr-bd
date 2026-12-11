@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Enums\ContainerStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\ContainerResource;
+use App\Jobs\ProvisionContainerJob;
+use App\Models\AuditLog;
+use App\Models\Container;
+use App\Models\Plan;
+use App\Models\Region;
+use App\Models\Workspace;
+use App\Services\Runtime\ContainerProvisioner;
+use App\Support\GtmConfig;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class ContainerController extends Controller
+{
+    public function index(Workspace $workspace)
+    {
+        $this->authorize('view', $workspace);
+
+        return ContainerResource::collection(
+            $workspace->containers()->with(['region', 'plan'])->withCount('domains')->latest()->get()
+        );
+    }
+
+    public function store(Request $request, Workspace $workspace)
+    {
+        $this->authorize('manageInfrastructure', $workspace);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:80'],
+            'region' => ['required', Rule::exists('regions', 'code')->where('active', true)],
+            'gtm_config' => ['nullable', 'string', 'max:2000', $this->configRule()],
+        ]);
+
+        $container = DB::transaction(function () use ($workspace, $data) {
+            $region = Region::where('code', $data['region'])->firstOrFail();
+            $container = $workspace->containers()->create([
+                'name' => $data['name'],
+                'region_id' => $region->id,
+                'plan_id' => Plan::default()->id,
+                'status' => ContainerStatus::AwaitingConfig,
+            ]);
+
+            $container->domains()->create([
+                'host' => $container->builtinHost(),
+                'kind' => 'builtin',
+                'expected_target' => $region->ingress_host,
+                'status' => 'active',
+                'verified_at' => now(),
+            ]);
+
+            return $container;
+        });
+
+        $apiKey = $container->rotateApiKey();
+
+        if (! empty($data['gtm_config'])) {
+            $this->applyConfig($container, $data['gtm_config']);
+        }
+
+        AuditLog::record('container.created', $container, $workspace, ['name' => $container->name, 'region' => $data['region']]);
+
+        return (new ContainerResource($container->fresh()->load(['region', 'plan', 'domains.container.region'])))
+            ->additional(['api_key' => $apiKey])
+            ->response()->setStatusCode(201);
+    }
+
+    public function show(Container $container)
+    {
+        $this->authorize('view', $container);
+
+        return new ContainerResource($container->load(['region', 'plan', 'domains' => fn ($q) => $q->orderBy('kind')->orderBy('created_at'), 'domains.container.region']));
+    }
+
+    public function update(Request $request, Container $container)
+    {
+        $this->authorize('update', $container);
+        $data = $request->validate(['name' => ['required', 'string', 'max:80']]);
+        $container->update($data);
+        AuditLog::record('container.renamed', $container, $container->workspace, $data);
+
+        return new ContainerResource($container->load(['region', 'plan']));
+    }
+
+    public function updateConfig(Request $request, Container $container)
+    {
+        $this->authorize('update', $container);
+        $data = $request->validate(['gtm_config' => ['required', 'string', 'max:2000', $this->configRule()]]);
+
+        $this->applyConfig($container, $data['gtm_config']);
+        AuditLog::record('container.config_updated', $container, $container->workspace, ['gtm_container_id' => $container->gtm_container_id]);
+
+        return new ContainerResource($container->fresh()->load(['region', 'plan']));
+    }
+
+    public function rotateApiKey(Container $container)
+    {
+        $this->authorize('update', $container);
+        $key = $container->rotateApiKey();
+        AuditLog::record('container.api_key_rotated', $container, $container->workspace);
+
+        return response()->json(['api_key' => $key, 'api_key_hint' => '••••'.$container->api_key_hint]);
+    }
+
+    public function destroy(Container $container, ContainerProvisioner $provisioner)
+    {
+        $this->authorize('delete', $container);
+
+        $provisioner->deprovision($container);
+        AuditLog::record('container.deleted', $container, $container->workspace, ['name' => $container->name]);
+        $container->domains()->delete();
+        $container->delete();
+
+        return response()->noContent();
+    }
+
+    private function applyConfig(Container $container, string $raw): void
+    {
+        $config = GtmConfig::parse($raw);
+
+        $container->forceFill([
+            'gtm_config' => $config->raw,
+            'gtm_container_id' => $config->containerId,
+            'status' => ContainerStatus::Provisioning,
+            'status_reason' => null,
+        ])->save();
+
+        ProvisionContainerJob::dispatch($container);
+    }
+
+    private function configRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            try {
+                GtmConfig::parse((string) $value);
+            } catch (\InvalidArgumentException $e) {
+                $fail($e->getMessage());
+            }
+        };
+    }
+}

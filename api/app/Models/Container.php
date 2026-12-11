@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ContainerStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+
+#[Fillable(['workspace_id', 'region_id', 'plan_id', 'name', 'gtm_config', 'gtm_container_id', 'status', 'status_reason', 'limit_state', 'provisioned_at'])]
+#[Hidden(['gtm_config', 'api_key_hash'])]
+class Container extends Model
+{
+    use HasFactory, HasUuids, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::creating(function (Container $container) {
+            $container->public_id ??= self::newPublicId();
+        });
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'gtm_config' => 'encrypted',
+            'status' => ContainerStatus::class,
+            'provisioned_at' => 'datetime',
+        ];
+    }
+
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
+    }
+
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function domains(): HasMany
+    {
+        return $this->hasMany(Domain::class);
+    }
+
+    public function builtinHost(): string
+    {
+        return sprintf('%s.%s', $this->public_id, $this->region->ingress_host);
+    }
+
+    /** Rotate the container API key (used by CMS plugins). Returns the plain key once. */
+    public function rotateApiKey(): string
+    {
+        $key = 'ctk_'.Str::random(40);
+        $this->forceFill(['api_key_hash' => hash('sha256', $key), 'api_key_hint' => substr($key, -4)])->save();
+
+        return $key;
+    }
+
+    /** 8 lowercase alphanumerics, like Stape's container ids. */
+    public static function newPublicId(): string
+    {
+        do {
+            $id = strtolower(Str::random(8));
+        } while (! preg_match('/^[a-z][a-z0-9]{7}$/', $id) || self::withTrashed()->where('public_id', $id)->exists());
+
+        return $id;
+    }
+}

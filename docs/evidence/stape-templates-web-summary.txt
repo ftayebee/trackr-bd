@@ -1,0 +1,112 @@
+
+######## web.json  exportFormatVersion=2
+container usageContext: ["WEB"] name: SA - [ECOM.STP] WEB
+
+== client (0)
+
+== tag (26)
+ - [Stape] GA4 - view_cart | type=gaawe | firing=["96"] | sendEcommerceData=false; eventSettingsTable=[list 3]; eventName=view_cart; measurementIdOverride={{const - ga4_measurement_id}}; eventSettingsVariable={{ga4 - shared_event_settings}}
+ - [Stape] DT - view_item | type=cvt_MBTSV | firing=["103"] | add_data_layer=false; request_type=auto; add_consent_state=false; dataLayerEventPush=false; richsstsse=false; data_tag_load_script_url=https://stapecdn.com/dtag/v8.js; add_common_cookie=false; user_data=[list 4]; protocol_version=2; event_type=standard; event_name_standard=view_item; gtm_server_domain={{const - server_container_url}}; request_path=/data; add_common=true; useFetchInsteadOfXHR=false; custom_data=[list 6]
+ - [Stape] DT - begin_checkout | type=cvt_MBTSV | firing=["113"] | add_data_layer=false; request_type=auto; add_consent_state=false; dataLayerEventPush=false; richsstsse=false; data_tag_load_script_url=https://stapecdn.com/dtag/v8.js; add_common_cookie=true; user_data=[list 4]; protocol_version=2; event_type=standard; event_name_standard=begin_checkout; gtm_server_domain={{const - server_container_url}}; request_path=/data; add_common=true; useFetchInsteadOfXHR=false; custom_data=[list 7]
+ - [Stape] GA4 - page_view | type=gaawe | firing=["84"] | sendEcommerceData=false; enhancedUserId=false; eventName=page_view; measurementIdOverride={{const - ga4_measurement_id}}; eventSettingsVariable={{ga4 - shared_event_settings}}
+ - [Stape] DT - page_view | type=cvt_MBTSV | firing=["84"] | add_data_layer=false; request_type=auto; add_consent_state=false; dataLayerEventPush=false; richsstsse=false; protocol_version=2; event_type=standard; event_name_standard=page_view; gtm_server_domain={{const - server_container_url}}; request_path=/data; add_common=true; useFetchInsteadOfXHR=false; custom_data=[list 1]
+ - [Stape] GA4 - add_to_cart | type=gaawe | firing=["138"] | sendEcommerceData=false; enhancedUserId=false; eventSettingsTable=[list 3]; eventName=add_to_cart; measurementIdOverride={{const - ga4_measurement_id}}; eventSettingsVariable={{ga4 - shared_event_settings}}
+ - [Stape] DT - add_payment_info | type=cvt_MBTSV | firing=["140"] | add_data_layer=false; request_type=auto; add_consent_state=false; dataLayerEventPush=false; richsstsse=false; data_tag_load_script_url=https://stapecdn.com/dtag/v8.js; add_common_cookie=true; user_data=[list 4]; protocol_version=2; event_type=standard; event_name_standard=add_payment_info; gtm_server_domain={{const - server_container_url}}; request_path=/data; add_common=true; useFetchInsteadOfXHR=false; custom_data=[list 5]
+ - [Stape] DT - purchase | type=cvt_MBTSV | firing=["117"] | add_data_layer=false; request_type=auto; add_consent_state=false; dataLayerEventPush=false; richsstsse=false; data_tag_load_script_url=https://stapecdn.com/dtag/v8.js; add_common_cookie=true; user_data=[list 9]; protocol_version=2; event_type=standard; event_name_standard=purchase; gtm_server_domain={{const - server_container_url}}; request_path=/data; add_common=true; useFetchInsteadOfXHR=false; custom_data=[list 8]
+ - [Stape] GA4 - remove_from_cart | type=gaawe | firing=["142"] | sendEcommerceData=false; eventSettingsTable=[list 3]; eventName=remove_from_cart; measurementIdOverride={{const - ga4_measurement_id}}; eventSettingsVariable={{ga4 - shared_event_settings}}
+ - [Stape] GA4 - view_item_list | type=gaawe | firing=["141"] | sendEcommerceData=false; enhancedUserId=false; eventSettingsTable=[list 5]; eventName=view_item_list; measurementIdOverride={{const - ga4_measurement_id}}; eventSettingsVariable={{ga4 - shared_event_settings}}
+ - [Stape] GA4 - begin_checkout | type=gaawe | firing=["113"] | sendEcommerceData=false; enhancedUserId=false; eventSettingsTable=[list 3]; eventName=begin_checkout; measurementIdOverride={{const - ga4_measurement_id}}; eventSettingsVariable={{ga4 - shared_event_settings}}
+ - [Stape] DT - search | type=cvt_MBTSV | firing=["125"] | add_data_layer=false; request_type=auto; add_consent_state=false; dataLayerEventPush=false; richsstsse=false; user_data=[list 4]; protocol_version=2; event_type=standard; event_name_standard=search; gtm_server_domain={{const - server_container_url}}; request_path=/data; add_common=true; useFetchInsteadOfXHR=false; custom_data=[list 2]
+ - [Stape] GA4 - add_shipping_info | type=gaawe | firing=["178"] | sendEcommerceData=false; enhancedUserId=false; eventSettingsTable=[list 3]; eventName=add_shipping_info; measurementIdOverride={{const - ga4_measurement_id}}; eventSettingsVariable={{ga4 - shared_event_settings}}
+ - [Stape] GA4 - add_payment_info | type=gaawe | firing=["140"] | sendEcommerceData=false; enhancedUserId=false; eventSettingsTable=[list 3]; eventName=add_payment_info; measurementIdOverride={{const - ga4_measurement_id}}; eventSettingsVariable={{ga4 - shared_event_settings}}
+ - [Stape] DT - add_to_cart | type=cvt_MBTSV | firing=["138"] | add_data_layer=false; request_type=auto; add_consent_state=false; dataLayerEventPush=false; richsstsse=false; data_tag_load_script_url=https://stapecdn.com/dtag/v8.js; add_common_cookie=false; user_data=[list 4]; protocol_version=2; event_type=standard; event_name_standard=add_to_cart; gtm_server_domain={{const - server_container_url}}; request_path=/data; add_common=true; useFetchInsteadOfXHR=false; custom_data=[list 6]
+ - [Stape] GA4 - purchase | type=gaawe | firing=["117"] | sendEcommerceData=false; enhancedUserId=false; eventSettingsTable=[list 8]; eventName=purchase; measurementIdOverride={{const - ga4_measurement_id}}; eventSettingsVariable={{ga4 - shared_event_settings}}
+ - [Stape] GA4 - _Config | type=googtag | firing=["2147479573"] | tagId={{const - ga4_measurement_id}}; configSettingsTable=[list 2]
+ - [Stape] GA4 - search | type=gaawe | firing=["125"] | sendEcommerceData=false; enhancedUserId=false; eventSettingsTable=[list 1]; eventName=search; measurementIdOverride={{const - ga4_measurement_id}}; eventSettingsVariable={{ga4 - shared_event_settings}}
+ - [Stape] GA4 - view_item | type=gaawe | firing=["103"] | sendEcommerceData=false; enhancedUserId=false; eventSettingsTable=[list 3]; eventName=view_item; measurementIdOverride={{const - ga4_measurement_id}}; eventSettingsVariable={{ga4 - shared_event_settings}}
+ - [Stape] Meta - PageView | type=cvt_KFNBV | firing=["84"] | disablePushState=true; eventId={{Unique Event ID}}; eventNameStandard=PageView; dataLayerEventPush=false; pixelIds={{const - meta_pixel_id}}; objectPropertiesFromVariable=false; consent=true; enableDataLayerMapping=false; inheritEventName=override; disableAutoConfig=false; enableConsentMode=false; enableEdvancedMatching=true; dpoLDU=false; eventName=standard; userDataFromVariable=false; enableEventEnhancement=true; storeUserDataHashed=true
+ - [Stape] Meta - ViewContent | type=cvt_KFNBV | firing=["103"] | disablePushState=true; eventId={{Unique Event ID}}; eventNameStandard=ViewContent; dataLayerEventPush=false; userDataList=[list 4]; pixelIds={{const - meta_pixel_id}}; objectPropertiesFromVariable=false; consent=true; enableDataLayerMapping=false; objectPropertiesList=[list 4]; inheritEventName=override; disableAutoConfig=false; enableConsentMode=false; enableEdvancedMatching=true; dpoLDU=false; eventName=standard; userDataFromVariable=false; enableEventEnhancement=true; storeUserDataHashed=true
+ - [Stape] Meta - AddToCart | type=cvt_KFNBV | firing=["138"] | disablePushState=true; eventId={{Unique Event ID}}; eventNameStandard=AddToCart; dataLayerEventPush=false; userDataList=[list 4]; pixelIds={{const - meta_pixel_id}}; objectPropertiesFromVariable=false; consent=true; enableDataLayerMapping=false; objectPropertiesList=[list 4]; inheritEventName=override; disableAutoConfig=false; enableConsentMode=false; enableEdvancedMatching=true; dpoLDU=false; eventName=standard; userDataFromVariable=false; enableEventEnhancement=true; storeUserDataHashed=true
+ - [Stape] Meta - InitiateCheckout | type=cvt_KFNBV | firing=["113"] | disablePushState=true; eventId={{Unique Event ID}}; eventNameStandard=InitiateCheckout; dataLayerEventPush=false; userDataList=[list 4]; pixelIds={{const - meta_pixel_id}}; objectPropertiesFromVariable=false; consent=true; enableDataLayerMapping=false; objectPropertiesList=[list 5]; inheritEventName=override; disableAutoConfig=false; enableConsentMode=false; enableEdvancedMatching=true; dpoLDU=false; eventName=standard; userDataFromVariable=false; enableEventEnhancement=true; storeUserDataHashed
+ - [Stape] Meta - AddPaymentInfo | type=cvt_KFNBV | firing=["140"] | disablePushState=true; eventId={{Unique Event ID}}; eventNameStandard=AddPaymentInfo; dataLayerEventPush=false; userDataList=[list 4]; pixelIds={{const - meta_pixel_id}}; objectPropertiesFromVariable=false; consent=true; enableDataLayerMapping=false; objectPropertiesList=[list 4]; inheritEventName=override; disableAutoConfig=false; enableConsentMode=false; enableEdvancedMatching=true; dpoLDU=false; eventName=standard; userDataFromVariable=false; enableEventEnhancement=true; storeUserDataHashed=t
+ - [Stape] Meta - Search | type=cvt_KFNBV | firing=["125"] | disablePushState=true; eventId={{Unique Event ID}}; eventNameStandard=Search; dataLayerEventPush=false; userDataList=[list 4]; pixelIds={{const - meta_pixel_id}}; objectPropertiesFromVariable=false; consent=true; enableDataLayerMapping=false; objectPropertiesList=[list 1]; inheritEventName=override; disableAutoConfig=false; enableConsentMode=false; enableEdvancedMatching=true; dpoLDU=false; eventName=standard; userDataFromVariable=false; enableEventEnhancement=true; storeUserDataHashed=true
+ - [Stape] Meta - Purchase | type=cvt_KFNBV | firing=["117"] | disablePushState=true; eventId={{Unique Event ID}}; eventNameStandard=Purchase; dataLayerEventPush=false; userDataList=[list 9]; pixelIds={{const - meta_pixel_id}}; objectPropertiesFromVariable=false; consent=true; enableDataLayerMapping=false; objectPropertiesList=[list 5]; inheritEventName=override; disableAutoConfig=false; enableConsentMode=false; enableEdvancedMatching=true; dpoLDU=false; eventName=standard; userDataFromVariable=false; enableEventEnhancement=true; storeUserDataHashed=true
+
+== trigger (11)
+ - dom - page_view | type=DOM_READY | id=84 | ""
+ - ce - view_cart_stape | type=CUSTOM_EVENT | id=96 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"view_cart_stape"}]}]
+ - ce - view_item_stape | type=CUSTOM_EVENT | id=103 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"view_item_stape"}]}]
+ - ce - begin_checkout_stape | type=CUSTOM_EVENT | id=113 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"begin_checkout_stape"}]}]
+ - ce - purchase_stape | type=CUSTOM_EVENT | id=117 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"purchase_stape"}]}]
+ - ce - search_submitted_stape | type=CUSTOM_EVENT | id=125 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"search_submitted_stape"}]}]
+ - ce - add_to_cart_stape | type=CUSTOM_EVENT | id=138 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"add_to_cart_stape"}]}]
+ - ce - add_payment_info_stape | type=CUSTOM_EVENT | id=140 | [{"type":"MATCH_REGEX","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"payment_info_stape"}]}]
+ - ce - view_collection_stape | type=CUSTOM_EVENT | id=141 | [{"type":"MATCH_REGEX","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"view_collection_stape|view_item_list_stape"}]}]
+ - ce - remove_from_cart_stape | type=CUSTOM_EVENT | id=142 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"remove_from_cart_stape"}]}]
+ - ce - add_shipping_info_stape | type=CUSTOM_EVENT | id=178 | [{"type":"EQUALS","parameter":[{"type":"TEMPLATE","key":"arg0","value":"{{_event}}"},{"type":"TEMPLATE","key":"arg1","value":"add_shipping_info_stape"}]}]
+
+== variable (46)
+ - dlv - user_data.postal_code | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.postal_code
+ - Unique Event ID | type=cvt_M63B8 | 
+ - dlv - ecommerce.items | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecommerce.items
+ - const - ga4_measurement_id | type=c | value=PUT_YOUR_VALUE_HERE
+ - dlv - ecomm_pagetype | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecomm_pagetype
+ - 1pc - FPGCLAW | type=k | decodeCookie=true; name=FPGCLAW
+ - dlv - ecommerce.value | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecommerce.value
+ - meta - content_ids | type=cvt_WF8HR | keyQt=quantity; keyPr=price; keyId=item_id; meta_task=ids; orderItems={{dlv - ecommerce.items}}; keyNm=item_name; platform=meta
+ - const - server_container_url | type=c | value=https://track.ironflue.com
+ - ga4 - shared_event_settings | type=gtes | eventSettingsTable=[list 5]
+ - dlv - ecommerce.currency | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecommerce.currency
+ - dlv - user_data.customer_id | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.customer_id
+ - meta - contents | type=cvt_WF8HR | keyQt=quantity; keyPr=price; keyId=item_id; meta_task=contents; orderItems={{dlv - ecommerce.items}}; keyNm=item_name; platform=meta
+ - dlv - user_data.email_address | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.email_address
+ - dlv - user_data.first_name | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.first_name
+ - dlv - user_data.last_name | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.last_name
+ - meta - num_items | type=cvt_WF8HR | keyQt=quantity; keyPr=price; keyId=item_id; meta_task=numitems; orderItems={{dlv - ecommerce.items}}; keyNm=item_name; platform=meta
+ - dlv - ecommerce.transaction_id | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecommerce.transaction_id
+ - dlv - user_data.phone_number | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.phone_number
+ - dlv - user_data.region | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.region
+ - dlv - ecommerce.coupon | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecommerce.coupon
+ - dlv - ecommerce.search_term | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecommerce.search_term
+ - const - meta_pixel_id | type=c | value=PUT_YOUR_VALUE_HERE
+ - dlv - ecommerce.collection_id | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecommerce.collection_id
+ - dlv - user_data.country | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.country
+ - dlv - user_data.city | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.city
+ - dlv - ecommerce.item_list_name | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecommerce.item_list_name
+ - dlv - ecommerce.tax | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecommerce.tax
+ - dlv - user_data.street | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.street
+ - ga4 - user_provided_data | type=awec | mode=MANUAL; country={{dlv - user_data.country}}; city={{dlv - user_data.city}}; street={{dlv - user_data.street}}; last_name={{dlv - user_data.last_name}}; pho
+ - dlv - ecommerce.shipping | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecommerce.shipping
+ - dlv - user_data.email | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.email
+ - dlv - user_data.zip | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.zip
+ - dlv - user_data.phone | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.phone
+ - dlv - ecommerce.item_list_id | type=v | dataLayerVersion=2; setDefaultValue=false; name=ecommerce.item_list_id
+ - dlv - user_data.user_id | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.user_id
+ - dlv - user_data.billing_address | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.billing_address
+ - dlv - user_data.billing_last_name | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.billing_last_name
+ - dlv - user_data.billing_first_name | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.billing_first_name
+ - dlv - user_data.billing_phone | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.billing_phone
+ - dlv - user_data.billing_city | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.billing_city
+ - dlv - user_data.billing_postcode | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.billing_postcode
+ - dlv - user_data.billing_country | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.billing_country
+ - dlv - user_data.billing_email | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.billing_email
+ - dlv - user_data.billing_state | type=v | dataLayerVersion=2; setDefaultValue=false; name=user_data.billing_state
+ - ga4 - ecomm_prodid | type=cvt_WF8HR | keyQt=quantity; keyPr=price; ga4_task=ids; keyId=item_id; orderItems={{dlv - ecommerce.items}}; keyNm=item_name; platform=ga4
+
+== builtInVariable (1)
+ - Event
+
+== customTemplate (4)
+ - Data Tag | gallery: stape-io/data-tag
+ - Unique Event ID | gallery: stape-io/unique-event-id-variable
+ - Universal Conversions Variable | gallery: stape-io/universal-conversions-variable
+ - Facebook Pixel by Stape | gallery: stape-io/fb-tag
+
+== folder (5)
+ - [Stape] Data Tags
+ - [Stape] GA4
+ - [Stape] Meta
+ - [Stape] Data Layer
+ - [Stape] Auxiliary
+
+== transformation (0)

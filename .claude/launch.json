@@ -1,0 +1,20 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "C:\\xampp\\php\\php.exe",
+      "runtimeArgs": ["artisan", "serve", "--host=127.0.0.1", "--port=8710"],
+      "cwd": "api",
+      "port": 8710, "autoPort": false
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "3710"],
+      "cwd": "web",
+      "port": 3710, "autoPort": false,
+      "url": "http://localhost:3710"
+    }
+  ]
+}
