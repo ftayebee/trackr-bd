@@ -162,6 +162,7 @@ func newTLSManager(rdb *redis.Client, table *routes.Table, log *slog.Logger, dir
 		Directory:       directory,
 		DirectoryCAFile: os.Getenv("GW_ACME_CA_FILE"),
 		Email:           env("GW_ACME_EMAIL", "ops@trackr.localhost"),
+		TLSALPNOnly:     os.Getenv("GW_ACME_TLS_ALPN_ONLY") == "1",
 		Store:           store,
 		Redis:           rdb,
 		Table:           table,

@@ -8,3 +8,4 @@ gateway/.env
 # Production secrets (deploy/*.example are the templates)
 deploy/.env.api
 deploy/.env.db
+deploy/.env.gateway

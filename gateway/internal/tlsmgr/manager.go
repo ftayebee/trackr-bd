@@ -47,11 +47,15 @@ type Config struct {
 	Directory       string // ACME directory URL
 	DirectoryCAFile string // PEM of the CA that signs the directory's TLS certificate ("" = system roots)
 	Email           string
-	Store           *tlsstore.Store
-	Redis           *redis.Client
-	Table           Lookuper
-	Log             *slog.Logger
-	Now             func() time.Time
+	// TLSALPNOnly proves domain control on the TLS port only (TLS-ALPN-01). Use it when
+	// port 80 does not reach the gateway, e.g. behind an edge that redirects HTTP to HTTPS
+	// and passes HTTPS through untouched.
+	TLSALPNOnly bool
+	Store       *tlsstore.Store
+	Redis       *redis.Client
+	Table       Lookuper
+	Log         *slog.Logger
+	Now         func() time.Time
 }
 
 // Certificate is the certificate currently served for a host.
@@ -133,12 +137,13 @@ func (m *Manager) newInstance() *instance {
 		Logger:   zap.NewNop(),
 	})
 	inst.issuer = certmagic.NewACMEIssuer(inst.config, certmagic.ACMEIssuer{
-		CA:           m.cfg.Directory,
-		TestCA:       m.cfg.Directory,
-		Email:        m.cfg.Email,
-		Agreed:       true,
-		TrustedRoots: m.roots,
-		Logger:       zap.NewNop(),
+		CA:                   m.cfg.Directory,
+		TestCA:               m.cfg.Directory,
+		Email:                m.cfg.Email,
+		Agreed:               true,
+		TrustedRoots:         m.roots,
+		DisableHTTPChallenge: m.cfg.TLSALPNOnly,
+		Logger:               zap.NewNop(),
 	})
 	inst.config.Issuers = []certmagic.Issuer{inst.issuer}
 	return inst

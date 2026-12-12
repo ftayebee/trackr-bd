@@ -1,18 +1,18 @@
-# Trackr in production on one Docker host, behind an existing edge proxy (Caddy) that
-# reaches trackr-web, trackr-api and trackr-gateway over the shared "web-proxy" network.
+# Trackr in production on one Docker host, behind the host's Traefik (Docker provider,
+# entrypoint "websecure" on :443, certificate resolver "letsencrypt").
 #
 #   cd /opt/trackr/deploy
-#   docker compose up -d --build          start / update everything
-#   docker compose logs -f trackr-api     follow one service
+#   docker compose -f docker-compose.yml -f docker-compose.runtime.yml up -d --build
+#   docker compose logs -f trackr-api
 #   docker compose exec trackr-api php artisan <command>
 #
-# Real sGTM containers (PLATFORM_PROVISIONER=docker) also need docker-compose.runtime.yml,
-# which gives the API this host's Docker socket:
-#   docker compose -f docker-compose.yml -f docker-compose.runtime.yml up -d
+# - trackr.bd, www.trackr.bd and api.trackr.bd: Traefik terminates TLS (labels below).
+# - *.trk.trackr.bd: Traefik passes TLS through untouched to the gateway, which gets its
+#   own certificates on demand (TLS-ALPN-01) for hosts the control plane approved.
 #
-# Secrets live in deploy/.env.api and deploy/.env.db (git-ignored; see the *.example files).
-# Every service, network and volume name starts with "trackr" so nothing clashes with the
-# other projects on the same host.
+# Secrets live in deploy/.env.api, .env.db and .env.gateway (git-ignored; see the
+# *.example files). docker-compose.runtime.yml adds the Docker socket for real sGTM
+# containers. Every name starts with "trackr" so nothing clashes with other projects.
 
 name: trackr
 
@@ -41,7 +41,16 @@ services:
     networks:
       - trackr-private
       - trackr-runtime
-      - web-proxy
+      - trackr-edge
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=trackr-edge
+      # Payment returns and webhooks (Paddle, SSLCommerz IPN).
+      - traefik.http.routers.trackr-api.rule=Host(`api.trackr.bd`)
+      - traefik.http.routers.trackr-api.entrypoints=websecure
+      - traefik.http.routers.trackr-api.tls=true
+      - traefik.http.routers.trackr-api.tls.certresolver=letsencrypt
+      - traefik.http.services.trackr-api.loadbalancer.server.port=80
 
   trackr-queue:
     <<: *api
@@ -69,8 +78,26 @@ services:
       # Server-side proxy for /api, /auth and /sanctum: the browser only talks to trackr.bd.
       NUXT_API_ORIGIN: http://trackr-api
     networks:
-      - web-proxy
+      - trackr-edge
       - trackr-private
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=trackr-edge
+      - traefik.http.routers.trackr-web.rule=Host(`trackr.bd`)
+      - traefik.http.routers.trackr-web.entrypoints=websecure
+      - traefik.http.routers.trackr-web.tls=true
+      - traefik.http.routers.trackr-web.tls.certresolver=letsencrypt
+      - traefik.http.routers.trackr-web.service=trackr-web
+      - traefik.http.services.trackr-web.loadbalancer.server.port=3000
+      - traefik.http.routers.trackr-www.rule=Host(`www.trackr.bd`)
+      - traefik.http.routers.trackr-www.entrypoints=websecure
+      - traefik.http.routers.trackr-www.tls=true
+      - traefik.http.routers.trackr-www.tls.certresolver=letsencrypt
+      - traefik.http.routers.trackr-www.service=trackr-web
+      - traefik.http.routers.trackr-www.middlewares=trackr-www-redirect
+      - traefik.http.middlewares.trackr-www-redirect.redirectregex.regex=^https://www\.trackr\.bd/(.*)
+      - traefik.http.middlewares.trackr-www-redirect.redirectregex.replacement=https://trackr.bd/$${1}
+      - traefik.http.middlewares.trackr-www-redirect.redirectregex.permanent=true
 
   trackr-gateway:
     image: trackr-gateway
@@ -78,17 +105,27 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.gateway
     restart: unless-stopped
+    env_file: .env.gateway
     environment:
       GW_LISTEN: ":8780"
-      # Caddy's on-demand TLS asks here before ordering a certificate (internal only).
-      GW_ASK_LISTEN: ":8781"
+      GW_TLS_LISTEN: ":8743"
       GW_REDIS_ADDR: trackr-redis:6379
       GW_REDIS_DB: "2"
-      # No GW_ACME_DIRECTORY: the edge terminates TLS, the gateway speaks plain HTTP.
+      GW_ACME_DIRECTORY: https://acme-v02.api.letsencrypt.org/directory
+      # Traefik redirects port 80 to HTTPS, so domain control is proved on 443.
+      GW_ACME_TLS_ALPN_ONLY: "1"
     networks:
+      - trackr-edge
       - trackr-private
       - trackr-runtime
-      - web-proxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=trackr-edge
+      - traefik.tcp.routers.trackr-tracking.rule=HostSNIRegexp(`^[a-z0-9-]+\.[a-z0-9-]+\.trk\.trackr\.bd$`)
+      - traefik.tcp.routers.trackr-tracking.entrypoints=websecure
+      - traefik.tcp.routers.trackr-tracking.tls.passthrough=true
+      - traefik.tcp.routers.trackr-tracking.service=trackr-gateway-tls
+      - traefik.tcp.services.trackr-gateway-tls.loadbalancer.server.port=8743
     depends_on:
       - trackr-redis
 
@@ -116,9 +153,9 @@ services:
       - trackr-private
 
 networks:
-  web-proxy:
-    external: true
-    name: web-proxy
+  # Traefik (host network) reaches the public services over this one.
+  trackr-edge:
+    name: trackr-edge
   trackr-private:
     name: trackr-private
   # Customers' sGTM containers join this network and publish their port on its host-side
