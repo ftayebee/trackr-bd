@@ -4,9 +4,11 @@ use App\Http\Controllers\Admin\AuditLogAdminController;
 use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
 use App\Http\Controllers\Admin\DomainAdminController;
+use App\Http\Controllers\Admin\GatewayBillingAdminController;
 use App\Http\Controllers\Admin\InvoiceAdminController;
 use App\Http\Controllers\Admin\NotificationAdminController;
 use App\Http\Controllers\Admin\OverviewAdminController;
+use App\Http\Controllers\Admin\PaymentGatewayAdminController;
 use App\Http\Controllers\Admin\PlanAdminController;
 use App\Http\Controllers\Admin\SettingsAdminController;
 use App\Http\Controllers\Admin\SubscriptionAdminController;
@@ -71,6 +73,14 @@ Route::controller(NotificationAdminController::class)->prefix('notifications')->
     Route::get('deliveries', 'deliveries');
     Route::post('deliveries/{delivery}/resend', 'resend');
 });
+
+Route::controller(PaymentGatewayAdminController::class)->prefix('payment-gateways')->group(function () {
+    Route::get('/', 'index');
+    Route::patch('{key}', 'update');
+    Route::post('{key}/test', 'test')->middleware('throttle:6,1');
+});
+Route::get('gateway-subscriptions', [GatewayBillingAdminController::class, 'subscriptions']);
+Route::get('gateway-invoices', [GatewayBillingAdminController::class, 'invoices']);
 
 Route::controller(PlanAdminController::class)->prefix('plans')->group(function () {
     Route::get('/', 'index');

@@ -51,6 +51,11 @@ class PlanAdminController extends Controller
             throw ValidationException::withMessages(['code' => 'A plan code cannot change: subscriptions and settings refer to it.']);
         }
         $data = $request->validate($this->rules(required: false));
+        foreach (['price_bdt_month', 'price_bdt_year'] as $field) {
+            if ($plan->isFree() && ($data[$field] ?? 0) > 0) {
+                throw ValidationException::withMessages([$field => 'The Free plan cannot have a price.']);
+            }
+        }
 
         $plan->fill($data);
         $changed = array_keys($plan->getDirty());
@@ -155,6 +160,8 @@ class PlanAdminController extends Controller
             'features.*' => [Rule::in(array_keys(PlanFeatures::ALL))],
             'public' => ['sometimes', 'boolean'],
             'sort' => ['sometimes', 'integer', 'min:0'],
+            'price_bdt_month' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000'],
+            'price_bdt_year' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100000000'],
         ];
     }
 

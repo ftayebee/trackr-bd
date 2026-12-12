@@ -16,6 +16,8 @@ class AdminPlanResource extends PlanResource
             'retired' => $this->retired_at !== null,
             'retired_at' => $this->retired_at,
             'paddle_product_id' => $this->paddle_product_id,
+            'price_bdt_month' => $this->price_bdt_month === null ? null : (int) $this->price_bdt_month,
+            'price_bdt_year' => $this->price_bdt_year === null ? null : (int) $this->price_bdt_year,
             'paddle_sync_error' => $this->paddle_sync_error,
             'containers_count' => $this->whenCounted('containers'),
         ];
