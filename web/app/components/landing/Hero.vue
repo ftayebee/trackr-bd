@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import { HERO_H1 } from '~/data/landing/hero'
+</script>
+
 <template>
   <section id="top" aria-labelledby="hero-title" class="relative isolate overflow-hidden">
     <!-- backdrop: faint grid + two soft glows -->
@@ -20,8 +24,8 @@
         id="hero-title"
         class="mt-6 max-w-4xl font-display text-[2.35rem] font-semibold leading-[1.05] tracking-[-0.025em] text-fg sm:text-6xl lg:text-7xl"
       >
-        Your tags, on your domain.
-        <span class="block text-muted">Delivered server-side.</span>
+        {{ HERO_H1.lead }}
+        <span class="block text-muted">{{ HERO_H1.tail }}</span>
       </h1>
 
       <p class="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">

@@ -3,7 +3,13 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
-  modules: ['@pinia/nuxt', '@nuxt/image'],
+  modules: ['@pinia/nuxt', '@nuxt/image', '@nuxtjs/seo'],
+
+  site: { url: 'https://trackr.bd', name: 'Trackr' },
+  schemaOrg: { identity: { type: 'Organization', name: 'Trackr', url: 'https://trackr.bd' } },
+  ogImage: { defaults: { width: 1200, height: 630 } },
+  robots: { disallow: ['/app', '/login', '/register', '/forgot-password', '/reset-password', '/two-factor', '/invitations', '/__tabs-fixture'] },
+  sitemap: { exclude: ['/app/**', '/login', '/register', '/forgot-password', '/reset-password', '/two-factor', '/invitations/**', '/__tabs-fixture'] },
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
 
@@ -27,12 +33,13 @@ export default defineNuxtConfig({
   routeRules: {
     // Marketing pages render on the server; the dashboard and auth screens are client-only.
     '/': { prerender: true },
-    '/app/**': { ssr: false },
-    '/login': { ssr: false },
-    '/register': { ssr: false },
-    '/forgot-password': { ssr: false },
-    '/reset-password': { ssr: false },
-    '/two-factor': { ssr: false },
-    '/invitations/**': { ssr: false },
+    '/app/**': { ssr: false, robots: false },
+    '/login': { ssr: false, robots: false },
+    '/register': { ssr: false, robots: false },
+    '/forgot-password': { ssr: false, robots: false },
+    '/reset-password': { ssr: false, robots: false },
+    '/two-factor': { ssr: false, robots: false },
+    '/invitations/**': { ssr: false, robots: false },
+    '/__tabs-fixture': { robots: false },
   },
 })

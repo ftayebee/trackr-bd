@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { FAQ } from '~/data/landing/faq'
+
 definePageMeta({ layout: 'marketing' })
 
 const title = 'Trackr: server-side GTM hosting on your own domain'
@@ -15,6 +17,15 @@ useSeoMeta({
   twitterTitle: title,
   twitterDescription: description,
 })
+
+defineOgImage('Landing', {}, { alt: 'Trackr: your tags, on your domain, delivered server-side.' })
+
+useSchemaOrg([
+  defineWebSite({ name: 'Trackr', description }),
+  defineSoftwareApp({ name: 'Trackr', applicationCategory: 'BusinessApplication', operatingSystem: 'Web' }),
+  defineWebPage({ '@type': 'FAQPage' }),
+  ...FAQ.map(f => defineQuestion({ name: f.q, acceptedAnswer: f.a })),
+])
 </script>
 
 <template>
