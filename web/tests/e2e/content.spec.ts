@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { SOURCES } from '../../app/data/landing/sources'
+import { COMPARE } from '../../app/data/landing/compare'
 
 test('problem section links to its three sources', async ({ page }) => {
   await page.goto('/')
@@ -54,4 +55,19 @@ test('integrations lists nine names and personas has four tabs', async ({ page }
   await expect(page.locator('#integrations [data-testid=integration]')).toHaveCount(9)
   await expect(page.locator('#integrations')).toContainText('Meta Conversions API')
   await expect(page.locator('#who [role=tab]')).toHaveCount(4)
+})
+
+test('compare table has 4 data columns, 5 rows, a dated caption and external sources', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#compare table thead th[scope=col]')).toHaveCount(5)
+  await expect(page.locator('#compare table tbody tr')).toHaveCount(5)
+  await expect(page.locator('#compare table tbody th[scope=row]')).toHaveCount(5)
+  await expect(page.locator('#compare caption')).toContainText(COMPARE.checkedOn)
+  expect(await page.locator('#compare a[href^="http"]').count()).toBeGreaterThanOrEqual(3)
+  await expect(page.locator('#compare table tbody tr').nth(3)).toContainText('110%')
+})
+
+test('migration has three steps', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#migrate ol > li')).toHaveCount(3)
 })

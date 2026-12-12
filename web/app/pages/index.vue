@@ -37,6 +37,8 @@ useSeoMeta({
       <LandingTour />
       <LandingIntegrations />
       <LandingPersonas />
+      <LandingCompare />
+      <LandingMigration />
       <LandingPlans />
       <LandingSecurity />
       <LandingFinalCta />
