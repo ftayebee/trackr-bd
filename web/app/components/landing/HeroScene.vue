@@ -97,7 +97,7 @@ onBeforeUnmount(() => teardown?.())
       <!-- Lazy: three.js is a separate chunk, fetched only once `start` is true. -->
       <LazyLandingSignalField
         v-if="start && !paused && state !== 'fallback'"
-        class="absolute inset-0 transition-opacity duration-1000 motion-reduce:transition-none"
+        class="transition-opacity duration-1000 motion-reduce:transition-none"
         :class="state === 'live' ? 'opacity-100' : 'opacity-0'"
         @ready="state = 'live'"
         @unavailable="state = 'fallback'"

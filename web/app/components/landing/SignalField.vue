@@ -545,8 +545,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="root" class="relative overflow-hidden">
-    <canvas ref="canvas" class="block h-full w-full" aria-hidden="true" />
+  <!-- Fills its positioned parent. The canvas is taken out of flow too: as an in-flow child its
+       own pixel height fed back into the measured box, so the canvas outgrew the band and the
+       scene's centre slid down behind the DNS strip on wide windows. -->
+  <div ref="root" class="absolute inset-0 overflow-hidden">
+    <canvas ref="canvas" class="absolute inset-0 block size-full" aria-hidden="true" />
     <div class="pointer-events-none absolute inset-0 select-none" aria-hidden="true">
       <div
         v-for="(label, i) in labels"
@@ -574,10 +577,14 @@ onBeforeUnmount(() => {
   letter-spacing: 0.02em;
   text-shadow: 0 0 8px #07090d, 0 0 2px #07090d;
 }
-.scene-label--source,
 .scene-label--server {
   transform: translate(-50%, 0);
   text-align: center;
+}
+/* The source node sits near the left edge: centring its label there clips it on phones. */
+.scene-label--source {
+  transform: translate(-12px, 0);
+  text-align: left;
 }
 /* Narrow screens: vendor labels sit above-left of their node so they never leave the canvas. */
 .scene-label--vendor {
@@ -587,6 +594,10 @@ onBeforeUnmount(() => {
 }
 @media (min-width: 768px) {
   .scene-label { font-size: 12px; }
+  .scene-label--source {
+    transform: translate(-50%, 0);
+    text-align: center;
+  }
   .scene-label--vendor {
     transform: translate(16px, -50%);
     text-align: left;
