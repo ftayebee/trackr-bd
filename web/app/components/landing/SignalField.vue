@@ -27,6 +27,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three'
+import { HERO_RECORD, SCENE_VENDORS } from '~/data/landing/hero'
 
 const emit = defineEmits<{ ready: []; unavailable: [] }>()
 
@@ -40,10 +41,11 @@ interface SceneLabel {
   detail?: string
 }
 
-const VENDORS = ['GA4', 'Meta CAPI', 'TikTok Events', 'Google Ads', 'Any HTTP API']
+const { t } = useI18n()
+const VENDORS = SCENE_VENDORS.map(v => v ?? t('hero.scene.otherApi'))
 const labels: SceneLabel[] = [
-  { id: 'src', kind: 'source', title: 'browsers', detail: 'first-party hits' },
-  { id: 'srv', kind: 'server', title: 'data.example.com', detail: 'hosted sGTM container' },
+  { id: 'src', kind: 'source', title: t('hero.scene.browsers'), detail: t('hero.scene.firstPartyHits') },
+  { id: 'srv', kind: 'server', title: HERO_RECORD.host, detail: t('hero.scene.container') },
   ...VENDORS.map((v, i) => ({ id: `v${i}`, kind: 'vendor' as const, title: v })),
 ]
 const labelEls: (HTMLElement | null)[] = []

@@ -1,3 +1,9 @@
+<script setup lang="ts">
+import { HERO_RECORD } from '~/data/landing/hero'
+
+const { t } = useI18n()
+</script>
+
 <!-- Decorative: a store checkout sends the confirmed purchase to the store's own server endpoint, which forwards it to GA4 and Meta. -->
 <template>
   <svg viewBox="0 0 400 260" class="block h-auto w-full" aria-hidden="true" focusable="false" fill="none">
@@ -17,7 +23,7 @@
       <rect width="176" height="212" rx="8" class="fill-surface stroke-line-2" />
       <path d="M0 20h176" class="stroke-line-2" />
       <circle cx="10" cy="10" r="2" class="fill-line-2" /><circle cx="17" cy="10" r="2" class="fill-line-2" /><circle cx="24" cy="10" r="2" class="fill-line-2" />
-      <text x="14" y="44" font-size="12" font-weight="600" class="fill-fg font-display">Checkout</text>
+      <text x="14" y="44" font-size="12" font-weight="600" class="fill-fg font-display">{{ t('art.store.checkout') }}</text>
 
       <g v-for="(y, i) in [58, 94]" :key="y" :transform="`translate(14 ${y})`">
         <rect width="26" height="26" rx="5" class="fill-surface-2 stroke-line-2" />
@@ -29,11 +35,11 @@
       </g>
 
       <path d="M14 136h148" class="stroke-line" />
-      <text x="14" y="156" font-size="10" class="fill-muted font-sans">Total</text>
+      <text x="14" y="156" font-size="10" class="fill-muted font-sans">{{ t('art.store.total') }}</text>
       <rect x="120" y="149" width="42" height="7" rx="3.5" class="fill-muted/60" />
 
       <rect x="14" y="172" width="148" height="28" rx="6" class="fill-signal" />
-      <text x="88" y="190" font-size="11" font-weight="600" text-anchor="middle" class="fill-ink font-sans">Place order</text>
+      <text x="88" y="190" font-size="11" font-weight="600" text-anchor="middle" class="fill-ink font-sans">{{ t('art.store.placeOrder') }}</text>
     </g>
 
     <!-- purchase, sent server-side -->
@@ -45,7 +51,7 @@
     <circle cx="258" cy="130" r="44" fill="url(#art-store-core)" />
     <path d="M258 104l23 13v26l-23 13-23-13v-26z" class="fill-surface stroke-server" stroke-width="1.6" stroke-linejoin="round" />
     <path d="M235 117l23 13 23-13M258 130v26" class="stroke-server/60" stroke-linejoin="round" />
-    <text x="262" y="182" font-size="9.5" text-anchor="middle" class="fill-muted font-mono">data.example.com</text>
+    <text x="262" y="182" font-size="9.5" text-anchor="middle" class="fill-muted font-mono">{{ HERO_RECORD.host }}</text>
 
     <!-- vendors -->
     <path d="M282 124C298 124 296 82 312 82M282 136C298 136 296 166 312 166" class="stroke-server" stroke-width="1.6" stroke-linecap="round" />

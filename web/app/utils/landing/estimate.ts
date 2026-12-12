@@ -3,8 +3,11 @@ import type { PlanCode } from '~/data/landing/plans'
 
 export const VISITORS_MIN = 1_000
 export const VISITORS_MAX = 2_000_000
+/** Assumptions behind the estimate, shown next to it on the page. */
+export const PAGES_PER_VISIT = 3
+export const REQUESTS_PER_PAGE = 2
 
-export function estimateMonthlyRequests(visitors: number, pagesPerVisit = 3, requestsPerPage = 2): number {
+export function estimateMonthlyRequests(visitors: number, pagesPerVisit = PAGES_PER_VISIT, requestsPerPage = REQUESTS_PER_PAGE): number {
   return Math.round(visitors * pagesPerVisit * requestsPerPage)
 }
 

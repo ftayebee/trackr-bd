@@ -1,3 +1,5 @@
+import type { Translate } from '~/data/landing/translate'
+
 export const LIMIT_POLICY = {
   warnAt: [80, 100],
   blockAt: 110,
@@ -7,17 +9,26 @@ export const LIMIT_POLICY = {
   status: 'at launch',
 } as const
 
-export function limitPolicySentence(): string {
+/** The one limit-policy sentence, in the current language, built from LIMIT_POLICY's numbers. */
+export function limitPolicySentence(t: Translate): string {
   const [first, second] = LIMIT_POLICY.warnAt
-  const days = LIMIT_POLICY.paidGraceDays
-  return `Warnings at ${first}% and ${second}% of your monthly requests. `
-    + `At ${LIMIT_POLICY.blockAt}%, Free is soft-blocked and paid plans get ${days} days' grace first. `
-    + `Nothing is deleted, tracking resumes when you upgrade or the month resets, and you're never billed for overage.`
+  return t('limits.policy', { first, second, block: LIMIT_POLICY.blockAt, days: LIMIT_POLICY.paidGraceDays })
 }
 
-export const COMPETITOR_LIMITS: { name: string, behaviour: string, source: string }[] = [
-  { name: 'Stape', behaviour: 'Pro pauses at 110% of the limit, with no grace period', source: 'https://stape.io/helpdesk/documentation/request-limits-and-pause-logic' },
-  { name: 'TAGGRS', behaviour: 'Data stops being forwarded unless auto-upgrade is on', source: 'https://taggrs.io/prices' },
-  { name: 'PixelFly', behaviour: 'Tracking pauses until the monthly reset', source: 'https://pixelfly.io/pricing' },
-  { name: 'Addingwell', behaviour: 'Overage is billed automatically', source: 'https://www.addingwell.com/pricing' },
+export type Competitor = 'Stape' | 'TAGGRS' | 'PixelFly' | 'Addingwell'
+
+// What each competitor does over its limit. The wording is per language (limits.competitors.<name>); the numbers
+// it quotes and the source are facts, kept here.
+export const COMPETITOR_LIMITS: { name: Competitor, params?: Record<string, number>, source: string }[] = [
+  { name: 'Stape', params: { pct: 110 }, source: 'https://stape.io/helpdesk/documentation/request-limits-and-pause-logic' },
+  { name: 'TAGGRS', source: 'https://taggrs.io/prices' },
+  { name: 'PixelFly', source: 'https://pixelfly.io/pricing' },
+  { name: 'Addingwell', source: 'https://www.addingwell.com/pricing' },
 ]
+
+/** A competitor's over-limit behaviour as one sentence, with its full stop. */
+export function competitorBehaviour(t: Translate, name: Competitor): string {
+  const entry = COMPETITOR_LIMITS.find(c => c.name === name)
+  if (!entry) throw new Error(`No limit behaviour for ${name}`)
+  return t('common.sentence', { text: t(`limits.competitors.${name}`, entry.params) })
+}

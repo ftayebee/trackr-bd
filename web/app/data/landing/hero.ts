@@ -1,5 +1,12 @@
-// Shared by the hero H1 and the OG image so the two never drift apart.
-export const HERO_H1 = {
-  lead: 'Your tags, on your domain.',
-  tail: 'Delivered server-side.',
-}
+// Facts the hero shows. Its copy is per language (hero.* in the locale messages); the OG image reads the English
+// headline from the same messages, so the two never drift apart.
+
+/** The DNS record the whole product hinges on, shown under the hero. Reserved example hosts only. */
+export const HERO_RECORD = {
+  host: 'data.example.com',
+  type: 'CNAME',
+  target: 'eu.trk.example.com',
+} as const
+
+/** Vendors in the hero scene. Names stay as they are in every language; null is "Any HTTP API" (hero.scene.otherApi, short enough for the scene's right edge). */
+export const SCENE_VENDORS: (string | null)[] = ['GA4', 'Meta CAPI', 'TikTok Events', 'Google Ads', null]

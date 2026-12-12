@@ -1,5 +1,8 @@
 <script setup lang="ts">
 // Decorative: a cookie inside a 7-segment expiry ring, one segment per day; day 8 is crossed out.
+import { ITP_SCRIPT_COOKIE_DAYS } from '~/data/landing/sources'
+
+const { t } = useI18n()
 const C = { x: 70, y: 60 }
 const R = 40
 const GAP = 7 // degrees between day segments
@@ -9,9 +12,9 @@ function point(deg: number) {
   return `${(C.x + R * Math.cos(a)).toFixed(2)} ${(C.y + R * Math.sin(a)).toFixed(2)}`
 }
 
-const days = Array.from({ length: 7 }, (_, i) => {
-  const start = -90 + (i * 360) / 7 + GAP / 2
-  const end = -90 + ((i + 1) * 360) / 7 - GAP / 2
+const days = Array.from({ length: ITP_SCRIPT_COOKIE_DAYS }, (_, i) => {
+  const start = -90 + (i * 360) / ITP_SCRIPT_COOKIE_DAYS + GAP / 2
+  const end = -90 + ((i + 1) * 360) / ITP_SCRIPT_COOKIE_DAYS - GAP / 2
   return `M ${point(start)} A ${R} ${R} 0 0 1 ${point(end)}`
 })
 </script>
@@ -52,8 +55,8 @@ const days = Array.from({ length: 7 }, (_, i) => {
     </g>
 
     <!-- max age -->
-    <text x="138" y="42" font-size="9.5" class="fill-muted font-mono">max age, set by script</text>
-    <text x="137" y="70" font-size="24" font-weight="600" class="fill-fg font-display">7 days</text>
+    <text x="138" y="42" font-size="9.5" class="fill-muted font-mono">{{ t('art.cookieMaxAge') }}</text>
+    <text x="137" y="70" font-size="24" font-weight="600" class="fill-fg font-display">{{ t('art.cookieDays', { days: ITP_SCRIPT_COOKIE_DAYS }) }}</text>
     <g transform="translate(138 84)">
       <rect v-for="i in 7" :key="i" :x="(i - 1) * 17" width="12" height="12" rx="2.5" class="fill-signal" :fill-opacity="1 - (i - 1) * 0.12" />
       <rect x="119" width="12" height="12" rx="2.5" class="fill-bad/10 stroke-bad" stroke-width="1.2" />

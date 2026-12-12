@@ -1,8 +1,18 @@
 <script setup lang="ts">
-import { LIMIT_POLICY, limitPolicySentence } from '~/data/landing/limits'
+import { limitPolicySentence } from '~/data/landing/limits'
 import { PLANS } from '~/data/landing/plans'
-import { estimateMonthlyRequests, recommendPlan, sliderToVisitors } from '~/utils/landing/estimate'
+import {
+  PAGES_PER_VISIT,
+  REQUESTS_PER_PAGE,
+  VISITORS_MAX,
+  VISITORS_MIN,
+  estimateMonthlyRequests,
+  recommendPlan,
+  sliderToVisitors,
+} from '~/utils/landing/estimate'
 
+const { t } = useI18n()
+// Latin digits with Western grouping in every language, so numbers read the same on / and /bn.
 const nf = new Intl.NumberFormat('en-US')
 const fmt = (n: number) => nf.format(n)
 
@@ -12,15 +22,16 @@ const visitors = computed(() => sliderToVisitors(pos.value, STEPS))
 const requests = computed(() => estimateMonthlyRequests(visitors.value))
 const recommended = computed(() => {
   const code = recommendPlan(requests.value)
-  return code === 'contact' ? 'Custom plan at launch' : PLANS.find(p => p.code === code)!.name
+  return code === 'contact' ? t('plans.customPlan') : PLANS.find(p => p.code === code)!.name
 })
+const days = (n: number) => t(n === 1 ? 'plans.dayOne' : 'plans.dayMany', { n })
 </script>
 
 <template>
   <section id="plans" aria-labelledby="plans-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="plans-title" index="11" eyebrow="Plans" title="Limits first. Pricing announced at launch.">
-        These are the planned limits. Prices aren't set yet; we'll announce them at launch.
+      <LandingSectionHeading id="plans-title" index="11" :eyebrow="t('plans.eyebrow')" :title="t('plans.title')">
+        {{ t('plans.lede') }}
       </LandingSectionHeading>
 
       <ul class="mt-14 grid gap-4 md:grid-cols-3">
@@ -33,23 +44,23 @@ const recommended = computed(() => {
           <div class="flex items-baseline justify-between gap-3">
             <h3 class="font-display text-2xl font-semibold text-fg">{{ p.name }}</h3>
           </div>
-          <p class="mt-1.5 text-sm text-muted">{{ p.blurb }}</p>
+          <p class="mt-1.5 text-sm text-muted">{{ t(`plans.blurbs.${p.code}`) }}</p>
 
           <dl class="mono mt-6 divide-y divide-line border-y border-line text-[13px]">
             <div class="flex items-baseline justify-between py-3">
-              <dt class="text-muted">requests / month</dt>
+              <dt class="text-muted">{{ t('plans.requestsPerMonth') }}</dt>
               <dd class="text-lg text-fg">{{ fmt(p.requests) }}</dd>
             </div>
             <div class="flex items-baseline justify-between py-3">
-              <dt class="text-muted">custom domains</dt>
+              <dt class="text-muted">{{ t('plans.customDomains') }}</dt>
               <dd class="text-fg">{{ p.domains }}</dd>
             </div>
             <div class="flex items-baseline justify-between py-3">
               <dt class="text-muted">
-                log retention
-                <span class="ml-1 inline-block rounded-full border border-server/40 bg-server/10 px-2 py-0.5 align-middle text-[11px] tracking-wide text-server">{{ LIMIT_POLICY.status }}</span>
+                {{ t('plans.logRetention') }}
+                <span class="ml-1 inline-block rounded-full border border-server/40 bg-server/10 px-2 py-0.5 align-middle text-[11px] tracking-wide text-server">{{ t('common.atLaunch') }}</span>
               </dt>
-              <dd :class="p.logsDays ? 'text-fg' : 'text-muted'">{{ p.logsDays ? `${p.logsDays} ${p.logsDays === 1 ? 'day' : 'days'}` : 'none' }}</dd>
+              <dd class="shrink-0" :class="p.logsDays ? 'text-fg' : 'text-muted'">{{ p.logsDays ? days(p.logsDays) : t('plans.none') }}</dd>
             </div>
           </dl>
 
@@ -57,31 +68,31 @@ const recommended = computed(() => {
             v-if="p.code === 'free'"
             to="/register"
             class="btn-primary mt-7"
-            :aria-label="`Start free on the ${p.name} plan`"
+            :aria-label="t('plans.startFreeAria', { plan: p.name })"
           >
-            Start free
+            {{ t('common.startFree') }}
           </NuxtLink>
           <p v-else class="mono mt-7 rounded-lg border border-dashed border-line-2 px-4 py-2.5 text-center text-xs text-muted">
-            Pricing announced at launch
+            {{ t('plans.pricingAtLaunch') }}
           </p>
         </li>
       </ul>
 
       <p class="mt-8 text-sm leading-relaxed text-muted">
-        {{ limitPolicySentence() }}
-        <span class="mono ml-1 inline-block rounded-full border border-server/40 bg-server/10 px-2 py-0.5 align-middle text-[11px] tracking-wide text-server">{{ LIMIT_POLICY.status }}</span>
+        {{ limitPolicySentence(t) }}
+        <span class="mono ml-1 inline-block rounded-full border border-server/40 bg-server/10 px-2 py-0.5 align-middle text-[11px] tracking-wide text-server">{{ t('common.atLaunch') }}</span>
       </p>
 
       <details class="card mt-6 p-5 text-sm">
-        <summary class="cursor-pointer text-fg">What's a request?</summary>
+        <summary class="cursor-pointer text-fg">{{ t('plans.requestQuestion') }}</summary>
         <p class="mt-3 leading-relaxed text-muted">
-          Every hit your website sends to your server container counts as one request: a GA4 event, a Meta event, or a script loaded through your tracking domain. A typical page view sends 2 or more, so the estimate below assumes 2 per page.
+          {{ t('plans.requestAnswer', { perPage: REQUESTS_PER_PAGE }) }}
         </p>
       </details>
 
       <div class="card mt-6 p-6 sm:p-7">
         <label for="plans-visitors" class="block text-sm text-fg">
-          Monthly visitors <span class="mono ml-1" aria-hidden="true">{{ fmt(visitors) }}</span>
+          {{ t('plans.visitors') }} <span class="mono ml-1" aria-hidden="true">{{ fmt(visitors) }}</span>
         </label>
         <input
           id="plans-visitors"
@@ -91,20 +102,20 @@ const recommended = computed(() => {
           :max="STEPS"
           step="1"
           class="mt-4 w-full accent-signal"
-          :aria-valuetext="`${fmt(visitors)} visitors per month`"
+          :aria-valuetext="t('plans.visitorsValue', { n: fmt(visitors) })"
         >
         <div class="mono mt-1 flex justify-between text-[11px] text-muted" aria-hidden="true">
-          <span>1,000</span>
-          <span>2,000,000</span>
+          <span>{{ fmt(VISITORS_MIN) }}</span>
+          <span>{{ fmt(VISITORS_MAX) }}</span>
         </div>
         <output for="plans-visitors" aria-live="polite" class="mono mt-4 block text-lg text-fg">
-          ≈ {{ fmt(requests) }} requests/month → {{ recommended }}
+          {{ t('plans.estimate', { requests: fmt(requests), plan: recommended }) }}
         </output>
-        <p class="mono mt-1 text-xs text-muted">visitors × 3 pages × 2 requests</p>
+        <p class="mono mt-1 text-xs text-muted">{{ t('plans.formula', { pages: PAGES_PER_VISIT, perPage: REQUESTS_PER_PAGE }) }}</p>
       </div>
 
       <p class="mono mt-8 flex items-center gap-2 text-[12.5px] text-muted">
-        <span class="text-signal" aria-hidden="true">✓</span>Every container gets a built-in URL, on every plan.
+        <span class="text-signal" aria-hidden="true">✓</span>{{ t('plans.builtIn') }}
       </p>
     </div>
   </section>

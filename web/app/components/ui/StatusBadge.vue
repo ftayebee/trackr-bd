@@ -1,5 +1,6 @@
 <script setup lang="ts">
-const props = defineProps<{ status: string }>()
+// `label` overrides the built-in English label (the localised landing page passes its own); the tone is unchanged.
+const props = defineProps<{ status: string, label?: string }>()
 
 const map: Record<string, { label: string, tone: 'ok' | 'warn' | 'bad' | 'idle' | 'live' }> = {
   // containers
@@ -36,6 +37,6 @@ const cls = {
       <span v-if="info.tone === 'live'" class="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-current opacity-60" />
       <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-current" />
     </span>
-    {{ info.label }}
+    {{ label ?? info.label }}
   </span>
 </template>

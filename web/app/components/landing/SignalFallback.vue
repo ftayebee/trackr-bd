@@ -4,17 +4,14 @@
  * it shows before the WebGL canvas is ready and stays if WebGL is unavailable.
  * Dashes drift along the paths with CSS only, and stop for prefers-reduced-motion.
  */
+import { HERO_RECORD, SCENE_VENDORS } from '~/data/landing/hero'
+
 withDefaults(defineProps<{ animate?: boolean, paused?: boolean }>(), { animate: true, paused: false })
 
+const { t } = useI18n()
 const SERVER = { x: 500, y: 215 }
 const sourceYs = [52, 88, 124, 160, 196, 232, 268, 304, 340, 376]
-const vendors = [
-  { name: 'GA4', y: 85 },
-  { name: 'Meta CAPI', y: 150 },
-  { name: 'TikTok Events', y: 215 },
-  { name: 'Google Ads', y: 280 },
-  { name: 'Any HTTP API', y: 345 },
-]
+const vendors = SCENE_VENDORS.map((name, i) => ({ name: name ?? t('hero.scene.otherApi'), y: 85 + i * 65 }))
 const SRC_X = 78
 const VENDOR_X = 846
 
@@ -74,14 +71,14 @@ const outbound = vendors.map(v => `M ${SERVER.x + 58} ${SERVER.y} C 690 ${SERVER
       <line x1="0" y1="6.5" x2="32" y2="6.5" stroke="#c8f560" stroke-opacity="0.4" />
       <circle cx="4" cy="3.3" r="1.2" fill="#c8f560" fill-opacity="0.7" />
     </g>
-    <text :x="SRC_X" y="412" text-anchor="middle" class="sf-label" fill="#c8f560">browsers</text>
+    <text :x="SRC_X" y="412" text-anchor="middle" class="sf-label" fill="#c8f560">{{ t('hero.scene.browsers') }}</text>
 
     <!-- server -->
     <circle :cx="SERVER.x" :cy="SERVER.y" r="92" fill="url(#sf-core)" />
     <circle :cx="SERVER.x" :cy="SERVER.y" r="46" fill="none" stroke="#4fd8ff" stroke-opacity="0.55" stroke-dasharray="4 5" class="ring" />
     <circle :cx="SERVER.x" :cy="SERVER.y" r="66" fill="none" stroke="#4fd8ff" stroke-opacity="0.22" stroke-dasharray="28 14" class="ring ring-rev" />
-    <text :x="SERVER.x" :y="SERVER.y + 112" text-anchor="middle" class="sf-label" fill="#e9eef6">data.example.com</text>
-    <text :x="SERVER.x" :y="SERVER.y + 130" text-anchor="middle" class="sf-label sf-label--sm" fill="#8a96aa">hosted sGTM container</text>
+    <text :x="SERVER.x" :y="SERVER.y + 112" text-anchor="middle" class="sf-label" fill="#e9eef6">{{ HERO_RECORD.host }}</text>
+    <text :x="SERVER.x" :y="SERVER.y + 130" text-anchor="middle" class="sf-label sf-label--sm" fill="#8a96aa">{{ t('hero.scene.container') }}</text>
 
     <!-- vendors -->
     <g v-for="v in vendors" :key="v.name">

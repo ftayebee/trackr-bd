@@ -1,47 +1,61 @@
-import { COMPETITOR_LIMITS, LIMIT_POLICY, limitPolicySentence } from '~/data/landing/limits'
+import { COMPETITOR_LIMITS, competitorBehaviour, limitPolicySentence, type Competitor } from '~/data/landing/limits'
+import { PLANS, shortCount } from '~/data/landing/plans'
+import type { Translate } from '~/data/landing/translate'
 
-function overLimit(name: string): string {
-  const entry = COMPETITOR_LIMITS.find(c => c.name === name)
-  if (!entry) throw new Error(`No limit behaviour for ${name}`)
-  return `${entry.behaviour}.`
-}
-
-function source(name: string): string {
+function source(name: Competitor): string {
   const entry = COMPETITOR_LIMITS.find(c => c.name === name)
   if (!entry) throw new Error(`No source for ${name}`)
   return entry.source
 }
 
-const COMPETITORS = ['Stape', 'TAGGRS', 'PixelFly']
+/**
+ * A table cell. Prices, tiers and counts are sourced facts and stay as written here in every language;
+ * only the wording around them (compare.cells.<key>) is translated.
+ */
+export type CompareCell =
+  | { key: string, params?: Record<string, string> }
+  | { policy: true }
+  | { competitor: Competitor }
+
+const cell = (key: string, params?: Record<string, string>): CompareCell => ({ key, params })
+const FREE_REQUESTS = shortCount(PLANS.find(p => p.code === 'free')!.requests)
 
 export const COMPARE: {
   checkedOn: string
   columns: string[]
-  rows: { label: string, cells: [string, string, string, string] }[]
-  sources: { name: string, url: string }[]
+  rows: { id: string, cells: [CompareCell, CompareCell, CompareCell, CompareCell] }[]
+  sources: { id: string, key: 'pricing' | 'requestLimits', name: Competitor, url: string }[]
 } = {
   checkedOn: '2026-12-12',
-  columns: ['Trackr', ...COMPETITORS],
+  columns: ['Trackr', 'Stape', 'TAGGRS', 'PixelFly'],
   rows: [
-    { label: 'Real server-side GTM', cells: ['Yes, Google\'s image', 'Yes', 'Yes', 'Yes'] },
-    { label: 'Free tier', cells: ['10k requests/mo', '10k requests/mo', '10k requests/mo', '15k events/mo'] },
+    { id: 'realSgtm', cells: [cell('yesGoogleImage'), cell('yes'), cell('yes'), cell('yes')] },
     {
-      label: 'Around 500k/mo',
-      cells: ['Pro, price at launch', '$17/mo billed yearly', '750k: €22/mo billed yearly', '৳1,200/mo (about $10)'],
+      id: 'freeTier',
+      cells: [cell('requestsPerMonth', { n: FREE_REQUESTS }), cell('requestsPerMonth', { n: '10k' }), cell('requestsPerMonth', { n: '10k' }), cell('eventsPerMonth', { n: '15k' })],
     },
     {
-      label: 'Over the limit',
-      cells: [`${limitPolicySentence()} (${LIMIT_POLICY.status})`, overLimit('Stape'), overLimit('TAGGRS'), overLimit('PixelFly')],
+      id: 'around500k',
+      cells: [
+        cell('proPriceAtLaunch'),
+        cell('billedYearly', { price: '$17' }),
+        cell('tierBilledYearly', { tier: '750k', price: '€22' }),
+        cell('approxUsd', { price: '৳1,200', usd: '$10' }),
+      ],
     },
-    {
-      label: 'DNS diagnostics per resolver',
-      cells: ['Yes', 'Not shown publicly', 'Not shown publicly', 'Not shown publicly'],
-    },
+    { id: 'overLimit', cells: [{ policy: true }, { competitor: 'Stape' }, { competitor: 'TAGGRS' }, { competitor: 'PixelFly' }] },
+    { id: 'dnsDiagnostics', cells: [cell('yes'), cell('notShownPublicly'), cell('notShownPublicly'), cell('notShownPublicly')] },
   ],
   sources: [
-    { name: 'Stape pricing', url: 'https://stape.io/price' },
-    { name: 'Stape request limits', url: source('Stape') },
-    { name: 'TAGGRS pricing', url: source('TAGGRS') },
-    { name: 'PixelFly pricing', url: source('PixelFly') },
+    { id: 'stape-pricing', key: 'pricing', name: 'Stape', url: 'https://stape.io/price' },
+    { id: 'stape-limits', key: 'requestLimits', name: 'Stape', url: source('Stape') },
+    { id: 'taggrs-pricing', key: 'pricing', name: 'TAGGRS', url: source('TAGGRS') },
+    { id: 'pixelfly-pricing', key: 'pricing', name: 'PixelFly', url: source('PixelFly') },
   ],
+}
+
+export function compareCellText(t: Translate, c: CompareCell): string {
+  if ('policy' in c) return t('compare.cells.withStatus', { text: limitPolicySentence(t), status: t('common.atLaunch') })
+  if ('competitor' in c) return competitorBehaviour(t, c.competitor)
+  return t(`compare.cells.${c.key}`, c.params)
 }

@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { HERO_H1 } from '~/data/landing/hero'
+import { HERO_RECORD } from '~/data/landing/hero'
+import { PLANS, shortCount } from '~/data/landing/plans'
+
+const { t } = useI18n()
+const freeRequests = shortCount(PLANS.find(p => p.code === 'free')!.requests)
 
 const { paused, reducedMotion, initMotion, toggleMotion } = useHeroMotion()
 onMounted(initMotion)
@@ -20,26 +24,26 @@ onMounted(initMotion)
           <span v-if="!paused" class="absolute inline-flex size-full rounded-full bg-signal opacity-60 motion-safe:animate-ping" />
           <span class="relative inline-flex size-2 rounded-full bg-signal" />
         </span>
-        Server-side GTM hosting · pre-launch
+        {{ t('hero.badge') }}
       </p>
 
       <h1
         id="hero-title"
-        class="mt-6 max-w-4xl font-display text-[2.35rem] font-semibold leading-[1.05] tracking-[-0.025em] text-fg sm:text-6xl lg:text-7xl"
+        class="mt-6 max-w-4xl font-display text-[2.35rem] font-semibold leading-[1.05] tracking-[-0.025em] text-fg sm:text-6xl lg:text-7xl lg:[&:lang(bn)]:text-[4rem]"
       >
-        {{ HERO_H1.lead }}
-        <span class="block text-muted">{{ HERO_H1.tail }}</span>
+        {{ t('hero.titleLead') }}
+        <span class="block text-muted">{{ t('hero.titleTail') }}</span>
       </h1>
 
       <p class="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-        Hosted server-side Google Tag Manager on your own subdomain. Fewer sales lost to ad blockers and Safari, cleaner signals for Meta, Google and TikTok, and limits that never surprise you.
+        {{ t('hero.lede') }}
       </p>
 
       <div class="mt-8 flex flex-wrap items-start gap-x-4 gap-y-1">
         <LandingDomainForm id-prefix="hero" />
-        <a href="#journey" class="btn-ghost px-5 py-3 text-[15px]">See how it works</a>
+        <a href="#journey" class="btn-ghost px-5 py-3 text-[15px]">{{ t('hero.seeHow') }}</a>
       </div>
-      <p class="mono mt-1 text-xs text-muted">Free 10k requests/mo · No card · No overage charges</p>
+      <p class="mono mt-1 text-xs text-muted">{{ t('hero.fine', { requests: freeRequests }) }}</p>
     </div>
 
     <div class="relative">
@@ -56,7 +60,7 @@ onMounted(initMotion)
           <path v-if="paused" d="M2 1.5v9l8-4.5z" />
           <path v-else d="M2.5 1.5h2.6v9H2.5zM6.9 1.5h2.6v9H6.9z" />
         </svg>
-        Pause animation
+        {{ t('hero.pause') }}
       </button>
     </div>
 
@@ -64,20 +68,20 @@ onMounted(initMotion)
     <div class="mx-auto -mt-6 max-w-6xl px-5 pb-16 sm:px-8 sm:pb-24">
       <dl class="mono grid gap-px overflow-hidden rounded-xl border border-line bg-line text-xs grid-cols-2 sm:grid-cols-[1.3fr_0.6fr_1.4fr_1fr] sm:text-[13px]">
         <div class="bg-ink-2 px-4 py-3">
-          <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">Host</dt>
-          <dd class="mt-1 text-fg">data.example.com</dd>
+          <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">{{ t('hero.record.host') }}</dt>
+          <dd class="mt-1 text-fg">{{ HERO_RECORD.host }}</dd>
         </div>
         <div class="bg-ink-2 px-4 py-3">
-          <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">Type</dt>
-          <dd class="mt-1 text-fg">CNAME</dd>
+          <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">{{ t('hero.record.type') }}</dt>
+          <dd class="mt-1 text-fg">{{ HERO_RECORD.type }}</dd>
         </div>
         <div class="bg-ink-2 px-4 py-3">
-          <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">Target</dt>
-          <dd class="mt-1 text-server">eu.trk.example.com</dd>
+          <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">{{ t('hero.record.target') }}</dt>
+          <dd class="mt-1 text-server">{{ HERO_RECORD.target }}</dd>
         </div>
         <div class="bg-ink-2 px-4 py-3">
-          <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">Result</dt>
-          <dd class="mt-1 text-signal">first-party cookies</dd>
+          <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">{{ t('hero.record.result') }}</dt>
+          <dd class="mt-1 text-signal">{{ t('hero.record.resultValue') }}</dd>
         </div>
       </dl>
     </div>

@@ -1,3 +1,7 @@
+<script setup lang="ts">
+const { t } = useI18n()
+</script>
+
 <!-- Decorative: a hit from the browser to a third-party tracker host stops at a filter-list shield. -->
 <template>
   <svg viewBox="0 0 300 120" class="block h-auto w-full" aria-hidden="true" focusable="false" fill="none">
@@ -26,7 +30,7 @@
     <!-- the hit, up to the shield -->
     <path d="M86 60h60" class="stroke-signal" stroke-width="2" stroke-linecap="round" />
     <circle cx="112" cy="60" r="2.6" class="fill-signal" />
-    <text x="88" y="49" font-size="8" class="fill-muted font-mono">GET /collect</text>
+    <text x="88" y="49" font-size="8" class="fill-muted font-mono">{{ t('art.adblockHit') }}</text>
 
     <!-- shield: a filter list -->
     <circle cx="168" cy="60" r="34" fill="url(#art-adblock-glow)" />

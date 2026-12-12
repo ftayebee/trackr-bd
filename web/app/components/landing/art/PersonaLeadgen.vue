@@ -1,3 +1,8 @@
+<script setup lang="ts">
+const { t } = useI18n()
+const fields = [t('art.leadgen.fields.name'), t('art.leadgen.fields.email'), t('art.leadgen.fields.company')]
+</script>
+
 <!-- Decorative: a sign-up form. The browser's own request is dropped; the server-side route reaches GA4, Meta and Google Ads. -->
 <template>
   <svg viewBox="0 0 400 260" class="block h-auto w-full" aria-hidden="true" focusable="false" fill="none">
@@ -15,13 +20,13 @@
     <!-- the form -->
     <g transform="translate(18 30)">
       <rect width="170" height="200" rx="8" class="fill-surface stroke-line-2" />
-      <text x="14" y="30" font-size="12" font-weight="600" class="fill-fg font-display">Book a demo</text>
-      <g v-for="(f, i) in ['Name', 'Work email', 'Company']" :key="f" :transform="`translate(14 ${46 + i * 38})`">
+      <text x="14" y="30" font-size="12" font-weight="600" class="fill-fg font-display">{{ t('art.leadgen.title') }}</text>
+      <g v-for="(f, i) in fields" :key="f" :transform="`translate(14 ${46 + i * 38})`">
         <rect width="142" height="28" rx="5" class="fill-ink stroke-line-2" />
         <text x="10" y="17.5" font-size="10" class="fill-muted font-sans">{{ f }}</text>
       </g>
       <rect x="14" y="160" width="142" height="26" rx="6" class="fill-signal" />
-      <text x="85" y="177" font-size="11" font-weight="600" text-anchor="middle" class="fill-ink font-sans">Submit</text>
+      <text x="85" y="177" font-size="11" font-weight="600" text-anchor="middle" class="fill-ink font-sans">{{ t('art.leadgen.submit') }}</text>
     </g>
 
     <!-- the browser request, dropped -->
@@ -30,7 +35,7 @@
       <circle cx="8" cy="8" r="9" class="fill-bad/10 stroke-bad" stroke-width="1.3" />
       <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" class="stroke-bad" stroke-width="1.5" stroke-linecap="round" />
     </g>
-    <text x="272" y="56" font-size="9.5" class="fill-muted font-mono">browser: dropped</text>
+    <text x="272" y="56" font-size="9.5" class="fill-muted font-mono">{{ t('art.leadgen.dropped') }}</text>
 
     <!-- the conversion, server-side -->
     <path d="M174 203C214 203 206 150 226 150" class="stroke-signal" stroke-width="2" stroke-linecap="round" />

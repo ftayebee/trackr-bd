@@ -3,6 +3,7 @@
  * Hosts the WebGL scene over its SVG fallback. The fallback is server-rendered and shown
  * until the canvas reports its first frame; if WebGL is unavailable it simply stays.
  */
+const { t } = useI18n()
 const state = ref<'pending' | 'live' | 'fallback'>('pending')
 
 /**
@@ -83,7 +84,7 @@ onBeforeUnmount(() => teardown?.())
     class="hero-scene relative"
     :data-scene="state"
     role="img"
-    aria-label="Diagram: tracking hits from many browsers flow into one first-party server container on your own subdomain, which forwards them to GA4, Meta Conversions API, TikTok, Google Ads and other HTTP APIs."
+    :aria-label="t('hero.scene.aria')"
   >
     <LandingSignalFallback
       class="absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none"

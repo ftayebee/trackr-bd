@@ -1,19 +1,20 @@
 <script setup lang="ts">
-const steps = [
-  { name: 'Browser', body: 'A page view is sent to data.example.com, your own subdomain.', glyph: 'browser' },
-  { name: 'Your domain', body: 'Your CNAME points at Trackr, and the TLS certificate is issued automatically.', glyph: 'domain' },
-  { name: 'Gateway', body: 'Routes each request by host to your container.', glyph: 'gateway' },
-  { name: 'Your sGTM container', body: 'Google\'s server-side GTM, isolated per customer, runs your clients and tags.', glyph: 'container' },
-  { name: 'Vendors', body: 'Your tags forward the event to GA4, Meta CAPI, TikTok, Google Ads or any HTTP API.', glyph: 'vendors' },
-]
+import { HERO_RECORD } from '~/data/landing/hero'
+
+const { t } = useI18n()
+const steps = (['browser', 'domain', 'gateway', 'container', 'vendors'] as const).map(glyph => ({
+  glyph,
+  name: t(`journey.steps.${glyph}.name`),
+  body: t(`journey.steps.${glyph}.body`, { host: HERO_RECORD.host }),
+}))
 </script>
 
 <template>
   <section id="journey" aria-labelledby="journey-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="journey-title" index="02" eyebrow="The path" title="Where a hit goes" />
+      <LandingSectionHeading id="journey-title" index="02" :eyebrow="t('journey.eyebrow')" :title="t('journey.title')" />
       <ol class="mt-14 flex flex-col gap-8 border-l border-line-2 pl-6 lg:grid lg:grid-cols-5 lg:gap-4 lg:border-l-0 lg:border-t lg:pl-0 lg:pt-8">
-        <li v-for="(step, i) in steps" :key="step.name" class="relative">
+        <li v-for="(step, i) in steps" :key="step.glyph" class="relative">
           <span class="absolute -left-[31px] top-1 h-2.5 w-2.5 rounded-full bg-signal lg:-top-[37px] lg:left-0" aria-hidden="true" />
           <svg class="h-8 w-8 text-signal" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" width="32" height="32">
             <template v-if="step.glyph === 'browser'">
@@ -32,7 +33,7 @@ const steps = [
               <circle cx="7" cy="16" r="3" /><circle cx="25" cy="7" r="3" /><circle cx="25" cy="16" r="3" /><circle cx="25" cy="25" r="3" /><path d="M10 16h12M10 15l12-7M10 17l12 7" />
             </template>
           </svg>
-          <p class="mono mt-3 text-xs text-muted">step {{ i + 1 }}</p>
+          <p class="mono mt-3 text-xs text-muted">{{ t('common.step', { n: i + 1 }) }}</p>
           <h3 class="mt-1 font-display text-lg font-semibold text-fg">{{ step.name }}</h3>
           <p class="mt-2 text-sm leading-relaxed text-muted">{{ step.body }}</p>
         </li>

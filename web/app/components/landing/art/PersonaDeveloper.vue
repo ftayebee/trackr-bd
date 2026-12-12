@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // Decorative: a config view of a container (Google's image, encrypted config, a rotatable key) beside a locked container.
+const { t } = useI18n()
 const lines: { parts: { t: string, c: string }[] }[] = [
-  { parts: [{ t: '# Google\'s official image', c: 'fill-muted' }] },
+  { parts: [{ t: t('art.developer.image'), c: 'fill-muted' }] },
   { parts: [{ t: 'image: ', c: 'fill-server' }, { t: 'gtm-cloud-image', c: 'fill-fg' }] },
-  { parts: [{ t: '# encrypted at rest', c: 'fill-muted' }] },
+  { parts: [{ t: t('art.developer.encrypted'), c: 'fill-muted' }] },
   { parts: [{ t: 'config: ', c: 'fill-server' }, { t: '••••••••••••', c: 'fill-fg' }] },
-  { parts: [{ t: '# shown once, rotate any time', c: 'fill-muted' }] },
+  { parts: [{ t: t('art.developer.shownOnce'), c: 'fill-muted' }] },
   { parts: [{ t: 'api_key: ', c: 'fill-server' }, { t: '••••3f9a', c: 'fill-fg' }] },
-  { parts: [{ t: 'two_factor: ', c: 'fill-server' }, { t: 'optional', c: 'fill-signal' }] },
+  { parts: [{ t: 'two_factor: ', c: 'fill-server' }, { t: t('art.developer.optional'), c: 'fill-signal' }] },
 ]
 </script>
 
@@ -29,7 +30,7 @@ const lines: { parts: { t: string, c: string }[] }[] = [
       <rect width="262" height="216" rx="8" class="fill-ink stroke-line-2" />
       <path d="M0 22h262" class="stroke-line-2" />
       <circle cx="11" cy="11" r="2.2" class="fill-line-2" /><circle cx="19" cy="11" r="2.2" class="fill-line-2" /><circle cx="27" cy="11" r="2.2" class="fill-line-2" />
-      <text x="131" y="14.5" font-size="9" text-anchor="middle" class="fill-muted font-mono">container</text>
+      <text x="131" y="14.5" font-size="9" text-anchor="middle" class="fill-muted font-mono">{{ t('art.developer.window') }}</text>
       <g font-size="10.5" class="font-mono">
         <g v-for="(l, i) in lines" :key="i">
           <text x="12" :y="48 + i * 22" text-anchor="start" class="fill-muted">{{ i + 1 }}</text>
@@ -51,6 +52,6 @@ const lines: { parts: { t: string, c: string }[] }[] = [
       <circle cx="14" cy="22.5" r="2.2" class="fill-signal" />
       <path d="M14 24.5v3" class="stroke-signal" stroke-width="1.8" stroke-linecap="round" />
     </g>
-    <text x="338" y="216" font-size="9.5" text-anchor="middle" class="fill-muted font-mono">encrypted</text>
+    <text x="338" y="216" font-size="9.5" text-anchor="middle" class="fill-muted font-mono">{{ t('art.developer.lock') }}</text>
   </svg>
 </template>

@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { HERO_H1 } from '~/data/landing/hero'
+// Always the English headline, read from the English messages: satori cannot shape Bengali conjuncts, so /bn
+// shares this Latin-only card rather than rendering Bangla here.
+// ?raw: the plain file, not the i18n plugin's compiled messages.
+import enRaw from '~~/i18n/locales/en.json?raw'
+
+const en = JSON.parse(enRaw) as { hero: { titleLead: string, titleTail: string } }
+const HERO_H1 = { lead: en.hero.titleLead, tail: en.hero.titleTail }
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { REGIONS, regionLabel } from '~/data/landing/regions'
+import { REGIONS, regionLabel, regionName } from '~/data/landing/regions'
 
 /**
  * Informative: an abstract dotted world map with a glowing node per hosting region.
@@ -14,6 +14,7 @@ const COORDS: Record<(typeof REGIONS)[number]['code'], { lat: number, lon: numbe
   use: { lat: 39.0, lon: -77.5, anchor: 'start' },
 }
 
+const { t } = useI18n()
 const TOP = 75 // latitude of the top edge
 const W = 720
 const H = 260
@@ -61,14 +62,14 @@ const landPath = LAND.flatMap((spans, row) =>
 
 const nodes = REGIONS.map((r) => {
   const c = COORDS[r.code]
-  return { code: r.code, name: r.name, x: x(c.lon), y: y(c.lat), anchor: c.anchor }
+  return { code: r.code, name: regionName(t, r.code), x: x(c.lon), y: y(c.lat), anchor: c.anchor }
 })
 const byCode = Object.fromEntries(nodes.map(n => [n.code, n]))
 const arc = (a: { x: number, y: number }, b: { x: number, y: number }, lift: number) =>
   `M${a.x} ${a.y}Q${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - lift} ${b.x} ${b.y}`
 const links = [arc(byCode.usw!, byCode.use!, 26), arc(byCode.use!, byCode.eu!, 46)]
 
-const label = `Map of the hosting regions: ${REGIONS.map(regionLabel).join(', ')}.`
+const label = t('security.mapLabel', { regions: REGIONS.map(r => regionLabel(t, r)).join(', ') })
 </script>
 
 <template>

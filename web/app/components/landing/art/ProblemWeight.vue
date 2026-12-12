@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // Decorative: a stack of client-side vendor tags pressing down on the page, which loads slowly.
+const { t } = useI18n()
 const blocks = [
-  { label: 'Ads tag', w: 104, tone: 'stroke-muted/70' },
-  { label: 'TikTok pixel', w: 128, tone: 'stroke-server/70' },
-  { label: 'Meta pixel', w: 152, tone: 'stroke-signal/70' },
-  { label: 'GA4 tag', w: 176, tone: 'stroke-warn/70' },
+  { label: t('art.weightTags.ads'), w: 104, tone: 'stroke-muted/70' },
+  { label: t('art.weightTags.tiktok'), w: 128, tone: 'stroke-server/70' },
+  { label: t('art.weightTags.meta'), w: 152, tone: 'stroke-signal/70' },
+  { label: t('art.weightTags.ga4'), w: 176, tone: 'stroke-warn/70' },
 ]
 </script>
 
@@ -29,7 +30,7 @@ const blocks = [
 
     <!-- the page, bowed under the load -->
     <path d="M30 78Q150 88 270 78V110a4 4 0 0 1-4 4H34a4 4 0 0 1-4-4Z" class="fill-surface stroke-line-2" stroke-width="1.2" />
-    <text x="44" y="104" font-size="9" class="fill-muted font-mono">page load</text>
+    <text x="44" y="104" font-size="9" class="fill-muted font-mono">{{ t('art.weightLoad') }}</text>
     <rect x="104" y="98" width="150" height="5" rx="2.5" class="fill-line" />
     <rect x="104" y="98" width="46" height="5" rx="2.5" class="fill-warn" />
   </svg>
