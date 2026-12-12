@@ -58,12 +58,16 @@ func TraefikConfig(hosts []string, opt TraefikOptions) map[string]any {
 			"tls":         map[string]any{"passthrough": true},
 		}
 	}
-	return map[string]any{"tcp": map[string]any{
-		"routers": routers,
+	tcp := map[string]any{
 		"services": map[string]any{serviceName: map[string]any{
 			"loadBalancer": map[string]any{"servers": []map[string]string{{"address": opt.Address}}},
 		}},
-	}}
+	}
+	// Traefik rejects an empty "routers" object ("cannot be a standalone element").
+	if len(routers) > 0 {
+		tcp["routers"] = routers
+	}
+	return map[string]any{"tcp": tcp}
 }
 
 func routerName(host string) string {

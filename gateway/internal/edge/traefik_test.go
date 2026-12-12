@@ -60,7 +60,8 @@ func TestTraefikHandler(t *testing.T) {
 
 	rec = httptest.NewRecorder()
 	TraefikHandler(fakeHosts{loaded: true}, opt).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/traefik", nil))
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"routers":{}`) {
+	// Traefik refuses an empty routers object, so it must be left out.
+	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), `"routers"`) || !strings.Contains(rec.Body.String(), serviceName) {
 		t.Fatalf("empty table: got %d %s", rec.Code, rec.Body.String())
 	}
 }
