@@ -9,6 +9,9 @@ const title = 'Trackr: server-side GTM hosting on your own domain'
 const description
   = 'Managed server-side Google Tag Manager on a first-party subdomain. Honest limits that never delete your data, DNS diagnostics that show what each resolver sees, and a built-in URL from the moment you create a container.'
 
+// The title is a complete sentence already; skip the site-name suffix.
+useHead({ titleTemplate: '%s' })
+
 useSeoMeta({
   title,
   description,

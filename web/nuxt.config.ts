@@ -11,9 +11,14 @@ export default defineNuxtConfig({
   skewProtection: false,
   linkChecker: { enabled: false },
   aiReady: { enabled: false },
-  ogImage: { defaults: { width: 1200, height: 630 } },
-  robots: { disallow: ['/app', '/login', '/register', '/forgot-password', '/reset-password', '/two-factor', '/invitations', '/__tabs-fixture'] },
+  // The OG PNG is prerendered at build time; zeroRuntime drops the runtime renderer (satori, sharp) from the server bundle.
+  ogImage: { zeroRuntime: true, defaults: { width: 1200, height: 630 } },
+  // Auth screens are kept out of the index with noindex (routeRules) and the sitemap, not Disallow: a blocked URL cannot show its noindex.
+  robots: { disallow: ['/app', '/__tabs-fixture'] },
   sitemap: { exclude: ['/app/**', '/login', '/register', '/forgot-password', '/reset-password', '/two-factor', '/invitations/**', '/__tabs-fixture'] },
+  // Images are prerendered into /_ipx at build time. ipxStatic serves only those files and registers no runtime image
+  // transformer, so arbitrary resize/format requests cannot reach the server.
+  image: { provider: 'ipxStatic' },
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
 

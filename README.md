@@ -10,6 +10,10 @@ The control plane of a Stape-class hosting platform. The audit and design are in
 | [`gateway/`](gateway/) | Go tracking gateway (data plane): routes requests by `Host` to each container's sGTM runtime |
 | `docs/` | Audit reports, architecture, roadmap |
 
+## Building for production
+
+Run `npm ci && npm run build` in `web/` on the operating system you deploy to. The landing page's image pipeline uses `sharp` (and the OG image `@resvg/resvg-js`), native dependencies with per-OS binaries, so a build made on Windows will not run on a Linux server.
+
 ## What works today (roadmap Phase 1, plus containers and domains)
 
 - **Accounts:** sign up, sign in, password reset, and two-factor auth (TOTP plus recovery codes) via Fortify. Sanctum SPA cookies.

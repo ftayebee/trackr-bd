@@ -49,16 +49,28 @@ test.describe('SEO on the built landing page', () => {
     expect(xml).not.toContain('__tabs-fixture')
   })
 
-  test('robots.txt disallows /app', async ({ request }, info) => {
+  test('robots.txt disallows only /app and the test fixture, not the auth screens', async ({ request }, info) => {
     test.skip(info.project.name !== 'desktop', 'static resource, checked once')
     const res = await request.get('/robots.txt')
     expect(res.status()).toBe(200)
-    expect(await res.text()).toMatch(/Disallow:\s*\/app/)
+    const disallowed = [...(await res.text()).matchAll(/^Disallow:\s*(\S+)/gim)].map(m => m[1]).sort()
+    expect(disallowed).toEqual(['/__tabs-fixture', '/app'])
   })
 
-  test('/login is noindex', async ({ request }, info) => {
+  test('the title is exactly the SEO title, with no site-name suffix', async ({ page }) => {
+    await page.goto('/')
+    await expect(page).toHaveTitle('Trackr: server-side GTM hosting on your own domain')
+  })
+
+  test('auth screens are noindex and out of the sitemap', async ({ request }, info) => {
     test.skip(info.project.name !== 'desktop', 'server header, checked once')
-    const res = await request.get('/login')
-    expect(res.headers()['x-robots-tag']).toContain('noindex')
+    for (const path of ['/login', '/register', '/forgot-password', '/reset-password', '/two-factor']) {
+      const res = await request.get(path)
+      expect(res.headers()['x-robots-tag'], path).toContain('noindex')
+    }
+    const xml = await (await request.get('/sitemap.xml')).text()
+    for (const path of ['/login', '/register', '/forgot-password', '/reset-password', '/two-factor', '/invitations']) {
+      expect(xml, path).not.toContain(`trackr.bd${path}`)
+    }
   })
 })
