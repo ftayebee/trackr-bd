@@ -26,6 +26,7 @@ export default defineNuxtConfig({
 
   routeRules: {
     // Marketing pages render on the server; the dashboard and auth screens are client-only.
+    '/': { prerender: true },
     '/app/**': { ssr: false },
     '/login': { ssr: false },
     '/register': { ssr: false },
