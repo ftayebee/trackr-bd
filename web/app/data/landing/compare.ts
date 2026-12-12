@@ -6,6 +6,12 @@ function overLimit(name: string): string {
   return `${entry.behaviour}.`
 }
 
+function source(name: string): string {
+  const entry = COMPETITOR_LIMITS.find(c => c.name === name)
+  if (!entry) throw new Error(`No source for ${name}`)
+  return entry.source
+}
+
 const COMPETITORS = ['Stape', 'TAGGRS', 'PixelFly']
 
 export const COMPARE: {
@@ -21,7 +27,7 @@ export const COMPARE: {
     { label: 'Free tier', cells: ['10k requests/mo', '10k requests/mo', '10k requests/mo', '15k events/mo'] },
     {
       label: 'Around 500k/mo',
-      cells: ['Pro, price at launch', '$20/mo ($17 billed yearly)', '750k: €25/mo (€22 billed yearly)', '৳1,200/mo (~$10)'],
+      cells: ['Pro, price at launch', '$17/mo billed yearly', '750k: €22/mo billed yearly', '৳1,200/mo (about $10)'],
     },
     {
       label: 'Over the limit',
@@ -32,9 +38,10 @@ export const COMPARE: {
       cells: ['Yes', 'Not shown publicly', 'Not shown publicly', 'Not shown publicly'],
     },
   ],
-  sources: COMPETITORS.map((name) => {
-    const entry = COMPETITOR_LIMITS.find(c => c.name === name)
-    if (!entry) throw new Error(`No source for ${name}`)
-    return { name, url: entry.source }
-  }),
+  sources: [
+    { name: 'Stape pricing', url: 'https://stape.io/price' },
+    { name: 'Stape request limits', url: source('Stape') },
+    { name: 'TAGGRS pricing', url: source('TAGGRS') },
+    { name: 'PixelFly pricing', url: source('PixelFly') },
+  ],
 }

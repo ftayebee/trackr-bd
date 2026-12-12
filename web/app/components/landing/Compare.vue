@@ -36,7 +36,7 @@ import { COMPARE } from '~/data/landing/compare'
       <p class="mt-6 text-sm text-muted">
         Sources:
         <template v-for="(s, i) in COMPARE.sources" :key="s.name">
-          <a :href="s.url" target="_blank" rel="noopener noreferrer" class="text-server hover:underline">{{ s.name }} pricing<span class="sr-only"> (opens in a new tab)</span></a><span v-if="i < COMPARE.sources.length - 1">, </span>
+          <a :href="s.url" target="_blank" rel="noopener noreferrer" class="text-server hover:underline">{{ s.name }}<span class="sr-only"> (opens in a new tab)</span></a><span v-if="i < COMPARE.sources.length - 1">, </span>
         </template>.
       </p>
     </div>

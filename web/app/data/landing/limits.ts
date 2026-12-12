@@ -16,7 +16,7 @@ export function limitPolicySentence(): string {
 }
 
 export const COMPETITOR_LIMITS: { name: string, behaviour: string, source: string }[] = [
-  { name: 'Stape', behaviour: 'Pro pauses at 110% of the limit, with no grace period', source: 'https://stape.io/price' },
+  { name: 'Stape', behaviour: 'Pro pauses at 110% of the limit, with no grace period', source: 'https://stape.io/helpdesk/documentation/request-limits-and-pause-logic' },
   { name: 'TAGGRS', behaviour: 'Data stops being forwarded unless auto-upgrade is on', source: 'https://taggrs.io/prices' },
   { name: 'PixelFly', behaviour: 'Tracking pauses until the monthly reset', source: 'https://pixelfly.io/pricing' },
   { name: 'Addingwell', behaviour: 'Overage is billed automatically', source: 'https://www.addingwell.com/pricing' },
