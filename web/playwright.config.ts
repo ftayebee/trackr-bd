@@ -9,7 +9,7 @@ export default defineConfig({
   webServer: {
     command: 'npm run build && node .output/server/index.mjs',
     port: 3100,
-    env: { PORT: '3100', NITRO_PORT: '3100' },
+    env: { PORT: '3100', NITRO_PORT: '3100', NUXT_PUBLIC_TEST_FIXTURES: '1' },
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,
   },

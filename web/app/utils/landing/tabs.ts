@@ -1,0 +1,17 @@
+/** Index of the tab a key press should select, or null when the key is not a tab key. */
+export function nextTabIndex(current: number, key: string, count: number): number | null {
+  switch (key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+      return (current + 1) % count
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      return (current - 1 + count) % count
+    case 'Home':
+      return 0
+    case 'End':
+      return count - 1
+    default:
+      return null
+  }
+}

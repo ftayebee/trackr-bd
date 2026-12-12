@@ -21,7 +21,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // Laravel control-plane API, proxied by server/middleware/api-proxy.ts. Override with NUXT_API_ORIGIN.
     apiOrigin: 'http://localhost:8710',
-    public: { appName: 'Trackr' },
+    public: { appName: 'Trackr', testFixtures: false },
   },
 
   routeRules: {
