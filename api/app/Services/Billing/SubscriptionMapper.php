@@ -114,13 +114,7 @@ class SubscriptionMapper
 
     private function setPlan(Container $container, Plan $plan, array $extra): void
     {
-        $changed = $container->plan_id !== $plan->id;
-        $container->forceFill(['plan_id' => $plan->id] + $extra)->save();
-        if ($changed) {
-            foreach (self::$planChanged as $hook) {
-                $hook($container);
-            }
-        }
+        app(ContainerPlans::class)->assign($container, $plan, $extra);
     }
 
     private function summary(Container $container, Subscription $sub, string $what): array

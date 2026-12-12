@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['code', 'name', 'request_limit', 'domain_limit', 'log_retention_days', 'replicas', 'features', 'sort', 'public'])]
+#[Fillable(['code', 'name', 'request_limit', 'domain_limit', 'log_retention_days', 'replicas', 'features', 'sort', 'public', 'price_bdt_month', 'price_bdt_year'])]
 class Plan extends Model
 {
     protected function casts(): array
@@ -17,6 +17,14 @@ class Plan extends Model
     public static function default(): self
     {
         return self::where('code', 'free')->firstOrFail();
+    }
+
+    /** The plan's price in poisha for a taka gateway, or null when none is set. */
+    public function bdtPrice(string $interval): ?int
+    {
+        $value = $interval === 'year' ? $this->price_bdt_year : $this->price_bdt_month;
+
+        return $value === null ? null : (int) $value;
     }
 
     public function containers(): HasMany

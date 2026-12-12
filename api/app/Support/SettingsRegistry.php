@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
  */
 class SettingsRegistry
 {
-    /** @return array<string, array{type: 'string'|'bool'|'int'|'list', default: mixed, secret?: bool, internal?: bool, lowercase?: bool, rules: array}> */
+    /** @return array<string, array{type: 'string'|'bool'|'int'|'list', default: mixed, secret?: bool, internal?: bool, managed?: bool, lowercase?: bool, rules: array}> */
     public static function definitions(): array
     {
         $string = fn (array $extra = []) => ['type' => 'string', 'default' => '', 'rules' => ['nullable', 'string', 'max:255', ...$extra]];
@@ -43,6 +43,13 @@ class SettingsRegistry
             'mail.encryption' => ['type' => 'string', 'default' => 'tls', 'rules' => ['nullable', Rule::in(['tls', 'ssl', ''])]],
             'mail.from_address' => $string(['email']),
             'mail.from_name' => $string(),
+
+            // Payment gateway switches: changed only from the Payment gateways page, which checks the keys first.
+            'payments.paddle.enabled' => ['type' => 'bool', 'default' => true, 'managed' => true, 'rules' => ['boolean']],
+            'payments.stripe.enabled' => ['type' => 'bool', 'default' => false, 'managed' => true, 'rules' => ['boolean']],
+            'payments.bkash.enabled' => ['type' => 'bool', 'default' => false, 'managed' => true, 'rules' => ['boolean']],
+            'payments.sslcommerz.enabled' => ['type' => 'bool', 'default' => false, 'managed' => true, 'rules' => ['boolean']],
+            'payments.eps.enabled' => ['type' => 'bool', 'default' => false, 'managed' => true, 'rules' => ['boolean']],
 
             // Written by the platform itself, shown read-only.
             'billing.last_sync_at' => ['type' => 'string', 'default' => '', 'internal' => true, 'rules' => []],

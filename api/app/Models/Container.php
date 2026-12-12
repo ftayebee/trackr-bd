@@ -86,6 +86,17 @@ class Container extends Model
             ->latest('id')->first();
     }
 
+    public function gatewaySubscriptions(): HasMany
+    {
+        return $this->hasMany(GatewaySubscription::class);
+    }
+
+    /** The container's live (active or past due) subscription with a gateway other than Paddle. */
+    public function gatewaySubscription(): ?GatewaySubscription
+    {
+        return $this->gatewaySubscriptions()->whereIn('status', GatewaySubscription::LIVE)->latest('id')->first();
+    }
+
     public function domains(): HasMany
     {
         return $this->hasMany(Domain::class);

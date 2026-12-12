@@ -117,6 +117,12 @@ class PaddleClient
         return $out;
     }
 
+    /** A cheap authenticated call, to check the API key works. */
+    public function ping(): void
+    {
+        $this->send('get', '/event-types');
+    }
+
     private function send(string $method, string $path, array $body = []): array
     {
         $response = $method === 'get' ? $this->request()->get($path) : $this->request()->{$method}($path, $body);

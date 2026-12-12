@@ -101,6 +101,9 @@ class Settings
     {
         $out = [];
         foreach (SettingsRegistry::definitions() as $key => $def) {
+            if (! empty($def['managed'])) {
+                continue;
+            }
             $value = self::get($key);
             if (! empty($def['secret'])) {
                 $value = ['set' => $value !== '', 'hint' => $value !== '' ? substr((string) $value, -4) : ''];

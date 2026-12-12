@@ -40,7 +40,10 @@ class SettingsAdminController extends Controller
     {
         $input = $request->all();
         $values = [];
-        foreach (array_keys(SettingsRegistry::definitions()) as $key) {
+        foreach (SettingsRegistry::definitions() as $key => $def) {
+            if (! empty($def['managed']) && Arr::has($input, $key)) {
+                throw ValidationException::withMessages([$key => 'Change this on the Payment gateways page.']);
+            }
             if (Arr::has($input, $key)) {
                 $values[$key] = Arr::get($input, $key);
             }
