@@ -44,6 +44,9 @@
       transition focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20;
   }
   .mono { font-family: var(--font-mono); font-feature-settings: "zero" 1; }
+  /* Below-the-fold illustrations: skip their style, layout and paint until they near the viewport.
+     The placeholder height (--art-h) keeps the page from jumping when they render. */
+  .art-defer { content-visibility: auto; contain-intrinsic-block-size: auto var(--art-h, 200px); }
 }
 
 /* Buttons are utilities so they can compose (@apply btn) and take variants. */

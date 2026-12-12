@@ -16,6 +16,7 @@ const steps = [
           <p class="mt-2 font-display text-lg font-semibold leading-snug text-fg">{{ step }}</p>
         </li>
       </ol>
+      <LandingArtMigrationDiagram class="art-defer mt-4 [--art-h:200px]" />
     </div>
   </section>
 </template>

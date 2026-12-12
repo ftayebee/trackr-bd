@@ -5,11 +5,11 @@
         No servers to size and no Cloud Run to babysit. Steps 2 and 3 do not depend on each other, so DNS can propagate while you set up GTM.
       </LandingSectionHeading>
 
-      <ol class="mt-14 grid gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line lg:grid-cols-3">
+      <ol class="mt-14 grid grid-cols-[minmax(0,1fr)] gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line lg:grid-cols-3">
         <!-- 1 -->
         <li class="flex flex-col bg-ink-2 p-6 sm:p-8">
-          <div class="flex items-baseline justify-between">
-            <span class="mono text-xs text-muted">step 1</span>
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="mono shrink-0 text-xs text-muted">step 1</span>
             <span class="mono text-xs text-ok">about 1 min</span>
           </div>
           <h3 class="mt-5 font-display text-xl font-semibold text-fg">Create a container</h3>
@@ -17,7 +17,7 @@
             Pick a region and name it. It gets a working built-in URL straight away, before you touch DNS.
           </p>
           <div class="mono mt-auto pt-6 text-[12.5px]">
-            <div class="rounded-lg border border-line bg-ink px-3 py-2.5">
+            <div class="break-all rounded-lg border border-line bg-ink px-3 py-2.5">
               <span class="text-muted">https://</span><span class="text-server">k7m2q9</span><span class="text-fg">.eu.trk.example.com</span>
             </div>
           </div>
@@ -25,9 +25,9 @@
 
         <!-- 2 -->
         <li class="flex flex-col bg-ink-2 p-6 sm:p-8">
-          <div class="flex items-baseline justify-between">
-            <span class="mono text-xs text-muted">step 2</span>
-            <span class="mono text-xs text-muted">about 2 min + DNS propagation</span>
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="mono shrink-0 text-xs text-muted">step 2</span>
+            <span class="mono text-right text-xs text-muted">about 2 min + DNS propagation</span>
           </div>
           <h3 class="mt-5 font-display text-xl font-semibold text-fg">Point a CNAME</h3>
           <p class="mt-2 text-sm leading-relaxed text-muted">
@@ -50,8 +50,8 @@
 
         <!-- 3 -->
         <li class="flex flex-col bg-ink-2 p-6 sm:p-8">
-          <div class="flex items-baseline justify-between">
-            <span class="mono text-xs text-muted">step 3</span>
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="mono shrink-0 text-xs text-muted">step 3</span>
             <span class="mono text-xs text-muted">about 2 min</span>
           </div>
           <h3 class="mt-5 font-display text-xl font-semibold text-fg">Paste your GTM config</h3>
@@ -66,6 +66,23 @@
           </div>
         </li>
       </ol>
+
+      <div class="mx-auto mt-10 max-w-5xl">
+        <LandingBrowserFrame url="app.trackr.bd/app/containers/…">
+          <NuxtPicture
+            src="/screens/container.png"
+            format="avif,webp"
+            width="1440"
+            height="900"
+            sizes="sm:100vw lg:1024px"
+            loading="lazy"
+            alt="Container page for Example Store (web) after all three steps: container created with its built-in URL, the first-party domain data.example.com active, and the GTM config GTM-WEB12345 running, with the server container URL to paste into GTM."
+            class="block"
+            :img-attrs="{ class: 'block h-auto w-full' }"
+          />
+        </LandingBrowserFrame>
+        <p class="mono mt-3 text-xs text-muted">All three steps done: the container page ticks each one off. <span class="text-muted">· example data</span></p>
+      </div>
     </div>
   </section>
 </template>

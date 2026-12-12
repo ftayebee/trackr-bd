@@ -52,19 +52,28 @@ const active = ref('ecommerce')
       <div class="mt-12">
         <LandingTabs v-model="active" :tabs="tabs" label="Who it's for">
           <template v-for="t in tabs" :key="t.id" #[t.id]>
-            <article class="card max-w-3xl p-6 sm:p-8">
-              <h3 class="font-display text-xl font-semibold text-fg">{{ t.label }}</h3>
-              <p class="mt-2 text-sm leading-relaxed text-muted">{{ panels[t.id]!.body }}</p>
-              <ul class="mt-5 space-y-2 text-sm text-muted">
-                <li v-for="b in panels[t.id]!.bullets" :key="b.text" class="flex gap-2">
-                  <span aria-hidden="true" class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-signal" />
-                  <span>
-                    {{ b.text }}
-                    <span v-if="b.atLaunch" class="mono ml-1 inline-block rounded-full border border-server/40 bg-server/10 px-2 py-0.5 text-[11px] tracking-wide text-server">at launch</span>
-                  </span>
-                </li>
-              </ul>
-            </article>
+            <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
+              <article class="card p-6 sm:p-8">
+                <h3 class="font-display text-xl font-semibold text-fg">{{ t.label }}</h3>
+                <p class="mt-2 text-sm leading-relaxed text-muted">{{ panels[t.id]!.body }}</p>
+                <ul class="mt-5 space-y-2 text-sm text-muted">
+                  <li v-for="b in panels[t.id]!.bullets" :key="b.text" class="flex gap-2">
+                    <span aria-hidden="true" class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-signal" />
+                    <span>
+                      {{ b.text }}
+                      <span v-if="b.atLaunch" class="mono ml-1 inline-block rounded-full border border-server/40 bg-server/10 px-2 py-0.5 text-[11px] tracking-wide text-server">at launch</span>
+                    </span>
+                  </li>
+                </ul>
+              </article>
+              <div class="art-defer w-full max-w-lg overflow-hidden rounded-[var(--radius-card)] border border-line bg-ink-2 [--art-h:260px] lg:max-w-none">
+                <!-- Static art: never hydrated, so the tabs' hydration does not walk these SVGs. -->
+                <LazyLandingArtPersonaStore v-if="t.id === 'ecommerce'" hydrate-never />
+                <LazyLandingArtPersonaAgency v-else-if="t.id === 'agencies'" hydrate-never />
+                <LazyLandingArtPersonaDeveloper v-else-if="t.id === 'developers'" hydrate-never />
+                <LazyLandingArtPersonaLeadgen v-else hydrate-never />
+              </div>
+            </div>
           </template>
         </LandingTabs>
       </div>
