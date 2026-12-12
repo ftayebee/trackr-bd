@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Billing\PaddleWebhookController;
 use App\Http\Controllers\Billing\PaymentReturnController;
+use App\Http\Controllers\Billing\StripeWebhookController;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureWorkspaceNotSuspended;
 use App\Http\Middleware\ForceJsonResponse;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 Route::match(['get', 'post'], 'payments/return/{tranId}', [PaymentReturnController::class, 'back'])->name('payments.return');
                 Route::post('payments/ipn/{gateway}', [PaymentReturnController::class, 'ipn'])->name('payments.ipn');
             });
+            Route::post('stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
             Route::middleware(['api', 'auth:sanctum', 'admin', 'throttle:120,1'])
                 ->prefix('api/v1/admin')
                 ->group(base_path('routes/admin.php'));

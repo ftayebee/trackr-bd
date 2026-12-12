@@ -11,6 +11,7 @@ use App\Notifications\InvoiceIssued;
 use App\Notifications\InvoiceOverdue;
 use App\Notifications\PaymentReceived;
 use App\Services\Billing\ContainerPlans;
+use App\Services\Payments\Gateways\StripeGateway;
 use App\Support\Money;
 use App\Support\PlatformEvents;
 use Illuminate\Support\Carbon;
@@ -48,6 +49,27 @@ class LocalBilling
         });
 
         return $this->registry->redirect($gateway)->start($attempt, $payer, $this->returnUrl($attempt));
+    }
+
+    /** Start a Stripe subscription through Checkout; the webhook activates it. */
+    public function checkoutStripe(Container $container, Plan $plan, string $interval, string $email): string
+    {
+        $this->assertUsable('stripe', 'USD');
+        $amount = $plan->activePrice($interval)?->amount_cents;
+        if (! $amount) {
+            throw ValidationException::withMessages(['plan' => "{$plan->name} has no price for this interval."]);
+        }
+        $sub = DB::transaction(function () use ($container, $plan, $interval, $amount) {
+            $this->voidPending($container);
+
+            return GatewaySubscription::create([
+                'container_id' => $container->id, 'workspace_id' => $container->workspace_id, 'plan_id' => $plan->id,
+                'interval' => $interval, 'gateway' => 'stripe', 'currency' => 'USD', 'amount_minor' => $amount, 'status' => 'pending',
+            ]);
+        });
+        $back = rtrim(config('platform.frontend_url'), '/')."/app/containers/{$container->id}";
+
+        return app(StripeGateway::class)->checkout($sub, $email, "{$back}?payment=paid", "{$back}?payment=canceled");
     }
 
     /** Pay an open invoice with any enabled gateway of its currency. */
