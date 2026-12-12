@@ -35,6 +35,8 @@ useSeoMeta({
       <LandingDnsShowcase />
       <LandingLimits />
       <LandingTour />
+      <LandingIntegrations />
+      <LandingPersonas />
       <LandingPlans />
       <LandingSecurity />
       <LandingFinalCta />

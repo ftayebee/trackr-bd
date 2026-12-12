@@ -48,3 +48,10 @@ test('security section lists the audit log', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('#security')).toContainText('Audit log')
 })
+
+test('integrations lists nine names and personas has four tabs', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#integrations [data-testid=integration]')).toHaveCount(9)
+  await expect(page.locator('#integrations')).toContainText('Meta Conversions API')
+  await expect(page.locator('#who [role=tab]')).toHaveCount(4)
+})
