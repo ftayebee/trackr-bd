@@ -13,7 +13,16 @@ interface SettingsData {
   maintenance: { enabled: boolean, message: string }
   mail: { host: string, port: number, username: string, password: Secret, encryption: string, from_address: string, from_name: string }
   billing: { last_sync_at: string }
-  paddle?: Record<string, any>
+  paddle?: PaddleStatus
+}
+interface PaddleStatus {
+  environment: 'sandbox' | 'live'
+  api_key: boolean
+  client_side_token: boolean
+  webhook_secret: boolean
+  webhook_url: string
+  last_webhook_at: string | null
+  last_sync_at: string | null
 }
 
 const toast = useToast()
@@ -72,6 +81,20 @@ async function sendTest() {
     toast.bad(err.errors.to?.[0] ?? err.message)
   }
 }
+const syncing = ref(false)
+async function paddleSync() {
+  syncing.value = true
+  try {
+    const res = await api<{ message: string, data: SettingsData }>('/api/v1/admin/settings/paddle/sync', { method: 'POST' })
+    data.value!.paddle = res.data.paddle
+    toast.ok(res.message || 'Synced with Paddle')
+  } catch (e) { toast.bad(toApiError(e).message) } finally { syncing.value = false }
+}
+async function copyWebhookUrl() {
+  await navigator.clipboard.writeText(data.value!.paddle!.webhook_url)
+  toast.ok('Webhook URL copied')
+}
+
 const err = (k: string) => errors.value[k]
 </script>
 
@@ -171,8 +194,27 @@ const err = (k: string) => errors.value[k]
 
       <section class="card p-6">
         <h2 class="font-display text-lg font-semibold">Paddle</h2>
-        <p v-if="!data.paddle" class="mt-1 text-sm text-muted">Billing is not set up yet.</p>
-        <slot v-else name="paddle" />
+        <p class="mt-1 text-sm text-muted">Keys live in <code class="mono">api/.env</code> and are never shown here.</p>
+        <p v-if="!data.paddle" class="mt-4 text-sm text-muted">Billing is not set up yet.</p>
+        <template v-else>
+          <dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+            <div><dt class="label">Environment</dt><dd class="mt-1 capitalize">{{ data.paddle.environment }}</dd></div>
+            <div v-for="k in (['api_key', 'client_side_token', 'webhook_secret'] as const)" :key="k">
+              <dt class="label">{{ { api_key: 'API key', client_side_token: 'Client-side token', webhook_secret: 'Webhook secret' }[k] }}</dt>
+              <dd class="mt-1" :class="data.paddle[k] ? 'text-ok' : 'text-bad'">{{ data.paddle[k] ? 'Set' : 'Missing' }}</dd>
+            </div>
+            <div class="sm:col-span-2">
+              <dt class="label">Webhook URL (add it as a notification destination in Paddle)</dt>
+              <dd class="mt-1 flex items-center gap-2">
+                <code class="mono truncate">{{ data.paddle.webhook_url }}</code>
+                <button type="button" class="btn-ghost px-2 py-1 text-xs" @click="copyWebhookUrl">Copy</button>
+              </dd>
+            </div>
+            <div><dt class="label">Last webhook</dt><dd class="mt-1">{{ data.paddle.last_webhook_at ? fmtDate(data.paddle.last_webhook_at) : 'None received yet' }}</dd></div>
+            <div><dt class="label">Last sync</dt><dd class="mt-1">{{ data.paddle.last_sync_at ? fmtDate(data.paddle.last_sync_at) : 'Never' }}</dd></div>
+          </dl>
+          <button class="btn-ghost mt-5" :disabled="syncing || !data.paddle.api_key" @click="paddleSync">{{ syncing ? 'Syncing…' : 'Sync subscriptions and invoices now' }}</button>
+        </template>
       </section>
     </div>
   </div>

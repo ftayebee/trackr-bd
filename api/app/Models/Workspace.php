@@ -37,6 +37,17 @@ class Workspace extends Model
         return $this->hasMany(WorkspaceInvitation::class);
     }
 
+    public function billingAccount(): BelongsTo
+    {
+        return $this->belongsTo(BillingAccount::class);
+    }
+
+    /** Where invoices go: the linked billing account's email, else the owner's. */
+    public function billingEmail(): string
+    {
+        return $this->billingAccount?->email ?? $this->owner->email;
+    }
+
     public function containers(): HasMany
     {
         return $this->hasMany(Container::class);

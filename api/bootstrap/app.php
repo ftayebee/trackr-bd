@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Billing\PaddleWebhookController;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureWorkspaceNotSuspended;
 use App\Http\Middleware\ForceJsonResponse;
@@ -16,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
+            // Paddle Billing webhooks (signature-checked in the controller; no session, no CSRF).
+            Route::post('paddle/webhook', PaddleWebhookController::class)->name('cashier.webhook');
             Route::middleware(['api', 'auth:sanctum', 'admin', 'throttle:120,1'])
                 ->prefix('api/v1/admin')
                 ->group(base_path('routes/admin.php'));

@@ -52,6 +52,7 @@ Route::controller(DomainAdminController::class)->prefix('domains')->group(functi
 
 Route::get('settings', [SettingsAdminController::class, 'index']);
 Route::patch('settings', [SettingsAdminController::class, 'update']);
+Route::post('settings/paddle/sync', [SettingsAdminController::class, 'paddleSync'])->middleware('throttle:6,1');
 Route::post('settings/test-email', [SettingsAdminController::class, 'testEmail'])->middleware('throttle:10,1');
 
 Route::controller(NotificationAdminController::class)->prefix('notifications')->group(function () {

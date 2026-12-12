@@ -8,6 +8,7 @@ use App\Support\Settings;
 use App\Support\SettingsRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
@@ -19,6 +20,19 @@ class SettingsAdminController extends Controller
     public function index()
     {
         return $this->response();
+    }
+
+    /** Reconcile subscriptions and recent transactions from Paddle now (billing:sync). */
+    public function paddleSync()
+    {
+        $code = Artisan::call('billing:sync');
+        $output = trim(Artisan::output());
+        AdminAudit::record('billing.synced', null, null, ['ok' => $code === 0]);
+        if ($code !== 0) {
+            return response()->json(['message' => $output ?: 'Sync failed.'], 422);
+        }
+
+        return response()->json(['message' => $output] + json_decode($this->response()->getContent(), true));
     }
 
     public function update(Request $request)

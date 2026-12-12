@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Services\Billing;
+
+use App\Models\BillingAccount;
+use App\Models\Container;
+use App\Models\Plan;
+use App\Models\Subscription;
+use App\Support\PlatformEvents;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Applies a Cashier subscription's state to the container it bills. Webhook custom_data can be
+ * set by anyone opening a checkout, so the container must belong to the claimed workspace and the
+ * payer must be the container's or the workspace's billing account; otherwise nothing changes.
+ */
+class SubscriptionMapper
+{
+    public const LIVE = ['active', 'trialing', 'past_due', 'paused'];
+
+    /** Called with the container after its plan changed (Tasks 12 and 13 re-check limits). */
+    public static array $planChanged = [];
+
+    public function apply(Subscription $sub, array $customData, CarbonInterface $occurredAt): void
+    {
+        if ($sub->last_event_at && $sub->last_event_at->gt($occurredAt)) {
+            return;
+        }
+        $sub->forceFill(['last_event_at' => $occurredAt])->save();
+
+        $container = $this->resolve($sub, $customData);
+        if (! $container) {
+            return;
+        }
+
+        match (true) {
+            in_array($sub->status, ['active', 'trialing'], true) => $this->activate($container, $sub),
+            $sub->status === 'past_due' => $this->pastDue($container, $sub),
+            $sub->status === 'canceled', $sub->status === 'paused' && ! $sub->paused_by_suspension => $this->end($container, $sub),
+            default => null,
+        };
+    }
+
+    private function resolve(Subscription $sub, array $customData): ?Container
+    {
+        $container = Container::with('workspace')->find($customData['container_id'] ?? null);
+        $reason = match (true) {
+            ! $container => 'container not found or deleted',
+            $container->workspace_id !== ($customData['workspace_id'] ?? null) => 'container is not in the claimed workspace',
+            $sub->type !== $container->subscriptionType() => 'subscription type does not match the container',
+            $sub->billable_type !== (new BillingAccount)->getMorphClass() => 'unexpected billable',
+            ! in_array((int) $sub->billable_id, array_map('intval', array_filter([$container->billing_account_id, $container->workspace->billing_account_id])), true) => 'payer is not this container\'s billing account',
+            default => null,
+        };
+        if ($reason) {
+            Log::warning('Paddle subscription ignored: '.$reason, ['subscription' => $sub->paddle_id, 'custom_data' => $customData]);
+
+            return null;
+        }
+
+        return $container;
+    }
+
+    private function activate(Container $container, Subscription $sub): void
+    {
+        $plan = Plan::forPaddlePrice($sub->items()->value('price_id'));
+        if (! $plan) {
+            Log::warning('Paddle subscription has an unknown price', ['subscription' => $sub->paddle_id]);
+
+            return;
+        }
+        // A paid subscription replaces any comp.
+        $this->setPlan($container, $plan, [
+            'billing_account_id' => $sub->billable_id, 'billing_state' => null, 'comped_plan_id' => null, 'comped_until' => null,
+        ]);
+    }
+
+    private function pastDue(Container $container, Subscription $sub): void
+    {
+        if ($container->billing_state !== 'past_due') {
+            $container->forceFill(['billing_state' => 'past_due'])->save();
+            PlatformEvents::fire('subscription.past_due', $this->summary($container, $sub, 'payment is past due'));
+        }
+    }
+
+    private function end(Container $container, Subscription $sub): void
+    {
+        // A late event for an older subscription must not end the one the container now has.
+        $newer = Subscription::where('type', $sub->type)->where('id', '!=', $sub->id)->whereIn('status', ['active', 'trialing', 'past_due'])->exists();
+        if ($newer) {
+            return;
+        }
+        $this->setPlan($container, Plan::default(), ['billing_state' => null]);
+        PlatformEvents::fire('subscription.canceled', $this->summary($container, $sub, $sub->status === 'paused' ? 'paused after failed payments' : 'canceled'));
+    }
+
+    private function setPlan(Container $container, Plan $plan, array $extra): void
+    {
+        $changed = $container->plan_id !== $plan->id;
+        $container->forceFill(['plan_id' => $plan->id] + $extra)->save();
+        if ($changed) {
+            foreach (self::$planChanged as $hook) {
+                $hook($container);
+            }
+        }
+    }
+
+    private function summary(Container $container, Subscription $sub, string $what): array
+    {
+        return [
+            'workspace' => $container->workspace->name,
+            'container' => $container->name,
+            'subscription' => $sub->paddle_id,
+            'summary' => "{$container->workspace->name} / {$container->name}: {$what}",
+        ];
+    }
+}

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ContainerStatus;
 use App\Observers\ContainerObserver;
+use App\Services\Billing\SubscriptionMapper;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -59,6 +60,25 @@ class Container extends Model
     public function compedPlan(): BelongsTo
     {
         return $this->belongsTo(Plan::class, 'comped_plan_id');
+    }
+
+    public function billingAccount(): BelongsTo
+    {
+        return $this->belongsTo(BillingAccount::class);
+    }
+
+    /** The Cashier subscription type that bills this container. */
+    public function subscriptionType(): string
+    {
+        return "container:{$this->id}";
+    }
+
+    /** The container's live (active, trialing, past due or paused) subscription, if any. */
+    public function liveSubscription(): ?Subscription
+    {
+        return Subscription::where('type', $this->subscriptionType())
+            ->whereIn('status', SubscriptionMapper::LIVE)
+            ->latest('id')->first();
     }
 
     public function domains(): HasMany

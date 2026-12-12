@@ -54,6 +54,11 @@ class PaddleClient
         return $this->send('post', '/customers', array_filter(['email' => $email, 'name' => $name]));
     }
 
+    public function getCustomer(string $id): array
+    {
+        return $this->send('get', "/customers/{$id}");
+    }
+
     public function createTransaction(array $body): array
     {
         return $this->send('post', '/transactions', $body);
