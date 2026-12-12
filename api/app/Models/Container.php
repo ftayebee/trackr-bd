@@ -37,6 +37,7 @@ class Container extends Model
             'provisioned_at' => 'datetime',
             'runtime' => 'array',
             'host_port' => 'integer',
+            'comped_until' => 'datetime',
         ];
     }
 
@@ -53,6 +54,11 @@ class Container extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    public function compedPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'comped_plan_id');
     }
 
     public function domains(): HasMany

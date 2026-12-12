@@ -1,4 +1,4 @@
-import type { AuditEntry, ContainerStatus, Domain, Plan, Region, Role } from './types'
+import type { AuditEntry, Container, ContainerStatus, Domain, Plan, Region, Role } from './types'
 
 export interface AdminUser {
   id: number
@@ -44,3 +44,15 @@ export interface AdminCustomer {
 }
 
 export type { AuditEntry }
+
+export interface AdminContainer extends Container {
+  workspace?: { id: string, name: string, suspended: boolean }
+  comp: { plan: string, until: string | null } | null
+  period_requests: number
+  subscription: Record<string, any> | null
+}
+
+export interface AdminDomain extends Domain {
+  container: { id: string, public_id: string, name: string } | null
+  workspace: { id: string, name: string } | null
+}

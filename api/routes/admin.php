@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
+use App\Http\Controllers\Admin\DomainAdminController;
 use App\Http\Controllers\Admin\UserAdminController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,4 +29,20 @@ Route::controller(CustomerAdminController::class)->prefix('customers')->group(fu
     Route::post('{workspace}/unsuspend', 'unsuspend');
     Route::delete('{workspace}', 'destroy');
     Route::get('{workspace}/activity', 'activity');
+});
+
+Route::controller(ContainerAdminController::class)->prefix('containers')->group(function () {
+    Route::get('/', 'index');
+    Route::get('{container}', 'show');
+    Route::post('{container}/pause', 'pause');
+    Route::post('{container}/resume', 'resume');
+    Route::post('{container}/disable', 'disable');
+    Route::delete('{container}', 'destroy');
+    Route::post('{container}/comp', 'comp');
+    Route::delete('{container}/comp', 'removeComp');
+});
+
+Route::controller(DomainAdminController::class)->prefix('domains')->group(function () {
+    Route::get('/', 'index');
+    Route::post('{domain}/check', 'check');
 });
