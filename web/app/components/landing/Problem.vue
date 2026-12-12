@@ -5,7 +5,7 @@ import type { SourceKey } from '~/data/landing/sources'
 const cards: { title: string; body: string; source: SourceKey }[] = [
   {
     title: 'Ad blockers',
-    body: 'Blockers drop requests to well-known tracking hosts before they leave the browser. Those hits never reach your analytics.',
+    body: 'Ad blockers can use lists like EasyPrivacy, which remove tracking scripts, web bugs and information collectors. Hits from those can be missing from your analytics.',
     source: 'easyprivacy',
   },
   {
