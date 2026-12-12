@@ -51,3 +51,17 @@ func TestSetAndRemoveAreCopyOnWrite(t *testing.T) {
 		t.Error("b.x should be present")
 	}
 }
+
+func TestTLSHostsListsOnlyApprovedHostsSorted(t *testing.T) {
+	tb := NewTable()
+	tb.replace(map[string]Route{
+		"b.example": {TLS: "allow"},
+		"a.example": {TLS: "allow"},
+		"c.example": {TLS: "deny"},
+		"d.example": {},
+	})
+	got := tb.TLSHosts()
+	if len(got) != 2 || got[0] != "a.example" || got[1] != "b.example" {
+		t.Fatalf("TLSHosts() = %v, want [a.example b.example]", got)
+	}
+}

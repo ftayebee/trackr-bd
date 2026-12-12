@@ -11,12 +11,14 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 
 	"trackr/gateway/internal/ask"
+	"trackr/gateway/internal/edge"
 	"trackr/gateway/internal/logx"
 	"trackr/gateway/internal/proxy"
 	"trackr/gateway/internal/routes"
@@ -111,12 +113,24 @@ func run(log *slog.Logger) error {
 	}
 	go syncer.Run(ctx)
 
-	// Behind a TLS-terminating edge (production: a shared Caddy), the edge asks here
-	// before it orders a certificate. Keep this listener off the public network.
+	// Internal listener for an edge proxy that owns ports 80/443 on a shared server. Keep
+	// it off the public network.
+	//   /         on-demand TLS "ask" for an edge that terminates TLS (Caddy)
+	//   /traefik  Traefik dynamic config: TLS passthrough for every approved host
+	//             (only when GW_TRAEFIK_TLS_ADDRESS is set)
 	if askListen := os.Getenv("GW_ASK_LISTEN"); askListen != "" {
+		mux := http.NewServeMux()
+		mux.Handle("/", ask.Handler(table))
+		if addr := os.Getenv("GW_TRAEFIK_TLS_ADDRESS"); addr != "" {
+			mux.Handle("/traefik", edge.TraefikHandler(table, edge.TraefikOptions{
+				EntryPoint: env("GW_TRAEFIK_ENTRYPOINT", "websecure"),
+				Address:    addr,
+				Skip:       strings.Split(os.Getenv("GW_TRAEFIK_SKIP_SUFFIXES"), ","),
+			}))
+		}
 		askSrv := &http.Server{
 			Addr:              askListen,
-			Handler:           ask.Handler(table),
+			Handler:           mux,
 			ReadHeaderTimeout: 5 * time.Second,
 		}
 		servers = append(servers, askSrv)

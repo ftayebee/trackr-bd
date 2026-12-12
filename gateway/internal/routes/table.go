@@ -4,6 +4,7 @@ package routes
 
 import (
 	"net"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -95,4 +96,17 @@ func (t *Table) mutate(fn func(map[string]Route)) {
 	}
 	fn(next)
 	t.current.Store(&next)
+}
+
+// TLSHosts lists, sorted, the hosts the control plane approved for certificates.
+func (t *Table) TLSHosts() []string {
+	m := t.snapshot()
+	hosts := make([]string, 0, len(m))
+	for h, r := range m {
+		if r.TLSAllowed() {
+			hosts = append(hosts, h)
+		}
+	}
+	sort.Strings(hosts)
+	return hosts
 }

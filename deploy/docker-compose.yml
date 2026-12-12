@@ -9,6 +9,10 @@
 # - trackr.bd, www.trackr.bd and api.trackr.bd: Traefik terminates TLS (labels below).
 # - *.trk.trackr.bd: Traefik passes TLS through untouched to the gateway, which gets its
 #   own certificates on demand (TLS-ALPN-01) for hosts the control plane approved.
+# - Customer domains: the same, through routers Traefik reads from the gateway. Traefik
+#   needs, once, in its static configuration:
+#     --providers.http.endpoint=http://127.0.0.1:18781/traefik
+#     --providers.http.pollInterval=5s
 #
 # Secrets live in deploy/.env.api, .env.db and .env.gateway (git-ignored; see the
 # *.example files). docker-compose.runtime.yml adds the Docker socket for real sGTM
@@ -114,6 +118,15 @@ services:
       GW_ACME_DIRECTORY: https://acme-v02.api.letsencrypt.org/directory
       # Traefik redirects port 80 to HTTPS, so domain control is proved on 443.
       GW_ACME_TLS_ALPN_ONLY: "1"
+      # Customer domains are arbitrary hostnames: Traefik's HTTP provider polls
+      # http://127.0.0.1:18781/traefik and gets a TLS-passthrough router for each approved
+      # one (Traefik runs in the host network, hence the loopback ports below).
+      GW_ASK_LISTEN: ":8781"
+      GW_TRAEFIK_TLS_ADDRESS: 127.0.0.1:18743
+      GW_TRAEFIK_SKIP_SUFFIXES: .trk.trackr.bd
+    ports:
+      - 127.0.0.1:18781:8781
+      - 127.0.0.1:18743:8743
     networks:
       - trackr-edge
       - trackr-private
