@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Building2, Check, ChevronDown, Plus } from 'lucide-vue-next'
+
 const auth = useAuth()
 const toast = useToast()
 const open = ref(false)
@@ -39,34 +41,34 @@ async function create() {
 <template>
   <div ref="root" class="relative">
     <button
-      class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-surface-2"
-      :aria-expanded="open" aria-haspopup="listbox" @click="open = !open"
+      class="flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-muted transition-colors hover:bg-surface-2 hover:text-fg"
+      :title="auth.workspace?.name" :aria-expanded="open" aria-haspopup="listbox" @click="open = !open"
     >
-      <span class="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-server text-[11px] font-semibold text-ink">
-        {{ auth.workspace?.name?.slice(0, 1).toUpperCase() }}
-      </span>
-      <span class="min-w-0 flex-1">
-        <span class="block truncate text-[13px] font-medium">{{ auth.workspace?.name }}</span>
-        <span class="block text-[11px] capitalize text-faint">{{ auth.role }}</span>
-      </span>
-      <svg viewBox="0 0 20 20" class="h-4 w-4 text-faint" fill="currentColor"><path d="M10 3 6 7h8l-4-4Zm0 14 4-4H6l4 4Z" /></svg>
+      <Building2 class="size-4 shrink-0 text-signal" />
+      <span class="hidden max-w-40 truncate lg:inline">{{ auth.workspace?.name }}</span>
+      <ChevronDown class="size-4 shrink-0 text-faint" />
     </button>
-    <div v-if="open" class="absolute inset-x-0 top-full z-50 mt-1.5 overflow-hidden pop">
-      <ul role="listbox" class="max-h-64 overflow-auto py-1">
+    <div v-if="open" class="pop absolute right-0 top-full z-50 mt-2 w-64 p-1.5">
+      <p class="label px-3 pb-1 pt-2">Workspace</p>
+      <ul role="listbox" class="max-h-64 overflow-auto">
         <li v-for="w in auth.workspaces" :key="w.id">
-          <button class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-2" :aria-selected="w.id === auth.workspace?.id" role="option" @click="pick(w.id)">
+          <button
+            class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-surface-2"
+            :class="w.id === auth.workspace?.id && 'font-semibold text-signal'"
+            :aria-selected="w.id === auth.workspace?.id" role="option" @click="pick(w.id)"
+          >
             <span class="min-w-0 flex-1 truncate">{{ w.name }}</span>
-            <span v-if="w.id === auth.workspace?.id" class="h-1.5 w-1.5 rounded-full bg-signal" />
+            <Check v-if="w.id === auth.workspace?.id" class="size-4 shrink-0" />
           </button>
         </li>
       </ul>
-      <div class="border-t border-line p-2">
+      <div class="mt-1 border-t border-line p-1.5">
         <form v-if="creating" class="flex gap-1.5" @submit.prevent="create">
-          <input v-model="newName" class="input py-1.5 text-xs" placeholder="Workspace name" maxlength="80" autofocus>
-          <button class="btn-primary px-2.5 py-1.5 text-xs" :disabled="busy">Add</button>
+          <input v-model="newName" class="input h-9 text-sm" placeholder="Workspace name" maxlength="80" autofocus>
+          <button class="btn-primary h-9 px-3 text-xs" :disabled="busy">Add</button>
         </form>
-        <button v-else class="w-full rounded-md px-2 py-1.5 text-left text-xs text-muted hover:bg-surface-2 hover:text-fg" @click="creating = true">
-          + New workspace
+        <button v-else class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-muted transition-colors hover:bg-surface-2 hover:text-fg" @click="creating = true">
+          <Plus class="size-4" /> New workspace
         </button>
       </div>
     </div>

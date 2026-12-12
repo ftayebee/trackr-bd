@@ -128,7 +128,7 @@ watch(tab, async (t) => {
 
       <section v-else-if="tab === 'members'" class="card mt-6 overflow-hidden">
         <table class="w-full text-left text-sm">
-          <thead class="border-b border-line text-xs uppercase tracking-wide text-faint"><tr><th class="px-4 py-3">Name</th><th class="px-4 py-3">Role</th><th class="px-4 py-3">2FA</th></tr></thead>
+          <thead class="th-label border-b border-line bg-surface-2/70 text-left"><tr><th class="px-4 py-3">Name</th><th class="px-4 py-3">Role</th><th class="px-4 py-3">2FA</th></tr></thead>
           <tbody>
             <tr v-for="m in customer.members" :key="m.id" class="border-b border-line/60 last:border-0">
               <td class="px-4 py-3"><NuxtLink :to="`/admin/users/${m.id}`" class="hover:text-signal">{{ m.name }}</NuxtLink><p class="text-xs text-muted">{{ m.email }}</p></td>
@@ -142,7 +142,7 @@ watch(tab, async (t) => {
       <section v-else-if="tab === 'containers'" class="card mt-6 overflow-hidden">
         <p v-if="!customer.containers?.length" class="p-6 text-sm text-muted">No containers.</p>
         <table v-else class="w-full text-left text-sm">
-          <thead class="border-b border-line text-xs uppercase tracking-wide text-faint"><tr><th class="px-4 py-3">Container</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Plan</th><th class="px-4 py-3">Requests this period</th></tr></thead>
+          <thead class="th-label border-b border-line bg-surface-2/70 text-left"><tr><th class="px-4 py-3">Container</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Plan</th><th class="px-4 py-3">Requests this period</th></tr></thead>
           <tbody>
             <tr v-for="c in customer.containers" :key="c.id" class="cursor-pointer border-b border-line/60 last:border-0 hover:bg-surface-2" @click="navigateTo(`/admin/containers/${c.id}`)">
               <td class="px-4 py-3"><p class="font-medium">{{ c.name }}</p><p class="mono text-xs text-muted">{{ c.public_id }} · {{ c.region.code }}</p></td>
@@ -156,7 +156,7 @@ watch(tab, async (t) => {
 
       <section v-else-if="tab === 'domains'" class="card mt-6 overflow-hidden">
         <table class="w-full text-left text-sm">
-          <thead class="border-b border-line text-xs uppercase tracking-wide text-faint"><tr><th class="px-4 py-3">Host</th><th class="px-4 py-3">Kind</th><th class="px-4 py-3">Status</th></tr></thead>
+          <thead class="th-label border-b border-line bg-surface-2/70 text-left"><tr><th class="px-4 py-3">Host</th><th class="px-4 py-3">Kind</th><th class="px-4 py-3">Status</th></tr></thead>
           <tbody>
             <tr v-for="d in customer.domains" :key="d.id" class="border-b border-line/60 last:border-0">
               <td class="mono px-4 py-3 text-xs">{{ d.host }}</td>

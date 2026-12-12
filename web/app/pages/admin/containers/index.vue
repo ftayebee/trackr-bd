@@ -36,16 +36,16 @@ const columns = [
 
     <div class="mt-6 flex flex-wrap items-center gap-2">
       <input v-model="search" type="search" class="input w-full sm:w-72" placeholder="Name, container ID or GTM ID" aria-label="Search containers">
-      <select class="input" aria-label="Status" :value="list.query.value.status ?? ''" @change="list.setQuery({ status: ($event.target as HTMLSelectElement).value })">
+      <select class="input w-auto min-w-40" aria-label="Status" :value="list.query.value.status ?? ''" @change="list.setQuery({ status: ($event.target as HTMLSelectElement).value })">
         <option value="">Any status</option>
         <option v-for="s in statuses" :key="s" :value="s">{{ s.replace('_', ' ') }}</option>
       </select>
-      <select class="input" aria-label="Region" :value="list.query.value.region ?? ''" @change="list.setQuery({ region: ($event.target as HTMLSelectElement).value })">
+      <select class="input w-auto min-w-40" aria-label="Region" :value="list.query.value.region ?? ''" @change="list.setQuery({ region: ($event.target as HTMLSelectElement).value })">
         <option value="">Any region</option>
         <option v-for="r in regions" :key="r.code" :value="r.code">{{ r.name }}</option>
       </select>
       <label class="flex items-center gap-2 text-xs text-muted"><input type="checkbox" :checked="list.query.value.limit === 'over'" @change="list.setQuery({ limit: ($event.target as HTMLInputElement).checked ? 'over' : null })"> At or over limit</label>
-      <select class="input" aria-label="Plan" :value="list.query.value.plan ?? ''" @change="list.setQuery({ plan: ($event.target as HTMLSelectElement).value })">
+      <select class="input w-auto min-w-40" aria-label="Plan" :value="list.query.value.plan ?? ''" @change="list.setQuery({ plan: ($event.target as HTMLSelectElement).value })">
         <option value="">Any plan</option>
         <option v-for="p in plans" :key="p.code" :value="p.code">{{ p.name }}</option>
       </select>

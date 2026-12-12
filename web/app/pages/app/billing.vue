@@ -72,7 +72,7 @@ const pdfUrl = (i: Invoice) => `/api/v1/transactions/${i.id}/invoice`
         <div v-if="!invoices" class="h-24 animate-pulse" />
         <p v-else-if="!invoices.length" class="p-6 text-sm text-muted">No invoices yet. They appear here after your first payment.</p>
         <table v-else class="w-full text-left text-sm">
-          <thead class="text-xs text-muted">
+          <thead class="th-label text-left">
             <tr><th class="px-6 py-3 font-normal">Date</th><th class="px-3 py-3 font-normal">Invoice</th><th class="hidden px-3 py-3 font-normal sm:table-cell">For</th><th class="px-3 py-3 font-normal">Amount</th><th class="px-3 py-3 font-normal">Status</th><th class="px-6 py-3" /></tr>
           </thead>
           <tbody class="divide-y divide-line/60">

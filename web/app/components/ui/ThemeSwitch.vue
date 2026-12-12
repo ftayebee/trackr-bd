@@ -11,13 +11,13 @@ const options: { value: ThemeChoice, label: string, icon: string }[] = [
 </script>
 
 <template>
-  <div class="inline-flex items-center gap-0.5 rounded-lg border border-line bg-surface-2 p-0.5" role="radiogroup" aria-label="Theme">
+  <div class="inline-flex items-center gap-0.5 rounded-xl border border-line bg-surface-2 p-0.5" role="radiogroup" aria-label="Theme">
     <button
       v-for="o in options" :key="o.value" type="button" role="radio"
-      class="inline-flex items-center gap-1.5 rounded-md transition"
+      class="inline-flex items-center gap-1.5 transition"
       :class="[
-        size === 'md' ? 'px-3 py-1.5 text-sm' : 'p-1.5',
-        theme.choice.value === o.value ? 'bg-surface text-fg shadow-sm ring-1 ring-line' : 'text-faint hover:text-fg',
+        size === 'md' ? 'rounded-lg px-3 py-1.5 text-sm font-medium' : 'rounded-md p-1.5',
+        theme.choice.value === o.value ? 'bg-surface text-signal shadow-sm ring-1 ring-line' : 'text-faint hover:text-fg',
       ]"
       :aria-checked="theme.choice.value === o.value" :title="o.label" :aria-label="size === 'sm' ? o.label : undefined"
       @click="theme.set(o.value)"

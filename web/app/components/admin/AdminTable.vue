@@ -16,9 +16,9 @@ const emit = defineEmits<{ page: [page: number] }>()
   <div class="card overflow-hidden">
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
-        <thead class="border-b border-line text-xs uppercase tracking-wide text-faint">
+        <thead class="border-b border-line bg-surface-2/70">
           <tr>
-            <th v-for="c in columns" :key="c.key" class="px-4 py-3 font-medium" :class="c.class">{{ c.label }}</th>
+            <th v-for="c in columns" :key="c.key" class="th-label h-10 whitespace-nowrap px-4 text-left" :class="c.class">{{ c.label }}</th>
           </tr>
         </thead>
         <tbody :class="{ 'opacity-50': loading }">
@@ -29,8 +29,8 @@ const emit = defineEmits<{ page: [page: number] }>()
           </tr>
           <tr
             v-for="(row, i) in rows" :key="row.id ?? i"
-            class="border-b border-line/60 last:border-0"
-            :class="rowTo ? 'cursor-pointer hover:bg-surface-2' : ''"
+            class="row-hover border-b border-line/60 transition-colors last:border-0"
+            :class="rowTo ? 'cursor-pointer' : ''"
             @click="rowTo && navigateTo(rowTo(row))"
           >
             <td v-for="c in columns" :key="c.key" class="px-4 py-3 align-middle" :class="c.class">
@@ -40,11 +40,11 @@ const emit = defineEmits<{ page: [page: number] }>()
         </tbody>
       </table>
     </div>
-    <div v-if="meta && meta.last_page > 1" class="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-muted">
+    <div v-if="meta && meta.last_page > 1" class="flex items-center justify-between border-t border-line px-4 py-3 text-[13px] text-muted">
       <span>{{ meta.from }}–{{ meta.to }} of {{ meta.total }}</span>
       <div class="flex gap-2">
-        <button class="btn-ghost" :disabled="meta.current_page <= 1" @click="emit('page', meta.current_page - 1)">Previous</button>
-        <button class="btn-ghost" :disabled="meta.current_page >= meta.last_page" @click="emit('page', meta.current_page + 1)">Next</button>
+        <button class="btn-ghost h-8 px-3 text-[13px]" :disabled="meta.current_page <= 1" @click="emit('page', meta.current_page - 1)">Previous</button>
+        <button class="btn-ghost h-8 px-3 text-[13px]" :disabled="meta.current_page >= meta.last_page" @click="emit('page', meta.current_page + 1)">Next</button>
       </div>
     </div>
   </div>

@@ -23,7 +23,7 @@ const map: Record<string, { label: string, tone: 'ok' | 'warn' | 'bad' | 'idle' 
 }
 const info = computed(() => map[props.status] ?? { label: props.status, tone: 'idle' as const })
 const cls = {
-  ok: 'bg-ok/10 text-ok ring-ok/25',
+  ok: 'bg-ok/10 text-ok ring-ok/30',
   warn: 'bg-warn/10 text-warn ring-warn/25',
   bad: 'bg-bad/10 text-bad ring-bad/25',
   live: 'bg-server/10 text-server ring-server/25',
@@ -32,7 +32,7 @@ const cls = {
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset" :class="cls[info.tone]">
+  <span class="inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[11px] font-semibold ring-1 ring-inset" :class="cls[info.tone]">
     <span class="relative flex h-1.5 w-1.5">
       <span v-if="info.tone === 'live'" class="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-60" />
       <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-current" />

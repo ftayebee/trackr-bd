@@ -2,6 +2,7 @@
 @import "@fontsource-variable/space-grotesk";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/plus-jakarta-sans";
 
 /* Design tokens: a dark "signal" palette. Lime = live signal, cyan = server, ink = background. */
 @theme {
@@ -26,6 +27,19 @@
   --color-warn: #ffb74a;
   --color-bad: #ff6274;
 
+  /* Console brand: deep teal. */
+  --color-brand-50: #effcf9;
+  --color-brand-100: #c9f5ec;
+  --color-brand-200: #94eadb;
+  --color-brand-300: #57d7c4;
+  --color-brand-400: #27bba9;
+  --color-brand-500: #0e9f8f;
+  --color-brand-600: #087f74;
+  --color-brand-700: #0b655e;
+  --color-brand-800: #0e514c;
+  --color-brand-900: #0f4440;
+  --color-brand-950: #022826;
+
   /* Console-only roles; the landing page never uses them. Overridden per theme below. */
   --color-primary: #c8f560;
   --color-primary-hover: #d6ff7a;
@@ -36,63 +50,65 @@
 }
 
 /*
- * Console palette (dashboard, admin, sign-in): the same token names with calmer values, in a
- * light and a dark theme. html.console is set on those routes (plugins/theme.client.ts and the
- * inline script in nuxt.config), html.theme-light / html.theme-dark by the theme switch.
- * The landing page keeps the brand palette above.
+ * Console (dashboard, admin, sign-in): deep-teal brand, cool slate neutrals, semantic colours
+ * only for state. The same token names as the landing palette, so every page follows the theme.
+ * html.console is set on those routes (plugins/theme.client.ts and the inline script in
+ * nuxt.config); html.theme-light / html.theme-dark by the theme switch.
  */
 html.console {
-  --font-display: var(--font-sans);
-  --radius-card: 12px;
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.04);
-  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.18), 0 4px 8px -4px rgb(16 24 40 / 0.08);
-  --backdrop: rgb(15 23 42 / 0.35);
+  --font-display: "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 1rem;
+  --backdrop: rgb(2 6 23 / 0.4);
 }
 html.console.theme-light {
   color-scheme: light;
-  --color-ink: #f6f7f9;
+  --color-ink: #f5f7f8;
   --color-ink-2: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-2: #f2f4f7;
-  --color-line: #e4e7ec;
-  --color-line-2: #d0d5dd;
-  --color-fg: #101828;
-  --color-muted: #475467;
-  --color-faint: #667085;
-  --color-signal: #047857;
-  --color-signal-dim: #065f46;
-  --color-server: #0369a1;
-  --color-ok: #067647;
-  --color-warn: #b54708;
-  --color-bad: #d92d20;
-  --color-primary: #101828;
-  --color-primary-hover: #1d2939;
+  --color-surface-2: #f8fafc;
+  --color-line: #e7ecf1;
+  --color-line-2: #d5dde6;
+  --color-fg: #0f1b2d;
+  --color-muted: #64748b;
+  --color-faint: #94a3b8;
+  --color-signal: #087f74;
+  --color-signal-dim: #0b655e;
+  --color-server: #0284c7;
+  --color-ok: #059669;
+  --color-warn: #d97706;
+  --color-bad: #e11d48;
+  --color-primary: #087f74;
+  --color-primary-hover: #0b655e;
   --color-on-primary: #ffffff;
-  --color-sidebar: #fcfcfd;
+  --shadow-card: 0 1px 2px rgb(15 27 45 / 0.04), 0 4px 16px -4px rgb(15 27 45 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(15 27 45 / 0.05), 0 16px 40px -12px rgb(15 27 45 / 0.18);
+  --shadow-glow: 0 0 0 1px rgb(14 159 143 / 0.25), 0 8px 30px -6px rgb(14 159 143 / 0.45);
+  --row-hover: rgb(239 252 249 / 0.6);
 }
 html.console.theme-dark {
   color-scheme: dark;
-  --color-ink: #0c0d0f;
-  --color-ink-2: #121316;
-  --color-surface: #141518;
-  --color-surface-2: #1c1d21;
-  --color-line: #25272c;
-  --color-line-2: #33363c;
-  --color-fg: #ececef;
-  --color-muted: #a0a3ab;
-  --color-faint: #767a83;
-  --color-signal: #4ade80;
-  --color-signal-dim: #22c55e;
+  --color-ink: #0a1216;
+  --color-ink-2: #0e181d;
+  --color-surface: #101b21;
+  --color-surface-2: #142229;
+  --color-line: #1d2d35;
+  --color-line-2: #2a3d47;
+  --color-fg: #e6eef2;
+  --color-muted: #94a6b3;
+  --color-faint: #64798a;
+  --color-signal: #3fd1bd;
+  --color-signal-dim: #27bba9;
   --color-server: #38bdf8;
-  --color-ok: #4ade80;
+  --color-ok: #34d399;
   --color-warn: #fbbf24;
-  --color-bad: #f87171;
-  --color-primary: #f2f3f5;
-  --color-primary-hover: #ffffff;
-  --color-on-primary: #0c0d0f;
-  --color-sidebar: #101114;
-  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.02) inset;
-  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --color-bad: #fb7185;
+  --color-primary: #0e9f8f;
+  --color-primary-hover: #27bba9;
+  --color-on-primary: #ffffff;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 20px 48px -12px rgb(0 0 0 / 0.7);
+  --shadow-glow: 0 0 0 1px rgb(39 187 169 / 0.35), 0 8px 30px -6px rgb(14 159 143 / 0.55);
+  --row-hover: rgb(39 187 169 / 0.06);
   --backdrop: rgb(0 0 0 / 0.6);
 }
 
@@ -106,19 +122,40 @@ html.console.theme-dark {
 
 @layer components {
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
-  html.console .card { box-shadow: var(--shadow-card); }
-  html.console .label { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--color-muted); }
-  html.console .input { padding-top: 0.5rem; padding-bottom: 0.5rem; box-shadow: 0 1px 2px rgb(16 24 40 / 0.04); }
-  html.console h1, html.console h2, html.console h3 { letter-spacing: -0.015em; }
-  .pop { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 10px; box-shadow: var(--shadow-pop, 0 16px 40px -8px rgb(0 0 0 / 0.6)); }
+  html.console .card { border-radius: 1rem; box-shadow: var(--shadow-card); }
+  html.console .label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--color-muted); }
+  /* Form labels read as sentence case, like the inputs they name. */
+  html.console label.label { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: color-mix(in oklab, var(--color-fg) 82%, transparent); }
+  html.console .input {
+    height: 2.5rem; padding-top: 0; padding-bottom: 0; border-radius: 0.75rem; border-color: var(--color-line-2);
+    background: var(--color-ink-2); transition: border-color .2s, box-shadow .2s;
+  }
+  html.console textarea.input { height: auto; padding-top: 0.625rem; padding-bottom: 0.625rem; }
+  html.console select.input { padding-right: 2rem; }
+  html.console .input:hover { border-color: color-mix(in oklab, var(--color-line-2) 60%, var(--color-faint)); }
+  html.console .input:focus { border-color: var(--color-brand-400); box-shadow: 0 0 0 4px rgb(14 159 143 / 0.12); --tw-ring-shadow: 0 0 #0000; }
+  html.console input[type=checkbox], html.console input[type=radio] { accent-color: var(--color-brand-600); width: 1rem; height: 1rem; }
+  html.console body { font-feature-settings: "cv11", "ss01"; }
+  html.console h1, html.console h2, html.console h3 { font-family: var(--font-display); letter-spacing: -0.015em; }
+  html.console h2.text-lg, html.console h2.text-xl { font-weight: 700; }
+  html.console ::selection { background: var(--color-brand-200); color: var(--color-brand-950); }
+  html.console :focus-visible { outline-color: var(--color-brand-500); }
+  html.console * { scrollbar-width: thin; scrollbar-color: rgb(148 163 184 / .5) transparent; }
+  .pop { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 1rem; box-shadow: var(--shadow-lift, 0 16px 40px -8px rgb(0 0 0 / 0.6)); }
   .backdrop { background: var(--backdrop, rgb(0 0 0 / 0.6)); }
+  .row-hover:hover { background: var(--row-hover, var(--color-surface-2)); }
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+  }
+  .skeleton { border-radius: 0.375rem; background: var(--color-surface-2); animation: pulse 2s cubic-bezier(.4,0,.6,1) infinite; }
   .label { @apply block text-xs font-medium uppercase tracking-[0.08em] text-muted mb-1.5; }
   .input {
     @apply w-full rounded-lg border border-line-2 bg-ink-2 px-3 py-2.5 text-sm text-fg placeholder:text-faint
       transition focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20;
   }
+  .th-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-muted); }
   .page-title { @apply font-display text-3xl font-semibold tracking-tight; }
-  html.console .page-title { font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.02em; }
+  html.console .page-title { font-size: 26px; line-height: 1.2; font-weight: 800; letter-spacing: -0.025em; }
   .mono { font-family: var(--font-mono); font-feature-settings: "zero" 1; }
 }
 
@@ -130,17 +167,28 @@ html.console.theme-dark {
 @utility btn-primary {
   @apply btn bg-signal text-ink hover:bg-[#d6ff7a] active:translate-y-px;
   html.console & {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
-    &:hover:not(:disabled) { background: var(--color-primary-hover); }
+    color: #fff; font-weight: 600; border-radius: 0.75rem;
+    background: linear-gradient(to bottom, var(--color-brand-500), var(--color-brand-700));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(2 40 38 / .3);
+    transition: background .2s, box-shadow .2s, transform .2s;
+    &:hover:not(:disabled) { box-shadow: var(--shadow-glow); background: linear-gradient(to bottom, var(--color-brand-500), var(--color-brand-600)); }
+    &:active:not(:disabled) { transform: scale(.97); }
   }
 }
 @utility btn-ghost {
   @apply btn border border-line-2 text-fg hover:border-faint hover:bg-surface-2;
-  html.console & { background: var(--color-surface); box-shadow: 0 1px 2px rgb(16 24 40 / 0.05); }
-  html.console &:hover:not(:disabled) { background: var(--color-surface-2); }
+  html.console & {
+    font-weight: 600; border-radius: 0.75rem; background: var(--color-surface); border-color: var(--color-line-2);
+    box-shadow: 0 1px 2px rgb(15 27 45 / .05);
+    &:hover:not(:disabled) { background: var(--color-surface-2); }
+    &:active:not(:disabled) { transform: scale(.97); }
+  }
 }
 @utility btn-danger {
   @apply btn border border-bad/40 text-bad hover:bg-bad/10;
+  html.console & {
+    font-weight: 600; border-radius: 0.75rem; color: #fff; border: 0;
+    background: linear-gradient(to bottom, #f43f5e, #e11d48);
+    &:hover:not(:disabled) { box-shadow: 0 8px 24px -6px rgb(244 63 94 / .55); }
+  }
 }

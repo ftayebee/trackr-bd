@@ -152,7 +152,7 @@ function target(c: Channel) {
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
-            <thead class="border-b border-line text-xs text-faint">
+            <thead class="th-label border-b border-line bg-surface-2/70 text-left">
               <tr>
                 <th class="px-6 py-3 text-left font-medium">Event</th>
                 <th v-for="c in channels" :key="c.id" class="px-3 py-3 text-center font-medium">{{ c.name }}</th>
@@ -173,7 +173,7 @@ function target(c: Channel) {
       <section class="mt-6">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-display text-lg font-semibold">Delivery log</h2>
-          <select class="input" aria-label="Status" :value="deliveries.query.value.status ?? ''" @change="deliveries.setQuery({ status: ($event.target as HTMLSelectElement).value })">
+          <select class="input w-auto min-w-40" aria-label="Status" :value="deliveries.query.value.status ?? ''" @change="deliveries.setQuery({ status: ($event.target as HTMLSelectElement).value })">
             <option value="">Any status</option><option value="sent">Sent</option><option value="failed">Failed</option><option value="pending">Pending</option>
           </select>
         </div>

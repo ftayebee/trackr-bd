@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Building2, CircleAlert, CreditCard, Wallet } from 'lucide-vue-next'
 import type { AdminOverview } from '~/utils/admin-types'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
@@ -25,38 +26,24 @@ const statuses = computed(() => Object.entries(data.value?.containers_by_status 
 <template>
   <div>
     <AdminPageHeader title="Overview" subtitle="Customers, revenue and platform health." />
-    <p v-if="error" class="mt-6 text-sm text-bad">{{ error }} <button class="underline" @click="load">Retry</button></p>
+    <p v-if="error" class="text-sm text-bad">{{ error }} <button class="underline" @click="load">Retry</button></p>
 
-    <div v-if="!data && !error" class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
-      <div v-for="i in 4" :key="i" class="card h-28 animate-pulse" />
+    <div v-if="!data && !error" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
+      <UiStatCard v-for="i in 4" :key="i" label="Loading" loading />
     </div>
 
     <template v-if="data">
-      <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div class="card p-5">
-          <p class="text-xs uppercase tracking-wide text-faint">MRR</p>
-          <p class="mt-2 font-display text-3xl font-semibold">{{ fmtMoney(data.mrr_cents) }}</p>
-          <p class="mt-1 text-xs text-muted">Annual plans counted at a twelfth, before tax</p>
-        </div>
-        <NuxtLink to="/admin/subscriptions" class="card p-5 hover:border-line-2">
-          <p class="text-xs uppercase tracking-wide text-faint">Paid subscriptions</p>
-          <p class="mt-2 font-display text-3xl font-semibold">{{ fmtNumber(data.subscriptions.active) }}</p>
-          <p class="mt-1 text-xs" :class="data.subscriptions.past_due ? 'text-bad' : 'text-muted'">{{ data.subscriptions.past_due }} past due</p>
-        </NuxtLink>
-        <NuxtLink to="/admin/customers" class="card p-5 hover:border-line-2">
-          <p class="text-xs uppercase tracking-wide text-faint">Customers</p>
-          <p class="mt-2 font-display text-3xl font-semibold">{{ fmtNumber(data.customers.total) }}</p>
-          <p class="mt-1 text-xs text-muted">+{{ data.customers.new_7d }} in 7 days · +{{ data.customers.new_30d }} in 30</p>
-        </NuxtLink>
-        <div class="card p-5">
-          <p class="text-xs uppercase tracking-wide text-faint">Needs attention</p>
-          <p class="mt-2 text-sm">
-            <NuxtLink to="/admin/domains?failing=1" class="hover:text-signal"><span class="font-semibold" :class="data.failing_domains ? 'text-bad' : ''">{{ data.failing_domains }}</span> failing domains</NuxtLink>
-          </p>
-          <p class="mt-1 text-sm">
-            <NuxtLink to="/admin/containers?limit=over" class="hover:text-signal"><span class="font-semibold" :class="data.containers_over_limit ? 'text-warn' : ''">{{ data.containers_over_limit }}</span> containers at or over limit</NuxtLink>
-          </p>
-        </div>
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <UiStatCard label="MRR" :value="fmtMoney(data.mrr_cents)" :icon="Wallet" hint="Annual plans counted at a twelfth, before tax" />
+        <UiStatCard label="Paid subscriptions" :value="fmtNumber(data.subscriptions.active)" :icon="CreditCard" tone="sky" to="/admin/subscriptions">
+          <span :class="data.subscriptions.past_due ? 'font-semibold text-bad' : ''">{{ data.subscriptions.past_due }} past due</span>
+        </UiStatCard>
+        <UiStatCard label="Customers" :value="fmtNumber(data.customers.total)" :icon="Building2" tone="violet" to="/admin/customers" :hint="`+${data.customers.new_7d} in 7 days · +${data.customers.new_30d} in 30`" />
+        <UiStatCard label="Needs attention" :value="data.failing_domains + data.containers_over_limit" :icon="CircleAlert" :tone="data.failing_domains + data.containers_over_limit ? 'rose' : 'amber'">
+          <NuxtLink to="/admin/domains?failing=1" class="hover:text-signal"><span class="font-semibold" :class="data.failing_domains ? 'text-bad' : ''">{{ data.failing_domains }}</span> failing domains</NuxtLink>
+          ·
+          <NuxtLink to="/admin/containers?limit=over" class="hover:text-signal"><span class="font-semibold" :class="data.containers_over_limit ? 'text-warn' : ''">{{ data.containers_over_limit }}</span> over limit</NuxtLink>
+        </UiStatCard>
       </div>
 
       <div class="mt-6 card p-5">
@@ -70,7 +57,7 @@ const statuses = computed(() => Object.entries(data.value?.containers_by_status 
         </div>
         <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <li v-for="[status, n] in statuses" :key="status">
-            <NuxtLink :to="`/admin/containers?status=${status}`" class="flex items-center gap-2 hover:text-signal"><StatusBadge :status="status" /> {{ fmtNumber(n) }}</NuxtLink>
+            <NuxtLink :to="`/admin/containers?status=${status}`" class="flex items-center gap-2 hover:text-signal"><UiStatusBadge :status="status" /> {{ fmtNumber(n) }}</NuxtLink>
           </li>
           <li v-if="!containerTotal" class="text-muted">No containers yet.</li>
         </ul>
@@ -90,7 +77,7 @@ const statuses = computed(() => Object.entries(data.value?.containers_by_status 
               </div>
               <div class="flex shrink-0 items-center gap-2">
                 <span class="tabular-nums">{{ fmtMoney(t.total_cents, t.currency) }}</span>
-                <StatusBadge :status="t.status" />
+                <UiStatusBadge :status="t.status" />
               </div>
             </li>
             <li v-if="!data.recent_transactions.length" class="px-5 py-6 text-center text-muted">No transactions yet.</li>

@@ -3,7 +3,7 @@ defineProps<{ title: string, eyebrow?: string, subtitle?: string }>()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-end justify-between gap-4">
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
     <div class="min-w-0">
       <p v-if="eyebrow" class="label">{{ eyebrow }}</p>
       <h1 class="page-title">{{ title }}</h1>

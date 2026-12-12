@@ -12,9 +12,11 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.3.1",
     "@pinia/nuxt": "^1.0.3",
     "@tailwindcss/vite": "^4.3.5",
+    "lucide-vue-next": "^1.0.0",
     "nuxt": "^4.7.1",
     "pinia": "^4.1.0",
     "tailwindcss": "^4.3.5",
