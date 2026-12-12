@@ -142,3 +142,12 @@ test('final CTA links and footer anchors resolve', async ({ page }) => {
   for (const h of hrefs) await expect(page.locator(h)).toHaveCount(1)
   await expect(page.locator('footer')).toContainText('Pre-launch. Plans and limits are final at launch.')
 })
+
+test('faq Zaraz answer makes no overbroad tag claims', async ({ page }) => {
+  await page.goto('/')
+  const item = page.locator('#faq details', { hasText: 'Why not Cloudflare Zaraz' })
+  await item.locator('summary').click()
+  const text = (await item.locator('p').textContent()) ?? ''
+  expect(text).toContain('Meta Conversions API tag')
+  for (const bad of ['every tag', 'any tag', 'real server-side']) expect(text).not.toContain(bad)
+})

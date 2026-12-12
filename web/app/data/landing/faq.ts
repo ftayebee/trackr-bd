@@ -34,6 +34,6 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: 'Why not Cloudflare Zaraz or Meta\'s one-click Conversions API?',
-    a: 'Cloudflare\'s docs recommend proxying your site through Cloudflare before you use Zaraz. Trackr hosts a standard Google server-side GTM container on your own subdomain, so it works whatever your site runs on. You keep every tag, including Meta\'s Conversions API tag, in one GTM setup you control.',
+    a: 'Cloudflare\'s docs recommend proxying your site through Cloudflare before you use Zaraz. Trackr hosts a standard Google server-side GTM container on your own subdomain, so it works whatever your site runs on. Instead of a separate one-click integration, your Meta Conversions API tag runs in your GTM server container next to GA4 and your other server-side tags.',
   },
 ]
