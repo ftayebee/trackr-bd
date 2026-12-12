@@ -110,7 +110,7 @@ const showCodes = () => withConfirmedPassword(async () => {
 
 <template>
   <div class="max-w-3xl">
-    <h1 class="font-display text-3xl font-semibold tracking-tight">Account</h1>
+    <h1 class="page-title">Account</h1>
 
     <section class="card mt-8 p-6">
       <h2 class="font-display text-lg font-semibold">Profile</h2>
@@ -177,6 +177,14 @@ const showCodes = () => withConfirmedPassword(async () => {
           <button class="btn-danger" @click="disable">Turn off</button>
         </template>
       </div>
+    </section>
+
+    <section class="card mt-6 flex flex-wrap items-center justify-between gap-4 p-6">
+      <div>
+        <h2 class="font-display text-lg font-semibold">Appearance</h2>
+        <p class="mt-1 text-sm text-muted">System follows your computer's light or dark setting. Saved in this browser.</p>
+      </div>
+      <UiThemeSwitch size="md" />
     </section>
 
     <section class="card mt-6 p-6">

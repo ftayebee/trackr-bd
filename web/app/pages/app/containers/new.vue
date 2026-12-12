@@ -43,7 +43,7 @@ async function submit() {
 <template>
   <div class="mx-auto max-w-2xl">
     <NuxtLink to="/app" class="text-xs text-muted hover:text-fg">← Containers</NuxtLink>
-    <h1 class="mt-2 font-display text-3xl font-semibold tracking-tight">New container</h1>
+    <h1 class="mt-2 page-title">New container</h1>
 
     <!-- Created: show the API key once -->
     <div v-if="created" class="card mt-8 p-6">

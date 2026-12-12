@@ -139,7 +139,7 @@ const steps = computed(() => {
     <template v-else>
       <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
-          <h1 class="truncate font-display text-3xl font-semibold tracking-tight">{{ container.name }}</h1>
+          <h1 class="truncate page-title">{{ container.name }}</h1>
           <p class="mono mt-1 text-xs text-faint">{{ container.public_id }} · {{ container.region?.name }} ({{ container.region?.location }}) · {{ container.plan?.name }} plan</p>
         </div>
         <UiStatusBadge :status="container.status" class="mt-2" />

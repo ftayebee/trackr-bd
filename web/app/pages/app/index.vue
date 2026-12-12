@@ -25,7 +25,7 @@ watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { imm
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p class="label">{{ auth.workspace?.name }}</p>
-        <h1 class="font-display text-3xl font-semibold tracking-tight">Containers</h1>
+        <h1 class="page-title">Containers</h1>
         <p class="mt-1 text-sm text-muted">Each container runs one server-side GTM setup on its own first-party domain.</p>
       </div>
       <NuxtLink v-if="auth.canManageInfra" to="/app/containers/new" class="btn-primary">
@@ -36,8 +36,11 @@ watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { imm
 
     <p v-if="error" class="mt-8 text-sm text-bad">{{ error }}</p>
 
-    <div v-else-if="!containers" class="mt-8 grid gap-4 md:grid-cols-2">
-      <div v-for="i in 2" :key="i" class="card h-40 animate-pulse" />
+    <div v-else-if="!containers" class="card mt-8 divide-y divide-line">
+      <div v-for="i in 3" :key="i" class="flex items-center gap-3 px-5 py-4">
+        <div class="h-8 w-8 animate-pulse rounded-md bg-surface-2" />
+        <div class="h-3 w-48 animate-pulse rounded bg-surface-2" />
+      </div>
     </div>
 
     <div v-else-if="!containers.length" class="card mt-8 overflow-hidden">
@@ -56,32 +59,28 @@ watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { imm
       </div>
     </div>
 
-    <div v-else class="mt-8 grid gap-4 md:grid-cols-2">
+    <div v-else class="card mt-8 overflow-hidden">
+      <div class="hidden grid-cols-[minmax(0,2fr)_120px_minmax(0,1fr)_90px_minmax(0,1.4fr)] gap-4 border-b border-line px-5 py-2.5 text-xs font-medium text-faint md:grid">
+        <span>Name</span><span>Status</span><span>GTM container</span><span>Domains</span><span>Requests this month</span>
+      </div>
       <NuxtLink
         v-for="c in containers" :key="c.id" :to="`/app/containers/${c.id}`"
-        class="card group block p-5 transition hover:border-line-2 hover:bg-surface-2/40"
+        class="group grid grid-cols-1 gap-3 border-b border-line px-5 py-4 transition-colors last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,2fr)_120px_minmax(0,1fr)_90px_minmax(0,1.4fr)] md:items-center md:gap-4"
       >
-        <div class="flex items-start justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-line bg-surface-2 text-faint">
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9ZM3 7.5l9 4.5 9-4.5M12 12v9" /></svg>
+          </span>
           <div class="min-w-0">
-            <h2 class="truncate font-display text-lg font-semibold group-hover:text-signal">{{ c.name }}</h2>
-            <p class="mono mt-0.5 text-xs text-faint">{{ c.public_id }} · {{ c.region?.name }}</p>
+            <p class="truncate text-sm font-medium">{{ c.name }}</p>
+            <p class="mono truncate text-xs text-faint">{{ c.public_id }} · {{ c.region?.name }} · {{ c.plan?.name }}</p>
           </div>
-          <UiStatusBadge :status="c.status" />
         </div>
-        <dl class="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4 text-xs">
-          <div>
-            <dt class="text-faint">GTM</dt>
-            <dd class="mono mt-0.5 truncate">{{ c.gtm_container_id ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt class="text-faint">Domains</dt>
-            <dd class="mono mt-0.5">{{ c.domains_count ?? 0 }}</dd>
-          </div>
-          <div>
-            <dt class="text-faint">Plan</dt>
-            <dd class="mt-0.5">{{ c.plan?.name }} · {{ fmtNumber(c.plan?.request_limit ?? 0) }}</dd>
-          </div>
-        </dl>
+        <div><UiStatusBadge :status="c.status" /></div>
+        <p class="mono truncate text-xs text-muted">{{ c.gtm_container_id ?? 'No config yet' }}</p>
+        <p class="text-sm text-muted"><span class="md:hidden">Domains: </span>{{ c.domains_count ?? 0 }}</p>
+        <AppUsageMeter v-if="c.usage" :usage="c.usage" compact />
+        <p v-else class="text-xs text-faint">{{ fmtNumber(c.plan?.request_limit ?? 0) }} / month</p>
       </NuxtLink>
     </div>
   </div>

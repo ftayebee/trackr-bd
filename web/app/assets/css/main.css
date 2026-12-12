@@ -26,11 +26,79 @@
   --color-warn: #ffb74a;
   --color-bad: #ff6274;
 
+  /* Console-only roles; the landing page never uses them. Overridden per theme below. */
+  --color-primary: #c8f560;
+  --color-primary-hover: #d6ff7a;
+  --color-on-primary: #07090d;
+  --color-sidebar: #0b0e14;
+
   --radius-card: 14px;
+}
+
+/*
+ * Console palette (dashboard, admin, sign-in): the same token names with calmer values, in a
+ * light and a dark theme. html.console is set on those routes (plugins/theme.client.ts and the
+ * inline script in nuxt.config), html.theme-light / html.theme-dark by the theme switch.
+ * The landing page keeps the brand palette above.
+ */
+html.console {
+  --font-display: var(--font-sans);
+  --radius-card: 12px;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.04);
+  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.18), 0 4px 8px -4px rgb(16 24 40 / 0.08);
+  --backdrop: rgb(15 23 42 / 0.35);
+}
+html.console.theme-light {
+  color-scheme: light;
+  --color-ink: #f6f7f9;
+  --color-ink-2: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-2: #f2f4f7;
+  --color-line: #e4e7ec;
+  --color-line-2: #d0d5dd;
+  --color-fg: #101828;
+  --color-muted: #475467;
+  --color-faint: #667085;
+  --color-signal: #047857;
+  --color-signal-dim: #065f46;
+  --color-server: #0369a1;
+  --color-ok: #067647;
+  --color-warn: #b54708;
+  --color-bad: #d92d20;
+  --color-primary: #101828;
+  --color-primary-hover: #1d2939;
+  --color-on-primary: #ffffff;
+  --color-sidebar: #fcfcfd;
+}
+html.console.theme-dark {
+  color-scheme: dark;
+  --color-ink: #0c0d0f;
+  --color-ink-2: #121316;
+  --color-surface: #141518;
+  --color-surface-2: #1c1d21;
+  --color-line: #25272c;
+  --color-line-2: #33363c;
+  --color-fg: #ececef;
+  --color-muted: #a0a3ab;
+  --color-faint: #767a83;
+  --color-signal: #4ade80;
+  --color-signal-dim: #22c55e;
+  --color-server: #38bdf8;
+  --color-ok: #4ade80;
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+  --color-primary: #f2f3f5;
+  --color-primary-hover: #ffffff;
+  --color-on-primary: #0c0d0f;
+  --color-sidebar: #101114;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.02) inset;
+  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --backdrop: rgb(0 0 0 / 0.6);
 }
 
 @layer base {
   html { background: var(--color-ink); color: var(--color-fg); color-scheme: dark; }
+  html.console.theme-light { color-scheme: light; }
   body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   ::selection { background: color-mix(in oklab, var(--color-signal) 35%, transparent); }
   :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; border-radius: 6px; }
@@ -38,11 +106,19 @@
 
 @layer components {
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+  html.console .card { box-shadow: var(--shadow-card); }
+  html.console .label { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--color-muted); }
+  html.console .input { padding-top: 0.5rem; padding-bottom: 0.5rem; box-shadow: 0 1px 2px rgb(16 24 40 / 0.04); }
+  html.console h1, html.console h2, html.console h3 { letter-spacing: -0.015em; }
+  .pop { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 10px; box-shadow: var(--shadow-pop, 0 16px 40px -8px rgb(0 0 0 / 0.6)); }
+  .backdrop { background: var(--backdrop, rgb(0 0 0 / 0.6)); }
   .label { @apply block text-xs font-medium uppercase tracking-[0.08em] text-muted mb-1.5; }
   .input {
     @apply w-full rounded-lg border border-line-2 bg-ink-2 px-3 py-2.5 text-sm text-fg placeholder:text-faint
       transition focus:border-signal focus:outline-none focus:ring-2 focus:ring-signal/20;
   }
+  .page-title { @apply font-display text-3xl font-semibold tracking-tight; }
+  html.console .page-title { font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.02em; }
   .mono { font-family: var(--font-mono); font-feature-settings: "zero" 1; }
 }
 
@@ -53,9 +129,17 @@
 }
 @utility btn-primary {
   @apply btn bg-signal text-ink hover:bg-[#d6ff7a] active:translate-y-px;
+  html.console & {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
+    &:hover:not(:disabled) { background: var(--color-primary-hover); }
+  }
 }
 @utility btn-ghost {
   @apply btn border border-line-2 text-fg hover:border-faint hover:bg-surface-2;
+  html.console & { background: var(--color-surface); box-shadow: 0 1px 2px rgb(16 24 40 / 0.05); }
+  html.console &:hover:not(:disabled) { background: var(--color-surface-2); }
 }
 @utility btn-danger {
   @apply btn border border-bad/40 text-bad hover:bg-bad/10;
