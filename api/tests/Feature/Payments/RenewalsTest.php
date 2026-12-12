@@ -182,4 +182,68 @@ class RenewalsTest extends TestCase
         $this->assertSame('pro', $this->container->refresh()->plan->code);
         $this->assertSame(0, $changes, 'an abandoned checkout never changes the plan');
     }
+
+    public function test_resumed_past_due_subscription_gets_an_invoice(): void
+    {
+        $this->travelTo($this->end->copy()->addHour());
+        $this->renew();
+        $billing = app(LocalBilling::class);
+        $billing->cancelAtPeriodEnd($this->sub->refresh(), true);
+        $this->assertCount(0, $this->openInvoices());
+
+        $billing->cancelAtPeriodEnd($this->sub->refresh(), false);
+        $this->renew();
+
+        $this->assertSame('past_due', $this->sub->refresh()->status);
+        $this->assertCount(1, $this->openInvoices());
+        $this->assertTrue($this->openInvoices()->first()->period_start->eq($this->end));
+    }
+
+    public function test_past_due_without_any_renewal_invoice_gets_one(): void
+    {
+        // Canceled near the end (no invoice issued), then resumed after the period ended.
+        $this->sub->update(['cancel_at_period_end' => true]);
+        $this->travelTo($this->end->copy()->subHour());
+        $this->renew();
+        $this->sub->update(['cancel_at_period_end' => false]);
+        $this->travelTo($this->end->copy()->addHour());
+
+        $this->renew();
+
+        $this->assertSame('past_due', $this->sub->refresh()->status);
+        $this->assertCount(1, $this->openInvoices());
+    }
+
+    public function test_a_stale_copy_does_not_undo_a_payment(): void
+    {
+        $this->travelTo($this->end->copy()->subDays(3));
+        $this->renew();
+        $invoice = $this->openInvoices()->sole();
+        $this->travelTo($this->end->copy()->addMinute());
+        $stale = GatewaySubscription::find($this->sub->id);
+
+        $this->pay($invoice);
+        app(LocalBilling::class)->markPastDue($stale);
+
+        $this->assertSame('active', $this->sub->refresh()->status);
+        $this->assertNull($this->container->refresh()->billing_state);
+    }
+
+    public function test_one_broken_row_does_not_stop_the_run(): void
+    {
+        [, $other] = $this->userWithWorkspace();
+        $broken = $this->makeContainer($other, 'eu', 'pro');
+        $pro = Plan::where('code', 'pro')->first();
+        GatewaySubscription::create([
+            'container_id' => $broken->id, 'workspace_id' => $other->id, 'plan_id' => $pro->id, 'interval' => 'month',
+            'gateway' => 'bkash', 'currency' => 'BDT', 'amount_minor' => 250000, 'status' => 'active',
+            'current_period_start' => now()->subDays(40), 'current_period_end' => now()->subDays(10),
+        ]);
+        $other->delete();
+        $this->travelTo($this->end->copy()->addHour());
+
+        $this->renew();
+
+        $this->assertSame('past_due', $this->sub->refresh()->status);
+    }
 }

@@ -4,6 +4,7 @@ namespace Tests\Feature\Payments;
 
 use App\Services\Payments\GatewayException;
 use App\Services\Payments\Gateways\SslcommerzGateway;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\MakesGatewayInvoices;
@@ -83,5 +84,20 @@ class SslcommerzGatewayTest extends TestCase
         $this->assertSame('failed', app(SslcommerzGateway::class)->verify($attempt, ['status' => 'FAILED'])->status);
         $this->assertSame('canceled', app(SslcommerzGateway::class)->verify($attempt, ['status' => 'CANCELLED'])->status);
         Http::assertNothingSent();
+    }
+
+    public function test_connection_errors_do_not_carry_the_store_password(): void
+    {
+        config(['payments.gateways.sslcommerz.store_password' => 'sekret-pass']);
+        Http::fake(fn () => throw new ConnectionException('cURL error 28: timed out for https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php?val_id=V&store_passwd=sekret-pass'));
+        $attempt = $this->gatewayAttempt('sslcommerz');
+
+        try {
+            app(SslcommerzGateway::class)->verify($attempt, ['val_id' => 'V']);
+            $this->fail('expected a GatewayException');
+        } catch (GatewayException $e) {
+            $this->assertStringNotContainsString('sekret-pass', $e->getMessage());
+            $this->assertNull($e->getPrevious());
+        }
     }
 }

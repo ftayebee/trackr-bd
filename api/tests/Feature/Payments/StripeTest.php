@@ -5,13 +5,17 @@ namespace Tests\Feature\Payments;
 use App\Models\Container;
 use App\Models\GatewayInvoice;
 use App\Models\GatewaySubscription;
+use App\Models\NotificationChannel;
+use App\Models\NotificationDelivery;
 use App\Models\Plan;
 use App\Notifications\PaymentFailed;
 use App\Notifications\PaymentReceived;
+use App\Services\Billing\BillingAccounts;
 use App\Services\Payments\Gateways\StripeGateway;
 use App\Services\Payments\LocalBilling;
 use App\Support\Settings;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -37,11 +41,14 @@ class StripeTest extends TestCase
         Http::fake([
             'https://api.stripe.com/v1/products' => Http::response(['id' => 'prod_pro']),
             'https://api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_1', 'url' => 'https://checkout.stripe.com/c/cs_1']),
-            'https://api.stripe.com/v1/subscriptions/sub_1' => Http::response([
-                'id' => 'sub_1', 'status' => 'active', 'customer' => 'cus_1', 'cancel_at_period_end' => false,
-                'current_period_start' => $start, 'current_period_end' => now()->addMonth()->timestamp,
-                'items' => ['data' => [['id' => 'si_1']]], 'metadata' => [],
-            ]),
+            'https://api.stripe.com/v1/subscriptions/sub_1' => fn (Request $r) => $r->method() === 'DELETE'
+                ? Http::response(['id' => 'sub_1', 'status' => 'canceled'])
+                : Http::response([
+                    'id' => 'sub_1', 'status' => 'active', 'customer' => 'cus_1', 'cancel_at_period_end' => false,
+                    'current_period_start' => $start, 'current_period_end' => now()->addMonth()->timestamp,
+                    'items' => ['data' => [['id' => 'si_1']]],
+                    'metadata' => ['gateway_subscription_id' => (string) GatewaySubscription::where('gateway', 'stripe')->latest('id')->value('id')],
+                ]),
         ]);
     }
 
@@ -62,12 +69,118 @@ class StripeTest extends TestCase
         return $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => $signature, 'CONTENT_TYPE' => 'application/json'], $payload);
     }
 
-    private function completed(GatewaySubscription $sub, string $id = 'evt_1'): TestResponse
+    private function completed(GatewaySubscription $sub, string $id = 'evt_1', string $paymentStatus = 'paid'): TestResponse
     {
         return $this->webhook(['id' => $id, 'type' => 'checkout.session.completed', 'data' => ['object' => [
-            'id' => 'cs_1', 'mode' => 'subscription', 'subscription' => 'sub_1', 'customer' => 'cus_1',
+            'id' => 'cs_1', 'mode' => 'subscription', 'subscription' => 'sub_1', 'customer' => 'cus_1', 'payment_status' => $paymentStatus,
             'metadata' => ['gateway_subscription_id' => (string) $sub->id],
         ]]]);
+    }
+
+    private function invoicePaid(string $id = 'in_1', string $event = 'evt_2', bool $basil = false): TestResponse
+    {
+        $object = ['id' => $id, 'amount_paid' => 2900, 'currency' => 'usd',
+            'lines' => ['data' => [['period' => ['start' => now()->timestamp, 'end' => now()->addMonth()->timestamp]]]]];
+        $object += $basil ? ['parent' => ['subscription_details' => ['subscription' => 'sub_1']]] : ['subscription' => 'sub_1'];
+
+        return $this->webhook(['id' => $event, 'type' => 'invoice.paid', 'data' => ['object' => $object]]);
+    }
+
+    private function canceledAtStripe(): bool
+    {
+        return Http::recorded(fn (Request $r) => $r->method() === 'DELETE' && str_ends_with($r->url(), '/subscriptions/sub_1'))->isNotEmpty();
+    }
+
+    private function orphanedEvents(): int
+    {
+        return NotificationDelivery::where('event', 'payment.orphaned')->count();
+    }
+
+    private function routeOrphanedEvents(): void
+    {
+        $channel = NotificationChannel::create(['type' => 'email', 'name' => 'Ops', 'config' => ['to' => 'ops@example.test'], 'enabled' => true]);
+        DB::table('notification_routes')->insert(['channel_id' => $channel->id, 'event' => 'payment.orphaned']);
+    }
+
+    public function test_checkout_finished_after_local_cancel_is_canceled_at_stripe(): void
+    {
+        $this->routeOrphanedEvents();
+        $sub = $this->checkout();
+        $sub->update(['status' => 'canceled', 'ended_at' => now()]);
+
+        $this->completed($sub)->assertOk();
+        $this->invoicePaid()->assertOk();
+
+        $this->assertSame('canceled', $sub->refresh()->status);
+        $this->assertSame('free', $this->container->refresh()->plan->code);
+        $this->assertTrue($this->canceledAtStripe());
+        $this->assertSame('paid_late', GatewayInvoice::sole()->status);
+        $this->assertGreaterThanOrEqual(1, $this->orphanedEvents());
+    }
+
+    public function test_renewal_for_deleted_container_is_canceled_at_stripe(): void
+    {
+        $this->routeOrphanedEvents();
+        $sub = $this->checkout();
+        $this->completed($sub);
+        $this->container->delete();
+
+        $this->invoicePaid()->assertOk();
+
+        $this->assertTrue($this->canceledAtStripe());
+        $this->assertSame('paid_late', GatewayInvoice::sole()->status);
+        $this->assertNotSame('active', $sub->refresh()->status);
+        $this->assertSame(1, $this->orphanedEvents());
+    }
+
+    public function test_checkout_on_container_already_paying_with_paddle_is_refused(): void
+    {
+        $sub = $this->checkout();
+        $account = app(BillingAccounts::class)->forWorkspace($this->container->workspace);
+        $account->subscriptions()->create(['type' => $this->container->subscriptionType(), 'paddle_id' => 'sub_paddle', 'status' => 'active']);
+
+        $this->completed($sub)->assertOk();
+
+        $this->assertNotSame('active', $sub->refresh()->status);
+        $this->assertTrue($this->canceledAtStripe());
+    }
+
+    public function test_unpaid_session_waits_for_the_invoice(): void
+    {
+        $sub = $this->checkout();
+
+        $this->completed($sub, paymentStatus: 'unpaid')->assertOk();
+        $this->assertSame('pending', $sub->refresh()->status);
+        $this->assertSame('free', $this->container->refresh()->plan->code);
+
+        $this->invoicePaid()->assertOk();
+        $this->assertSame('active', $sub->refresh()->status);
+        $this->assertSame('pro', $this->container->refresh()->plan->code);
+    }
+
+    public function test_invoice_paid_before_session_completed_activates(): void
+    {
+        $sub = $this->checkout();
+
+        $this->invoicePaid()->assertOk();
+        $this->completed($sub, 'evt_late')->assertOk();
+
+        $sub->refresh();
+        $this->assertSame('active', $sub->status);
+        $this->assertSame('sub_1', $sub->external_id);
+        $this->assertSame('pro', $this->container->refresh()->plan->code);
+        $this->assertSame('paid', GatewayInvoice::sole()->status);
+    }
+
+    public function test_newer_api_version_invoice_shape_is_understood(): void
+    {
+        $sub = $this->checkout();
+        $this->completed($sub);
+
+        $this->invoicePaid(basil: true)->assertOk();
+
+        $this->assertSame('paid', GatewayInvoice::sole()->status);
+        $this->assertSame('in_1', GatewayInvoice::sole()->reference);
     }
 
     public function test_checkout_creates_subscription_mode_session(): void

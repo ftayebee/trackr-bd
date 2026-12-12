@@ -6,6 +6,7 @@ use App\Models\GatewayPaymentAttempt;
 use App\Services\Payments\GatewayException;
 use App\Services\Payments\Payer;
 use App\Services\Payments\VerifiedPayment;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 /** SSLCommerz hosted checkout (v4). A payment counts only once the validation API confirms its val_id. */
@@ -60,12 +61,18 @@ class SslcommerzGateway extends TakaGateway
                 : VerifiedPayment::failed('sslcommerz_'.strtolower((string) ($params['status'] ?? 'no_val_id')), $params);
         }
 
-        $body = $this->json(Http::timeout(30)->get($this->host().'/validator/api/validationserverAPI.php', [
-            'val_id' => $valId,
-            'store_id' => $this->config('store_id'),
-            'store_passwd' => $this->config('store_password'),
-            'format' => 'json',
-        ]));
+        try {
+            $response = Http::timeout(30)->get($this->host().'/validator/api/validationserverAPI.php', [
+                'val_id' => $valId,
+                'store_id' => $this->config('store_id'),
+                'store_passwd' => $this->config('store_password'),
+                'format' => 'json',
+            ]);
+        } catch (ConnectionException) {
+            // The client's message ends with the full URL, store password included: never pass it on to logs.
+            throw new GatewayException('SSLCommerz could not be reached to check the payment. Try again in a minute.');
+        }
+        $body = $this->json($response);
         if (! in_array($body['status'] ?? null, ['VALID', 'VALIDATED'], true)) {
             return VerifiedPayment::failed('sslcommerz_'.strtolower((string) ($body['status'] ?? 'invalid')), $body);
         }

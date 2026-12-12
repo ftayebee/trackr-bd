@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\Notification;
 /** Applies verified Stripe webhook events to local subscriptions and invoices. */
 class StripeEvents
 {
+    /** Stripe subscriptions canceled while handling this event. */
+    private array $canceled = [];
+
     public function __construct(
         private readonly StripeGateway $stripe,
         private readonly LocalBilling $billing,
@@ -42,31 +45,50 @@ class StripeEvents
             return;
         }
         $sub = GatewaySubscription::where('gateway', 'stripe')->find($session['metadata']['gateway_subscription_id'] ?? 0);
-        if ($sub) {
+        if (! $sub) {
+            return;
+        }
+        if (! $sub->external_id) {
+            $sub->forceFill(['external_id' => $session['subscription']])->save();
+        }
+        if ($sub->status !== 'pending' && ! $sub->isLive()) {
+            // Finished a checkout we had already replaced or canceled: stop Stripe from billing it.
+            $this->refuse($sub, $session['subscription'], 'the checkout was finished after it was replaced or canceled');
+
+            return;
+        }
+        // Delayed payment methods complete the session before the money arrives; invoice.paid activates those.
+        if (in_array($session['payment_status'] ?? 'paid', ['paid', 'no_payment_required'], true)) {
             $this->activate($sub, $session['subscription']);
         }
     }
 
     private function invoicePaid(array $invoice): void
     {
-        $sub = $this->find($invoice['subscription'] ?? null);
+        $stripeId = self::subscriptionOf($invoice);
+        $sub = $this->find($stripeId);
         if (! $sub || GatewayInvoice::where('paid_gateway', 'stripe')->where('reference', $invoice['id'])->exists()) {
             return;
         }
         if ($sub->status === 'pending') {
-            $this->activate($sub, $sub->external_id);
+            $this->activate($sub, $stripeId);
+            $sub->refresh();
         }
         $period = $invoice['lines']['data'][0]['period'] ?? [];
         $start = isset($period['start']) ? Carbon::createFromTimestamp($period['start']) : now();
         $end = isset($period['end']) ? Carbon::createFromTimestamp($period['end']) : $sub->current_period_end;
 
+        $refused = $this->billing->refusal($sub);
         $record = GatewayInvoice::create([
             'gateway_subscription_id' => $sub->id, 'workspace_id' => $sub->workspace_id, 'container_id' => $sub->container_id,
             'plan_id' => $sub->plan_id, 'interval' => $sub->interval, 'currency' => strtoupper($invoice['currency'] ?? 'usd'),
-            'amount_minor' => (int) ($invoice['amount_paid'] ?? 0), 'status' => 'paid', 'period_start' => $start, 'period_end' => $end,
+            'amount_minor' => (int) ($invoice['amount_paid'] ?? 0), 'status' => $refused ? 'paid_late' : 'paid', 'period_start' => $start, 'period_end' => $end,
             'due_at' => $start, 'paid_at' => now(), 'paid_gateway' => 'stripe', 'reference' => $invoice['id'],
         ]);
-        if (in_array($sub->status, ['ended', 'canceled'], true)) {
+        if ($refused) {
+            $this->refuse($sub, $stripeId, $refused);
+            $this->billing->orphaned($record, "charged by Stripe, but not applied: {$refused}");
+
             return;
         }
         if ($end && (! $sub->current_period_end || $end->gt($sub->current_period_end))) {
@@ -87,7 +109,7 @@ class StripeEvents
 
     private function paymentFailed(array $invoice): void
     {
-        $sub = $this->find($invoice['subscription'] ?? null);
+        $sub = $this->find(self::subscriptionOf($invoice));
         if (! $sub || ! $sub->isLive()) {
             return;
         }
@@ -113,7 +135,7 @@ class StripeEvents
         }
         $sub->forceFill(array_filter([
             'cancel_at_period_end' => (bool) ($object['cancel_at_period_end'] ?? false),
-            'current_period_end' => isset($object['current_period_end']) ? Carbon::createFromTimestamp($object['current_period_end']) : null,
+            'current_period_end' => self::periodEdge($object, 'current_period_end'),
         ], fn ($v) => $v !== null))->save();
     }
 
@@ -130,19 +152,58 @@ class StripeEvents
         if ($sub->status !== 'pending') {
             return;
         }
+        if ($refused = $this->billing->refusal($sub)) {
+            $this->refuse($sub, $stripeId, $refused);
+
+            return;
+        }
         $remote = $this->stripe->retrieve($stripeId);
         $sub->forceFill([
             'status' => 'active',
             'external_id' => $stripeId,
             'external_customer_id' => $remote['customer'] ?? null,
             'external_item_id' => $remote['items']['data'][0]['id'] ?? null,
-            'current_period_start' => isset($remote['current_period_start']) ? Carbon::createFromTimestamp($remote['current_period_start']) : now(),
-            'current_period_end' => isset($remote['current_period_end']) ? Carbon::createFromTimestamp($remote['current_period_end']) : null,
+            'current_period_start' => self::periodEdge($remote, 'current_period_start') ?? now(),
+            'current_period_end' => self::periodEdge($remote, 'current_period_end'),
         ])->save();
         $container = $sub->container;
         if ($container && ! $container->trashed()) {
             $this->plans->assign($container, $sub->plan, ['billing_state' => null, 'comped_plan_id' => null, 'comped_until' => null]);
         }
+    }
+
+    /** Cancel at Stripe a subscription that must not bill, and close it here. Payments it took are flagged by the caller. */
+    private function refuse(GatewaySubscription $sub, string $stripeId, string $why): void
+    {
+        if (! in_array($stripeId, $this->canceled, true)) {
+            try {
+                $this->stripe->cancelNow($stripeId);
+            } catch (GatewayException $e) {
+                // Already canceled at Stripe is fine; anything else fails the webhook so Stripe retries it.
+                if (($this->stripe->retrieve($stripeId)['status'] ?? null) !== 'canceled') {
+                    throw $e;
+                }
+            }
+            $this->canceled[] = $stripeId;
+        }
+        if (! in_array($sub->status, ['ended', 'canceled'], true)) {
+            $this->billing->end($sub, 'canceled', "canceled at Stripe: {$why}");
+        }
+        Log::warning('Stripe subscription refused', ['subscription' => $stripeId, 'local' => $sub->id, 'why' => $why]);
+    }
+
+    /** The subscription an invoice belongs to, in the 2024-06-20 shape or the newer (2025-03-31+) one. */
+    private static function subscriptionOf(array $invoice): ?string
+    {
+        return $invoice['subscription'] ?? $invoice['parent']['subscription_details']['subscription'] ?? null;
+    }
+
+    /** A subscription's period start or end: top level in 2024-06-20, on its items in 2025-03-31 and later. */
+    private static function periodEdge(array $subscription, string $field): ?Carbon
+    {
+        $ts = $subscription[$field] ?? $subscription['items']['data'][0][$field] ?? null;
+
+        return $ts ? Carbon::createFromTimestamp($ts) : null;
     }
 
     /** By Stripe subscription id; an event that beats checkout.session.completed is matched through the subscription's metadata. */

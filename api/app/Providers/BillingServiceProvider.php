@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\SettingsAdminController;
 use App\Http\Resources\Admin\AdminContainerResource;
 use App\Http\Resources\Admin\AdminCustomerResource;
 use App\Models\Container;
+use App\Models\GatewaySubscription;
 use App\Models\Subscription;
 use App\Models\Transaction;
 use App\Models\WebhookEvent;
@@ -44,10 +45,11 @@ class BillingServiceProvider extends ServiceProvider
         PlanAdminController::$limitsChanged['domains'] = $domainCheck;
 
         CustomerAdminController::$deleteGuards['billing'] = fn (Workspace $w) => self::liveSubscriptions($w) > 0
+            || GatewaySubscription::where('workspace_id', $w->id)->whereIn('status', GatewaySubscription::LIVE)->exists()
             ? 'This customer has live subscriptions. Cancel them first (Admin → Subscriptions).'
             : null;
 
-        ContainerAdminController::$compGuards['billing'] = fn (Container $c) => $c->liveSubscription()
+        ContainerAdminController::$compGuards['billing'] = fn (Container $c) => $c->liveSubscription() || $c->gatewaySubscription()
             ? 'This container has a paid subscription. Cancel it before giving a comp.'
             : null;
 

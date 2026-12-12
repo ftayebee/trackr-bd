@@ -113,4 +113,31 @@ class PaymentGatewaysAdminTest extends TestCase
             ->assertJsonPath('data.0.container.name', 'Main site')->assertJsonPath('data.0.status', 'active');
         $this->getJson('/api/v1/admin/payment-gateways')->assertJsonPath('data.2.live_subscriptions', 1);
     }
+
+    private function liveTaka(): GatewaySubscription
+    {
+        [, $ws] = $this->userWithWorkspace();
+        $container = $this->makeContainer($ws, 'eu', 'pro');
+
+        return GatewaySubscription::create([
+            'container_id' => $container->id, 'workspace_id' => $ws->id, 'plan_id' => Plan::where('code', 'pro')->value('id'), 'interval' => 'month',
+            'gateway' => 'bkash', 'currency' => 'BDT', 'amount_minor' => 250000, 'status' => 'active',
+            'current_period_start' => now(), 'current_period_end' => now()->addMonth(),
+        ]);
+    }
+
+    public function test_customer_paying_through_a_gateway_cannot_be_deleted(): void
+    {
+        $sub = $this->liveTaka();
+
+        $this->deleteJson("/api/v1/admin/customers/{$sub->workspace_id}")->assertUnprocessable();
+    }
+
+    public function test_container_paying_through_a_gateway_cannot_be_comped(): void
+    {
+        $sub = $this->liveTaka();
+
+        $this->postJson("/api/v1/admin/containers/{$sub->container_id}/comp", ['plan' => 'business', 'until' => now()->addMonth()->toDateString()])
+            ->assertUnprocessable();
+    }
 }

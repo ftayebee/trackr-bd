@@ -207,7 +207,7 @@ Use Paddle's test card `4242 4242 4242 4242`, any future expiry, CVC `100`.
 - **URLs the gateways call** (the API must be reachable, e.g. through the tunnel above):
   - Customer return (all taka gateways; sent automatically): `https://<api>/payments/return/<tran_id>`
   - SSLCommerz IPN (sent with each payment; also set it in the SSLCommerz merchant panel): `https://<api>/payments/ipn/sslcommerz`
-  - Stripe webhook: `https://<api>/stripe/webhook`, events `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy the signing secret into `STRIPE_WEBHOOK_SECRET`.
+  - Stripe webhook: `https://<api>/stripe/webhook`, events `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy the signing secret into `STRIPE_WEBHOOK_SECRET`. Both the 2024-06-20 payload shape and the newer one (2025-03-31 onward) are understood, so the endpoint's API version doesn't matter. A Stripe subscription that must not bill (its checkout was replaced or canceled, its container was deleted, or the container already pays another way) is canceled at Stripe, and its charge raises `payment.orphaned` for a refund.
 - **Test connection** on each card makes one harmless authenticated call (a token grant, a 10 BDT test session for SSLCommerz, Stripe's balance, Paddle's event types).
 - Stripe does not onboard businesses registered in Bangladesh; it needs an entity in a supported country.
 

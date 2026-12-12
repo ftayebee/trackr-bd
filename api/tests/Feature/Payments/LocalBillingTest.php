@@ -10,6 +10,7 @@ use App\Models\NotificationChannel;
 use App\Models\NotificationDelivery;
 use App\Models\Plan;
 use App\Notifications\PaymentReceived;
+use App\Services\Billing\BillingAccounts;
 use App\Services\Payments\LocalBilling;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
@@ -164,5 +165,79 @@ class LocalBillingTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(LocalBilling::class)->checkoutTaka($this->container, Plan::where('code', 'pro')->first(), 'month', 'bkash', $this->payer());
+    }
+
+    private function routeOrphaned(): void
+    {
+        $channel = NotificationChannel::create(['type' => 'email', 'name' => 'Ops', 'config' => ['to' => 'ops@example.test'], 'enabled' => true]);
+        DB::table('notification_routes')->insert(['channel_id' => $channel->id, 'event' => 'payment.orphaned']);
+    }
+
+    public function test_payment_after_container_deleted_is_flagged_not_applied(): void
+    {
+        $this->fakeBkash();
+        $this->routeOrphaned();
+        $attempt = $this->checkout();
+        $this->container->delete();
+
+        $this->get("/payments/return/{$attempt->tran_id}?paymentID=TR001&status=success");
+
+        $this->assertSame('paid_late', GatewayInvoice::sole()->status);
+        $this->assertSame(1, NotificationDelivery::where('event', 'payment.orphaned')->count());
+    }
+
+    public function test_ipn_then_return_for_one_attempt_pays_once(): void
+    {
+        config(['payments.gateways.sslcommerz' => ['sandbox' => true, 'store_id' => 'store', 'store_password' => 'pw']]);
+        Settings::put('payments.sslcommerz.enabled', true);
+        Http::fake([
+            'https://sandbox.sslcommerz.com/gwprocess/v4/api.php' => Http::response(['status' => 'SUCCESS', 'GatewayPageURL' => 'https://ssl.test/pay']),
+            'https://sandbox.sslcommerz.com/validator/*' => function () {
+                $attempt = GatewayPaymentAttempt::latest('id')->first();
+
+                return Http::response(['status' => 'VALID', 'tran_id' => $attempt->tran_id, 'amount' => '2500.00', 'currency_type' => 'BDT', 'bank_tran_id' => 'B1']);
+            },
+        ]);
+        app(LocalBilling::class)->checkoutTaka($this->container, Plan::where('code', 'pro')->first(), 'month', 'sslcommerz', $this->payer());
+        $attempt = GatewayPaymentAttempt::latest('id')->first();
+
+        $this->post('/payments/ipn/sslcommerz', ['tran_id' => $attempt->tran_id, 'val_id' => 'V1', 'status' => 'VALID'])->assertOk();
+        $this->post("/payments/return/{$attempt->tran_id}", ['val_id' => 'V1', 'status' => 'VALID']);
+
+        $this->assertSame('paid', GatewayInvoice::sole()->status);
+        $this->assertSame('active', GatewaySubscription::sole()->status);
+        Notification::assertSentTimes(PaymentReceived::class, 1);
+    }
+
+    public function test_taka_payment_on_container_paying_with_paddle_is_flagged(): void
+    {
+        $this->fakeBkash();
+        $this->routeOrphaned();
+        $attempt = $this->checkout();
+        $account = app(BillingAccounts::class)->forWorkspace($this->container->workspace);
+        $account->subscriptions()->create(['type' => $this->container->subscriptionType(), 'paddle_id' => 'sub_paddle', 'status' => 'active']);
+
+        $this->get("/payments/return/{$attempt->tran_id}?paymentID=TR001&status=success");
+
+        $this->assertSame('paid_late', GatewayInvoice::sole()->status);
+        $this->assertNotSame('active', GatewaySubscription::sole()->status);
+        $this->assertSame(1, NotificationDelivery::where('event', 'payment.orphaned')->count());
+    }
+
+    public function test_a_second_live_subscription_is_refused(): void
+    {
+        $this->fakeBkash();
+        $attempt = $this->checkout();
+        $plan = Plan::where('code', 'pro')->first();
+        GatewaySubscription::create([
+            'container_id' => $this->container->id, 'workspace_id' => $this->container->workspace_id, 'plan_id' => $plan->id,
+            'interval' => 'month', 'gateway' => 'eps', 'currency' => 'BDT', 'amount_minor' => 250000, 'status' => 'active',
+            'current_period_start' => now(), 'current_period_end' => now()->addMonth(),
+        ]);
+
+        $this->get("/payments/return/{$attempt->tran_id}?paymentID=TR001&status=success");
+
+        $this->assertSame(1, GatewaySubscription::whereIn('status', ['active', 'past_due'])->count());
+        $this->assertSame('paid_late', GatewayInvoice::sole()->status);
     }
 }

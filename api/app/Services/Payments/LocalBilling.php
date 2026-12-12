@@ -85,12 +85,21 @@ class LocalBilling
     /** Verify an attempt with its gateway and apply the result. Safe to call any number of times. */
     public function complete(GatewayPaymentAttempt $attempt, array $params): GatewayPaymentAttempt
     {
-        return DB::transaction(function () use ($attempt, $params) {
+        $attempt = $attempt->fresh();
+        if ($attempt->status === 'paid') {
+            return $attempt;
+        }
+        // Ask the gateway before taking any lock: its calls can take seconds, and asking twice is harmless.
+        $result = $this->registry->redirect($attempt->gateway)->verify($attempt, $params);
+
+        return DB::transaction(function () use ($attempt, $result) {
             $attempt = GatewayPaymentAttempt::lockForUpdate()->findOrFail($attempt->id);
             if ($attempt->status === 'paid') {
                 return $attempt;
             }
-            $result = $this->registry->redirect($attempt->gateway)->verify($attempt, $params);
+            // Same lock order as the renewal run (subscription, then invoices), so the two never deadlock.
+            $subscriptionId = GatewayInvoice::whereKey($attempt->gateway_invoice_id)->value('gateway_subscription_id');
+            GatewaySubscription::whereKey($subscriptionId)->lockForUpdate()->first();
             $invoice = GatewayInvoice::lockForUpdate()->findOrFail($attempt->gateway_invoice_id);
 
             if ($result->status === 'paid'
@@ -122,10 +131,13 @@ class LocalBilling
     public function applyPaidInvoice(GatewayInvoice $invoice): void
     {
         $sub = $invoice->subscription;
-        $container = $invoice->container;
-        if (! $sub || in_array($sub->status, ['ended', 'canceled'], true) || ! $container || $container->trashed()) {
+        $refused = $sub ? $this->refusal($sub) : 'its subscription is gone';
+        if ($refused) {
+            if ($sub?->status === 'pending') {
+                $this->end($sub, 'canceled', $refused);
+            }
             $invoice->forceFill(['status' => 'paid_late'])->save();
-            $this->orphaned($invoice, 'paid after its subscription ended');
+            $this->orphaned($invoice, "paid, but not applied: {$refused}");
 
             return;
         }
@@ -140,6 +152,29 @@ class LocalBilling
             'grace_ends_at' => null,
         ])->save();
         $this->syncPlan($sub, replaceComp: true);
+    }
+
+    /**
+     * Why this subscription may not be (or stay) the one paying for its container, or null when it may.
+     * A container is paid for by one subscription at a time: Paddle's or one gateway subscription.
+     */
+    public function refusal(GatewaySubscription $sub): ?string
+    {
+        if (in_array($sub->status, ['ended', 'canceled'], true)) {
+            return 'its subscription had already ended';
+        }
+        $container = Container::withTrashed()->find($sub->container_id);
+        if (! $container || $container->trashed()) {
+            return 'its container was deleted';
+        }
+        if ($container->liveSubscription()) {
+            return 'the container already pays through Paddle';
+        }
+        if ($container->gatewaySubscriptions()->whereIn('status', GatewaySubscription::LIVE)->whereKeyNot($sub->id)->exists()) {
+            return 'the container already has another paying subscription';
+        }
+
+        return null;
     }
 
     /**
@@ -227,10 +262,20 @@ class LocalBilling
         }
     }
 
-    /** The period ended unpaid: keep the plan through the grace days, then end. */
-    public function markPastDue(GatewaySubscription $sub): void
+    /**
+     * The period ended unpaid: keep the plan through the grace days, then end.
+     * Only applies to the row as it is now: a renewal paid meanwhile (a stale copy here) wins. False when nothing changed.
+     */
+    public function markPastDue(GatewaySubscription $sub): bool
     {
-        $sub->update(['status' => 'past_due', 'grace_ends_at' => $sub->current_period_end->copy()->addDays((int) config('payments.grace_days', 7))]);
+        $claimed = GatewaySubscription::whereKey($sub->id)->where('status', 'active')->where('current_period_end', '<=', now())
+            ->update(['status' => 'past_due', 'grace_ends_at' => $sub->current_period_end->copy()->addDays((int) config('payments.grace_days', 7))]);
+        if (! $claimed) {
+            return false;
+        }
+        $sub->refresh();
+        // Canceled near the end and resumed after it: no renewal invoice was ever issued.
+        $this->issueRenewal($sub);
         $container = $sub->container;
         if ($container && ! $container->trashed()) {
             $container->forceFill(['billing_state' => 'past_due'])->save();
@@ -241,34 +286,51 @@ class LocalBilling
             Notification::send($this->billingContacts($invoice), new InvoiceOverdue($invoice, $sub->grace_ends_at));
         }
         PlatformEvents::fire('subscription.past_due', $this->summary($sub, 'taka renewal unpaid'));
+
+        return true;
     }
 
-    /** Stop billing: void open invoices and return the container to the default plan (unless comped). */
-    public function end(GatewaySubscription $sub, string $status, string $why): void
+    /**
+     * Stop billing: void open invoices and return the container to the default plan (unless comped).
+     * $onlyIf narrows the update to the row's current state (e.g. still past due), so a stale copy cannot end a renewed subscription.
+     */
+    public function end(GatewaySubscription $sub, string $status, string $why, ?\Closure $onlyIf = null): bool
     {
         $wasLive = $sub->isLive();
-        DB::transaction(function () use ($sub, $status, $wasLive) {
-            $sub->update(['status' => $status, 'ended_at' => now(), 'grace_ends_at' => null]);
+        $ended = DB::transaction(function () use ($sub, $status, $wasLive, $onlyIf) {
+            $query = GatewaySubscription::whereKey($sub->id);
+            if ($onlyIf) {
+                $onlyIf($query);
+            }
+            if (! $query->update(['status' => $status, 'ended_at' => now(), 'grace_ends_at' => null])) {
+                return false;
+            }
+            $sub->refresh();
             $sub->invoices()->where('status', 'open')->update(['status' => 'void']);
             $container = $sub->container;
             // Only a subscription that was paying for the container decides its plan; an unpaid checkout never did.
             if ($wasLive && $container && ! $container->trashed() && ! $container->comped_plan_id) {
                 $this->plans->assign($container, Plan::default(), ['billing_state' => null]);
             }
+
+            return true;
         });
-        if ($wasLive) {
+        if ($ended && $wasLive) {
             PlatformEvents::fire('subscription.canceled', $this->summary($sub, $why));
         }
+
+        return $ended;
     }
 
     private function summary(GatewaySubscription $sub, string $what): array
     {
         $sub->loadMissing('workspace', 'container');
         $name = $sub->container?->name ?? 'deleted container';
+        $workspace = $sub->workspace?->name ?? 'deleted workspace';
 
         return [
-            'workspace' => $sub->workspace->name, 'container' => $name, 'gateway' => $sub->gateway,
-            'summary' => "{$sub->workspace->name} / {$name}: {$what} ({$sub->gateway})",
+            'workspace' => $workspace, 'container' => $name, 'gateway' => $sub->gateway,
+            'summary' => "{$workspace} / {$name}: {$what} ({$sub->gateway})",
         ];
     }
 
@@ -301,7 +363,8 @@ class LocalBilling
         ]);
     }
 
-    private function orphaned(GatewayInvoice $invoice, string $what, ?GatewayPaymentAttempt $attempt = null): void
+    /** Money arrived that nothing will use: mark the invoice paid late and tell the admins to refund it. */
+    public function orphaned(GatewayInvoice $invoice, string $what, ?GatewayPaymentAttempt $attempt = null): void
     {
         if (in_array($invoice->status, ['open', 'void'], true)) {
             $invoice->forceFill([
@@ -310,16 +373,17 @@ class LocalBilling
             ])->save();
         }
         $invoice->loadMissing('workspace');
+        $workspace = $invoice->workspace?->name ?? 'deleted workspace';
         PlatformEvents::fire('payment.orphaned', [
-            'workspace' => $invoice->workspace->name, 'invoice' => $invoice->number,
-            'summary' => "{$invoice->workspace->name} / {$invoice->number}: {$what}. Refund it from the gateway's portal.",
+            'workspace' => $workspace, 'invoice' => $invoice->number,
+            'summary' => "{$workspace} / {$invoice->number}: {$what}. Refund it from the gateway's portal.",
         ]);
     }
 
     /** Owners and billing members of the invoice's workspace. */
     public function billingContacts(GatewayInvoice $invoice)
     {
-        return $invoice->workspace->members()->wherePivotIn('role', ['owner', 'billing'])->get();
+        return $invoice->workspace?->members()->wherePivotIn('role', ['owner', 'billing'])->get() ?? collect();
     }
 
     private function assertUsable(string $gateway, string $currency): void
