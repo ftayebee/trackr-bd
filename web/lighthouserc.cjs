@@ -7,7 +7,8 @@ module.exports = {
     collect: {
       startServerCommand: 'node .output/server/index.mjs',
       startServerReadyPattern: 'Listening',
-      url: ['http://localhost:3100/'],
+      // Both languages of the landing page; every assertion applies to each.
+      url: ['http://localhost:3100/', 'http://localhost:3100/bn'],
       numberOfRuns: 3,
       settings: { chromeFlags: process.env.CI ? '--headless=new --no-sandbox' : '--headless=new' },
     },
