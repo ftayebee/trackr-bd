@@ -6,6 +6,7 @@ import { HERO_H1 } from '~/data/landing/hero'
   <div
     :style="{
       width: '1200px',
+      boxSizing: 'border-box',
       height: '630px',
       display: 'flex',
       flexDirection: 'column',
