@@ -22,3 +22,17 @@ test('every section has an id and a resolving aria-labelledby', async ({ page })
   )
   expect(bad).toEqual([])
 })
+
+test('dns showcase has five scenario tabs and CAA shows letsencrypt', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#dns [role=tab]')).toHaveCount(5)
+  await page.locator('#dns [role=tab]', { hasText: 'CAA' }).click()
+  await expect(page.locator('#dns [role=tabpanel]:visible')).toContainText('letsencrypt.org')
+})
+
+test('how-it-works shows timings and domain states', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#how')).toContainText('about 2 min + DNS propagation')
+  await expect(page.locator('#how')).toContainText('data.example.com')
+  await expect(page.locator('#how [data-testid=domain-states] > li')).toHaveCount(4)
+})

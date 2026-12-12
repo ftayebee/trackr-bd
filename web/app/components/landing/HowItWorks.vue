@@ -10,7 +10,7 @@
         <li class="flex flex-col bg-ink-2 p-6 sm:p-8">
           <div class="flex items-baseline justify-between">
             <span class="mono text-xs text-muted">step 1</span>
-            <span class="mono text-xs text-ok">instant</span>
+            <span class="mono text-xs text-ok">about 1 min</span>
           </div>
           <h3 class="mt-5 font-display text-xl font-semibold text-fg">Create a container</h3>
           <p class="mt-2 text-sm leading-relaxed text-muted">
@@ -27,7 +27,7 @@
         <li class="flex flex-col bg-ink-2 p-6 sm:p-8">
           <div class="flex items-baseline justify-between">
             <span class="mono text-xs text-muted">step 2</span>
-            <span class="mono text-xs text-muted">at your DNS host</span>
+            <span class="mono text-xs text-muted">about 2 min + DNS propagation</span>
           </div>
           <h3 class="mt-5 font-display text-xl font-semibold text-fg">Point a CNAME</h3>
           <p class="mt-2 text-sm leading-relaxed text-muted">
@@ -35,10 +35,16 @@
           </p>
           <div class="mono mt-auto pt-6 text-[12.5px]">
             <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-line bg-ink px-3 py-2.5">
-              <span class="text-muted">host</span><span class="text-fg">data.shop.com</span>
+              <span class="text-muted">host</span><span class="text-fg">data.example.com</span>
               <span class="text-muted">type</span><span class="text-fg">CNAME</span>
               <span class="text-muted">value</span><span class="text-server">eu.trk.example.io</span>
             </div>
+            <ul data-testid="domain-states" aria-label="Domain states, in order" class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
+              <li v-for="(state, i) in ['pending_dns', 'dns_ok', 'issuing', 'active']" :key="state" class="flex items-center gap-1.5">
+                <UiStatusBadge :status="state" class="mono" />
+                <span v-if="i < 3" class="text-muted" aria-hidden="true">→</span>
+              </li>
+            </ul>
           </div>
         </li>
 
@@ -46,7 +52,7 @@
         <li class="flex flex-col bg-ink-2 p-6 sm:p-8">
           <div class="flex items-baseline justify-between">
             <span class="mono text-xs text-muted">step 3</span>
-            <span class="mono text-xs text-muted">from GTM</span>
+            <span class="mono text-xs text-muted">about 2 min</span>
           </div>
           <h3 class="mt-5 font-display text-xl font-semibold text-fg">Paste your GTM config</h3>
           <p class="mt-2 text-sm leading-relaxed text-muted">
