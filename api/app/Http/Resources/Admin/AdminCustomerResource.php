@@ -20,6 +20,11 @@ class AdminCustomerResource extends JsonResource
     /** Filled in by billing (Task 8); null until a workspace has a billing account. */
     public static ?\Closure $billing = null;
 
+    /** Filled in by billing (Task 9): extra list fields (mrr_cents, paid_containers) and detail subscriptions. */
+    public static ?\Closure $summary = null;
+
+    public static ?\Closure $subscriptions = null;
+
     public function toArray(Request $request): array
     {
         $containers = $this->relationLoaded('containers') ? $this->containers : collect();
@@ -63,6 +68,8 @@ class AdminCustomerResource extends JsonResource
                 $containers->flatMap->domains->values()
             )),
             'billing' => $this->when($this->detail(), fn () => self::$billing ? (self::$billing)($this->resource) : null),
+            'subscriptions' => $this->when($this->detail() && self::$subscriptions, fn () => (self::$subscriptions)($this->resource)),
+            ...(self::$summary ? (self::$summary)($this->resource) : []),
         ];
     }
 

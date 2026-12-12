@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DomainAdminController;
 use App\Http\Controllers\Admin\NotificationAdminController;
 use App\Http\Controllers\Admin\PlanAdminController;
 use App\Http\Controllers\Admin\SettingsAdminController;
+use App\Http\Controllers\Admin\SubscriptionAdminController;
 use App\Http\Controllers\Admin\UserAdminController;
 use Illuminate\Support\Facades\Route;
 
@@ -77,4 +78,12 @@ Route::controller(PlanAdminController::class)->prefix('plans')->group(function (
     Route::post('{plan}/retire', 'retire');
     Route::post('{plan}/unretire', 'unretire');
     Route::post('{plan}/sync', 'sync');
+});
+
+Route::controller(SubscriptionAdminController::class)->prefix('subscriptions')->group(function () {
+    Route::get('/', 'index');
+    Route::post('{subscription}/change-plan', 'changePlan');
+    Route::post('{subscription}/cancel', 'cancel');
+    Route::post('{subscription}/pause', 'pause');
+    Route::post('{subscription}/resume', 'resume');
 });

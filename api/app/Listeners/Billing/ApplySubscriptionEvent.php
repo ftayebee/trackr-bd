@@ -27,8 +27,11 @@ class ApplySubscriptionEvent
     public function handleSubscription(SubscriptionCreated|SubscriptionUpdated|SubscriptionCanceled|SubscriptionPaused $event): void
     {
         $payload = $event->payload;
+        $sub = $event->subscription->refresh();
+        $next = $payload['data']['next_billed_at'] ?? null;
+        $sub->forceFill(['next_billed_at' => $next ? Carbon::parse($next)->utc() : null])->save();
         $this->mapper->apply(
-            $event->subscription->refresh(),
+            $sub,
             $payload['data']['custom_data'] ?? [],
             Carbon::parse($payload['occurred_at'] ?? now())->utc(),
         );

@@ -193,6 +193,8 @@ const steps = computed(() => {
 
         <!-- Side: config + keys -->
         <aside class="space-y-4">
+          <AppPlanPanel :container-id="id" @changed="load" />
+
           <div class="card p-5">
             <h2 class="font-display font-semibold">GTM server container</h2>
             <p v-if="container.gtm_container_id" class="mono mt-2 text-lg text-signal">{{ container.gtm_container_id }}</p>
@@ -250,6 +252,7 @@ const steps = computed(() => {
 
       <UiModal v-model="showDelete" title="Delete container">
         <p class="text-sm text-muted">This stops tracking for every domain on <span class="text-fg">{{ container.name }}</span>. Type the container id <span class="mono text-fg">{{ container.public_id }}</span> to confirm.</p>
+        <p class="mt-2 text-sm text-muted">Billing for this container stops now. The rest of this period is not refunded.</p>
         <input v-model="deleteConfirm" class="input mono mt-4" :placeholder="container.public_id" aria-label="Container id">
         <div class="mt-6 flex justify-end gap-2">
           <button class="btn-ghost" @click="showDelete = false">Cancel</button>

@@ -18,6 +18,9 @@ export const useAuth = defineStore('auth', {
     canManageInfra(): boolean {
       return ['owner', 'admin', 'developer'].includes(this.role ?? '')
     },
+    canManageBilling(): boolean {
+      return ['owner', 'billing'].includes(this.role ?? '')
+    },
     canManageMembers(): boolean {
       return ['owner', 'admin'].includes(this.role ?? '')
     },

@@ -15,6 +15,7 @@ watch(search, (v) => {
 const columns = [
   { key: 'name', label: 'Customer' },
   { key: 'containers', label: 'Containers' },
+  { key: 'mrr', label: 'MRR' },
   { key: 'members_count', label: 'Members', class: 'hidden md:table-cell' },
   { key: 'created_at', label: 'Since', class: 'hidden md:table-cell' },
 ]
@@ -51,6 +52,10 @@ function total(c: AdminCustomer) {
             {{ n }} {{ String(status).replace('_', ' ') }}
           </span>
         </span>
+      </template>
+      <template #cell-mrr="{ row }">
+        <span v-if="row.mrr_cents">{{ fmtMoney(row.mrr_cents) }} <span class="text-xs text-muted">· {{ row.paid_containers }} paid</span></span>
+        <span v-else class="text-faint">Free</span>
       </template>
       <template #cell-created_at="{ row }">{{ fmtDate(row.created_at) }}</template>
     </AdminTable>

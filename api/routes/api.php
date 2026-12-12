@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\ContainerController;
 use App\Http\Controllers\Api\DomainController;
@@ -39,6 +40,15 @@ Route::prefix('v1')->group(function () {
         Route::delete('containers/{container}', [ContainerController::class, 'destroy'])->middleware('not_suspended');
         Route::put('containers/{container}/config', [ContainerController::class, 'updateConfig'])->middleware('not_suspended');
         Route::post('containers/{container}/api-key', [ContainerController::class, 'rotateApiKey'])->middleware('not_suspended');
+
+        Route::controller(BillingController::class)->prefix('containers/{container}')->group(function () {
+            Route::get('billing', 'show');
+            Route::post('checkout', 'checkout')->middleware('throttle:20,1');
+            Route::post('change-plan', 'changePlan')->middleware('throttle:10,1');
+            Route::post('cancel', 'cancel')->middleware('throttle:10,1');
+            Route::post('resume-subscription', 'resume')->middleware('throttle:10,1');
+            Route::get('payment-method-url', 'paymentMethodUrl')->middleware('throttle:20,1');
+        });
 
         Route::get('containers/{container}/domains', [DomainController::class, 'index']);
         Route::post('containers/{container}/domains', [DomainController::class, 'store'])->middleware('not_suspended');

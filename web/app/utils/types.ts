@@ -77,3 +77,29 @@ export interface Container {
 export interface Member { id: number, name: string, email: string, role: Role, two_factor_enabled: boolean, joined_at: string }
 export interface Invitation { id: string, email: string, role: Role, workspace: { id: string, name: string }, invited_by: string, expires_at: string, pending: boolean }
 export interface AuditEntry { id: number, action: string, actor: { id: number, name: string } | null, subject_type: string | null, subject_id: string | null, properties: Record<string, any> | null, created_at: string }
+
+export interface PlanRef { code: string, name: string }
+export interface BillingPlanOption { code: string, name: string, request_limit: number, domain_limit: number, features: string[], prices: Plan['prices'] }
+export interface ContainerBilling {
+  plan: PlanRef
+  interval: 'month' | 'year' | null
+  status: string | null
+  next_billed_at: string | null
+  next_amount_cents: number | null
+  scheduled: { plan: PlanRef, interval: 'month' | 'year', at: string } | null
+  cancel_at: string | null
+  past_due: boolean
+  paused_by_suspension: boolean
+  comped: boolean
+  comped_until: string | null
+  can_manage: boolean
+  available: BillingPlanOption[]
+}
+export interface CheckoutParams {
+  client_token: string
+  environment: 'sandbox' | 'production'
+  price_id: string
+  customer_id: string
+  email: string
+  custom_data: Record<string, string | number>
+}

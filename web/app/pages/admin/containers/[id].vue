@@ -99,7 +99,16 @@ const canResume = computed(() => ['paused', 'disabled'].includes(c.value?.status
           <p v-if="c.comp" class="mt-3 rounded-lg bg-server/10 px-3 py-2 text-server">
             Complimentary {{ c.comp.plan }}{{ c.comp.until ? ` until ${fmtDate(c.comp.until)}` : ', no end date' }}
           </p>
-          <div class="mt-5 flex flex-wrap gap-2">
+          <div v-if="c.subscription" class="mt-4 rounded-lg border border-line p-3">
+            <p>
+              Paddle subscription <span class="mono text-xs">{{ c.subscription.paddle_id }}</span> · {{ c.subscription.status.replace('_', ' ') }}
+              <template v-if="c.subscription.interval"> · {{ fmtMoney(c.subscription.amount_cents) }} / {{ c.subscription.interval }}</template>
+            </p>
+            <p v-if="c.subscription.next_billed_at" class="text-xs text-muted">Next bill {{ fmtDate(c.subscription.next_billed_at) }}</p>
+            <p v-if="c.subscription.scheduled" class="text-xs text-muted">Moving to {{ c.subscription.scheduled.plan.name }} on {{ fmtDate(c.subscription.scheduled.at) }}</p>
+            <AdminSubscriptionActions class="mt-3" :sub="c.subscription" @updated="load" />
+          </div>
+          <div v-if="!c.subscription || !['active', 'trialing', 'past_due', 'paused'].includes(c.subscription.status)" class="mt-5 flex flex-wrap gap-2">
             <button class="btn-ghost" :disabled="busy" @click="compOpen = true">{{ c.comp ? 'Change complimentary plan' : 'Give a complimentary plan' }}</button>
             <button v-if="c.comp" class="btn-ghost" :disabled="busy" @click="act('DELETE', '/comp', null, 'Back on Free')">End complimentary plan</button>
           </div>

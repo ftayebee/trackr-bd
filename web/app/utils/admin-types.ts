@@ -40,7 +40,30 @@ export interface AdminCustomer {
   members?: { id: number, name: string, email: string, role: Role, two_factor_enabled: boolean, disabled: boolean }[]
   containers?: AdminCustomerContainer[]
   domains?: Domain[]
-  billing?: Record<string, any> | null
+  billing?: { email: string, account_id: number, name: string | null, paddle_customer_id: string | null, active_subscriptions: number } | null
+  mrr_cents?: number
+  paid_containers?: number
+  subscriptions?: AdminSubscription[]
+}
+
+export interface AdminSubscription {
+  id: number
+  paddle_id: string
+  status: string
+  plan: { code: string, name: string } | null
+  interval: 'month' | 'year' | null
+  amount_cents: number | null
+  mrr_cents: number
+  next_billed_at: string | null
+  ends_at: string | null
+  paused_at: string | null
+  paused_by_suspension: boolean
+  scheduled: { plan: { code: string, name: string }, interval: string, at: string } | null
+  billing_email: string | null
+  customer: { id: string, name: string } | null
+  container: { id: string, name: string, deleted: boolean } | null
+  paddle_url: string
+  created_at: string
 }
 
 export type { AuditEntry }
@@ -48,6 +71,7 @@ export type { AuditEntry }
 export interface AdminContainer extends Container {
   workspace?: { id: string, name: string, suspended: boolean }
   comp: { plan: string, until: string | null } | null
+  subscription?: AdminSubscription | null
   period_requests: number
   subscription: Record<string, any> | null
 }

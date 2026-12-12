@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
 use App\Http\Controllers\Admin\SettingsAdminController;
+use App\Http\Resources\Admin\AdminContainerResource;
 use App\Http\Resources\Admin\AdminCustomerResource;
 use App\Models\Container;
 use App\Models\Subscription;
@@ -12,6 +13,7 @@ use App\Models\WebhookEvent;
 use App\Models\Workspace;
 use App\Services\Billing\PaddleClient;
 use App\Services\Billing\SubscriptionMapper;
+use App\Services\Billing\SubscriptionPresenter;
 use App\Support\Settings;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Paddle\Cashier;
@@ -52,6 +54,19 @@ class BillingServiceProvider extends ServiceProvider
             ];
         };
 
+        AdminCustomerResource::$summary = function (Workspace $w) {
+            $subs = self::subscriptionsOf($w)->whereIn('status', ['active', 'trialing', 'past_due']);
+
+            return ['mrr_cents' => $subs->sum(fn (Subscription $s) => $s->mrrCents()), 'paid_containers' => $subs->count()];
+        };
+        AdminCustomerResource::$subscriptions = fn (Workspace $w) => SubscriptionPresenter::rows(self::subscriptionsOf($w));
+
+        AdminContainerResource::$subscription = function (Container $c) {
+            $sub = $c->liveSubscription() ?? Subscription::where('type', $c->subscriptionType())->latest('id')->first();
+
+            return $sub ? SubscriptionPresenter::row($sub->load(['items', 'billable']), $c) : null;
+        };
+
         SettingsAdminController::$sections['paddle'] = fn () => [
             'environment' => config('cashier.sandbox') ? 'sandbox' : 'live',
             'api_key' => PaddleClient::configured(),
@@ -65,8 +80,14 @@ class BillingServiceProvider extends ServiceProvider
 
     private static function liveSubscriptions(Workspace $w): int
     {
-        $types = $w->containers()->pluck('id')->map(fn ($id) => "container:{$id}");
+        return self::subscriptionsOf($w)->whereIn('status', SubscriptionMapper::LIVE)->count();
+    }
 
-        return Subscription::whereIn('type', $types)->whereIn('status', SubscriptionMapper::LIVE)->count();
+    /** Every subscription of the workspace's containers (deleted containers included), newest first. */
+    private static function subscriptionsOf(Workspace $w)
+    {
+        $types = Container::withTrashed()->where('workspace_id', $w->id)->pluck('id')->map(fn ($id) => "container:{$id}");
+
+        return Subscription::with('items')->whereIn('type', $types)->latest('id')->get();
     }
 }

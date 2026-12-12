@@ -167,7 +167,28 @@ watch(tab, async (t) => {
         </table>
       </section>
 
-      <section v-else-if="tab === 'subscriptions'" class="card mt-6 p-6 text-sm text-muted">No subscriptions yet.</section>
+      <section v-else-if="tab === 'subscriptions'" class="card mt-6 overflow-hidden">
+        <p v-if="customer.billing" class="border-b border-line px-6 py-3 text-xs text-muted">
+          Billed to <span class="text-fg">{{ customer.billing.email }}</span>
+          <template v-if="customer.billing.paddle_customer_id"> · Paddle customer <span class="mono">{{ customer.billing.paddle_customer_id }}</span></template>
+          · MRR {{ fmtMoney(customer.mrr_cents ?? 0) }}
+        </p>
+        <p v-if="!customer.subscriptions?.length" class="p-6 text-sm text-muted">No subscriptions yet.</p>
+        <ul v-else class="divide-y divide-line/60 text-sm">
+          <li v-for="(s, i) in customer.subscriptions" :key="s.id" class="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+            <div>
+              <p class="font-medium">{{ s.container?.name ?? 'Unknown container' }}<span v-if="s.container?.deleted" class="text-faint"> (deleted)</span> · {{ s.plan?.name ?? '—' }} <span class="text-xs text-muted">{{ s.interval === 'year' ? 'annual' : 'monthly' }}</span></p>
+              <p class="text-xs text-muted">
+                {{ s.status.replace('_', ' ') }}
+                <template v-if="s.next_billed_at"> · next bill {{ fmtDate(s.next_billed_at) }} ({{ fmtMoney(s.amount_cents) }})</template>
+                <template v-if="s.ends_at && s.status !== 'canceled'"> · ends {{ fmtDate(s.ends_at) }}</template>
+                <template v-if="s.scheduled"> · moving to {{ s.scheduled.plan.name }} {{ fmtDate(s.scheduled.at) }}</template>
+              </p>
+            </div>
+            <AdminSubscriptionActions :sub="s" @updated="(u) => customer!.subscriptions!.splice(i, 1, u)" />
+          </li>
+        </ul>
+      </section>
       <section v-else-if="tab === 'invoices'" class="card mt-6 p-6 text-sm text-muted">No invoices yet.</section>
 
       <section v-else-if="tab === 'activity'" class="card mt-6 p-6">

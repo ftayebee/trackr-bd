@@ -12,6 +12,7 @@ use App\Models\Container;
 use App\Models\Plan;
 use App\Models\Region;
 use App\Models\Workspace;
+use App\Services\Billing\SubscriptionManager;
 use App\Support\GtmConfig;
 use App\Support\Settings;
 use Closure;
@@ -113,6 +114,16 @@ class ContainerController extends Controller
     public function destroy(Container $container)
     {
         $this->authorize('delete', $container);
+        // Billing stops now; the rest of the period is not refunded.
+        if ($sub = $container->liveSubscription()) {
+            try {
+                app(SubscriptionManager::class)->cancel($sub, $container, now: true);
+            } catch (\Throwable $e) {
+                report($e);
+
+                return response()->json(['error' => 'paddle_error', 'message' => 'Could not stop billing for this container, so it was not deleted. Try again in a minute.'], 502);
+            }
+        }
 
         $hosts = $container->domains()->pluck('host')->all();
         AuditLog::record('container.deleted', $container, $container->workspace, ['name' => $container->name]);

@@ -60,6 +60,7 @@ class BillingSync extends Command
             'type' => $sub->type ?? ($data['custom_data']['subscription_type'] ?? Subscription::DEFAULT_TYPE),
             'status' => $data['status'],
             'trial_ends_at' => $data['status'] === Subscription::STATUS_TRIALING && ! empty($data['next_billed_at']) ? Carbon::parse($data['next_billed_at'], 'UTC') : null,
+            'next_billed_at' => ! empty($data['next_billed_at']) ? Carbon::parse($data['next_billed_at'], 'UTC') : null,
             'paused_at' => ! empty($data['paused_at']) ? Carbon::parse($data['paused_at'], 'UTC') : null,
             'ends_at' => ! empty($data['canceled_at']) ? Carbon::parse($data['canceled_at'], 'UTC')
                 : (($data['scheduled_change']['action'] ?? null) === 'cancel' ? Carbon::parse($data['scheduled_change']['effective_at'], 'UTC') : null),

@@ -30,10 +30,14 @@ class SubscriptionMapper
         $sub->forceFill(['last_event_at' => $occurredAt])->save();
 
         $container = $this->resolve($sub, $customData);
-        if (! $container) {
-            return;
+        if ($container) {
+            $this->map($container, $sub);
         }
+    }
 
+    /** Apply the subscription's current state to a container already known to be its own. */
+    public function map(Container $container, Subscription $sub): void
+    {
         match (true) {
             in_array($sub->status, ['active', 'trialing'], true) => $this->activate($container, $sub),
             $sub->status === 'past_due' => $this->pastDue($container, $sub),

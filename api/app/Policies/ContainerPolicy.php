@@ -17,6 +17,12 @@ class ContainerPolicy
         return (bool) $user->roleIn($container->workspace)?->canManageInfrastructure();
     }
 
+    /** Subscribe, change plan, cancel, update the card: Owner and Billing members. */
+    public function manageBilling(User $user, Container $container): bool
+    {
+        return (bool) $user->roleIn($container->workspace)?->canManageBilling();
+    }
+
     public function delete(User $user, Container $container): bool
     {
         return $this->update($user, $container);
