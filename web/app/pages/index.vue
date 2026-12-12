@@ -3,7 +3,7 @@ definePageMeta({ layout: 'marketing' })
 
 const title = 'Trackr: server-side GTM hosting on your own domain'
 const description
-  = 'Managed server-side Google Tag Manager on a first-party subdomain. Honest limits with auto-upgrade off, DNS diagnostics that show what each resolver sees, and a built-in URL from the moment you create a container.'
+  = 'Managed server-side Google Tag Manager on a first-party subdomain. Honest limits that never delete your data, DNS diagnostics that show what each resolver sees, and a built-in URL from the moment you create a container.'
 
 useSeoMeta({
   title,
@@ -32,9 +32,10 @@ useSeoMeta({
       <LandingProblem />
       <LandingJourney />
       <LandingHowItWorks />
-      <LandingDifferentiators />
       <LandingDnsShowcase />
+      <LandingLimits />
       <LandingPlans />
+      <LandingSecurity />
       <LandingFinalCta />
     </main>
     <LandingSiteFooter />

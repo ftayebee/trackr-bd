@@ -17,7 +17,7 @@ const year = new Date().getFullYear()
           <h2 id="footer-product" class="mono text-[11px] uppercase tracking-[0.14em] text-muted">Product</h2>
           <ul class="mt-4 space-y-2.5">
             <li><a href="#how" class="text-fg/90 hover:text-fg">How it works</a></li>
-            <li><a href="#why" class="text-fg/90 hover:text-fg">Why Trackr</a></li>
+            <li><a href="#limits" class="text-fg/90 hover:text-fg">Limits</a></li>
             <li><a href="#dns" class="text-fg/90 hover:text-fg">DNS diagnostics</a></li>
             <li><a href="#plans" class="text-fg/90 hover:text-fg">Plans</a></li>
           </ul>

@@ -36,3 +36,15 @@ test('how-it-works shows timings and domain states', async ({ page }) => {
   await expect(page.locator('#how')).toContainText('data.example.com')
   await expect(page.locator('#how [data-testid=domain-states] > li')).toHaveCount(4)
 })
+
+test('limits section states the policy, not the old soft-block copy, and cites four sources', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#limits')).toContainText('110%')
+  await expect(page.locator('#limits')).not.toContainText('100% → soft block')
+  await expect(page.locator('#limits a[href^="http"]')).toHaveCount(4)
+})
+
+test('security section lists the audit log', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#security')).toContainText('Audit log')
+})
