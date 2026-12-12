@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
 use App\Http\Controllers\Admin\DomainAdminController;
+use App\Http\Controllers\Admin\SettingsAdminController;
 use App\Http\Controllers\Admin\UserAdminController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,3 +47,7 @@ Route::controller(DomainAdminController::class)->prefix('domains')->group(functi
     Route::get('/', 'index');
     Route::post('{domain}/check', 'check');
 });
+
+Route::get('settings', [SettingsAdminController::class, 'index']);
+Route::patch('settings', [SettingsAdminController::class, 'update']);
+Route::post('settings/test-email', [SettingsAdminController::class, 'testEmail'])->middleware('throttle:10,1');

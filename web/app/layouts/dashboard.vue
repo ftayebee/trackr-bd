@@ -1,6 +1,8 @@
 <script setup lang="ts">
 const auth = useAuth()
 const route = useRoute()
+const platform = usePlatform()
+onMounted(() => platform.load())
 const mobileNav = ref(false)
 watch(() => route.fullPath, () => { mobileNav.value = false })
 
@@ -73,6 +75,9 @@ function active(item: typeof nav[number]) {
         <span class="font-display font-semibold">Trackr</span>
       </header>
       <main class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 lg:py-10">
+        <div v-if="platform.info.value?.maintenance.enabled && platform.info.value.maintenance.message" class="mb-6 rounded-xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm text-warn" role="status">
+          {{ platform.info.value.maintenance.message }}
+        </div>
         <div v-if="auth.workspace?.suspended" class="mb-6 rounded-xl border border-bad/30 bg-bad/10 px-4 py-3 text-sm text-bad" role="alert">
           <p class="font-medium">This workspace is suspended.</p>
           <p class="mt-0.5 text-bad/90">{{ auth.workspace.suspended_reason }} Your containers are stopped and changes are turned off. Contact support to restore it.</p>

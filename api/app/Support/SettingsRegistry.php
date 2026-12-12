@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Validation\Rule;
+
+/**
+ * Every platform setting an admin can change, with its type, default and rules.
+ * Keys are "group.name"; the group is the section of the admin settings page.
+ */
+class SettingsRegistry
+{
+    /** @return array<string, array{type: 'string'|'bool'|'int'|'list', default: mixed, secret?: bool, internal?: bool, lowercase?: bool, rules: array}> */
+    public static function definitions(): array
+    {
+        $string = fn (array $extra = []) => ['type' => 'string', 'default' => '', 'rules' => ['nullable', 'string', 'max:255', ...$extra]];
+
+        return [
+            'company.legal_name' => $string(),
+            'company.address' => ['type' => 'string', 'default' => '', 'rules' => ['nullable', 'string', 'max:1000']],
+            'company.tax_id' => $string(),
+            'company.support_email' => $string(['email']),
+            'company.logo_url' => $string(['url']),
+
+            'signup.open' => ['type' => 'bool', 'default' => true, 'rules' => ['boolean']],
+            'signup.allowed_domains' => ['type' => 'list', 'default' => [], 'lowercase' => true, 'rules' => ['array', 'max:100']],
+
+            'defaults.region' => ['type' => 'string', 'default' => 'eu', 'rules' => ['required', 'string', Rule::exists('regions', 'code')]],
+            'defaults.plan' => ['type' => 'string', 'default' => 'free', 'rules' => ['required', 'string', Rule::exists('plans', 'code')]],
+
+            'limits.warn_percent' => ['type' => 'int', 'default' => 80, 'rules' => ['integer', 'between:1,100']],
+            'limits.warn2_percent' => ['type' => 'int', 'default' => 100, 'rules' => ['integer', 'between:1,200']],
+            'limits.block_percent' => ['type' => 'int', 'default' => 110, 'rules' => ['integer', 'between:100,500']],
+            'limits.grace_days' => ['type' => 'int', 'default' => 3, 'rules' => ['integer', 'between:0,30']],
+
+            'maintenance.enabled' => ['type' => 'bool', 'default' => false, 'rules' => ['boolean']],
+            'maintenance.message' => ['type' => 'string', 'default' => '', 'rules' => ['nullable', 'string', 'max:500']],
+
+            'mail.host' => $string(),
+            'mail.port' => ['type' => 'int', 'default' => 587, 'rules' => ['integer', 'between:1,65535']],
+            'mail.username' => $string(),
+            'mail.password' => [...$string(), 'secret' => true],
+            'mail.encryption' => ['type' => 'string', 'default' => 'tls', 'rules' => ['nullable', Rule::in(['tls', 'ssl', ''])]],
+            'mail.from_address' => $string(['email']),
+            'mail.from_name' => $string(),
+
+            // Written by the platform itself, shown read-only.
+            'billing.last_sync_at' => ['type' => 'string', 'default' => '', 'internal' => true, 'rules' => []],
+        ];
+    }
+
+    public static function definition(string $key): array
+    {
+        return self::definitions()[$key] ?? throw new \InvalidArgumentException("Unknown setting: {$key}");
+    }
+}

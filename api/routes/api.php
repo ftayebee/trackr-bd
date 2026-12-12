@@ -6,12 +6,14 @@ use App\Http\Controllers\Api\DomainController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MemberController;
+use App\Http\Controllers\Api\PlatformController;
 use App\Http\Controllers\Api\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::get('regions', [CatalogController::class, 'regions']);
     Route::get('plans', [CatalogController::class, 'plans']);
+    Route::get('platform', PlatformController::class);
     Route::get('invitations/{token}', [InvitationController::class, 'preview'])->middleware('throttle:20,1');
 
     Route::middleware('auth:sanctum')->group(function () {

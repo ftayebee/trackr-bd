@@ -5,6 +5,8 @@ namespace App\Actions\Fortify;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
+use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -37,6 +39,8 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
+        $this->ensureSignupAllowed(strtolower($input['email']));
+
         return DB::transaction(function () use ($input) {
             $user = User::create([
                 'name' => $input['name'],
@@ -57,5 +61,21 @@ class CreateNewUser implements CreatesNewUsers
 
             return $user;
         });
+    }
+
+    /** Closed sign-up still admits people with a pending invitation; allowed domains apply to everyone else. */
+    private function ensureSignupAllowed(string $email): void
+    {
+        $invited = WorkspaceInvitation::where('email', $email)->whereNull('accepted_at')->where('expires_at', '>', now())->exists();
+        if ($invited) {
+            return;
+        }
+        if (! Settings::get('signup.open')) {
+            throw ValidationException::withMessages(['email' => 'Sign-up is closed.']);
+        }
+        $domains = Settings::get('signup.allowed_domains');
+        if ($domains && ! in_array(substr(strrchr($email, '@'), 1), $domains, true)) {
+            throw ValidationException::withMessages(['email' => 'Sign-up is limited to approved email domains.']);
+        }
     }
 }

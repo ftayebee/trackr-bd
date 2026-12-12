@@ -13,6 +13,7 @@ use App\Models\Plan;
 use App\Models\Region;
 use App\Models\Workspace;
 use App\Support\GtmConfig;
+use App\Support\Settings;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,16 +35,16 @@ class ContainerController extends Controller
         $this->authorize('manageInfrastructure', $workspace);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'region' => ['required', Rule::exists('regions', 'code')->where('active', true)],
+            'region' => ['sometimes', 'required', Rule::exists('regions', 'code')->where('active', true)],
             'gtm_config' => ['nullable', 'string', 'max:2000', $this->configRule()],
         ]);
 
         $container = DB::transaction(function () use ($workspace, $data) {
-            $region = Region::where('code', $data['region'])->firstOrFail();
+            $region = Region::where('code', $data['region'] ?? Settings::get('defaults.region'))->firstOrFail();
             $container = $workspace->containers()->create([
                 'name' => $data['name'],
                 'region_id' => $region->id,
-                'plan_id' => Plan::default()->id,
+                'plan_id' => (Plan::where('code', Settings::get('defaults.plan'))->first() ?? Plan::default())->id,
                 'status' => ContainerStatus::AwaitingConfig,
             ]);
 
@@ -64,7 +65,7 @@ class ContainerController extends Controller
             $this->applyConfig($container, $data['gtm_config']);
         }
 
-        AuditLog::record('container.created', $container, $workspace, ['name' => $container->name, 'region' => $data['region']]);
+        AuditLog::record('container.created', $container, $workspace, ['name' => $container->name, 'region' => $container->region->code]);
 
         return (new ContainerResource($container->fresh()->load(['region', 'plan', 'domains.container.region'])))
             ->additional(['api_key' => $apiKey])

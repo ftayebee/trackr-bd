@@ -17,6 +17,7 @@ use App\Services\Runtime\Docker\DockerCli;
 use App\Services\Runtime\DockerProvisioner;
 use App\Services\Runtime\SimulatedCertificateIssuer;
 use App\Services\Runtime\SimulatedProvisioner;
+use App\Support\Settings;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
@@ -64,5 +65,12 @@ class AppServiceProvider extends ServiceProvider
         // Password reset links point at the Nuxt app, not a Laravel view.
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim(config('platform.frontend_url'), '/')
             .'/reset-password?token='.$token.'&email='.urlencode($user->email));
+
+        // SMTP settings from Admin → Settings override .env once they are filled in.
+        try {
+            Settings::applyMailConfig();
+        } catch (\Throwable) {
+            // No settings table yet (fresh install, mid-migration): .env mail settings stand.
+        }
     }
 }

@@ -19,7 +19,7 @@ class ExpireComps extends Command
         $expired = 0;
 
         Container::query()->whereNotNull('comped_plan_id')->where('comped_until', '<', now())
-            ->with('workspace')->each(function (Container $container) use ($free, &$expired) {
+            ->with(['workspace', 'compedPlan'])->each(function (Container $container) use ($free, &$expired) {
                 $plan = $container->compedPlan?->code;
                 $container->forceFill(['plan_id' => $free->id, 'comped_plan_id' => null, 'comped_until' => null])->save();
                 AuditLog::record('container.comp_expired', $container, $container->workspace, ['plan' => $plan]);

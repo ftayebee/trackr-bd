@@ -7,6 +7,9 @@ const route = useRoute()
 const form = reactive({ name: '', email: (route.query.email as string) ?? '', password: '', password_confirmation: '' })
 const errors = ref<Record<string, string[]>>({})
 const busy = ref(false)
+const platform = usePlatform()
+onMounted(() => platform.load())
+const closed = computed(() => platform.info.value?.signup_open === false)
 
 async function submit() {
   busy.value = true
@@ -27,6 +30,9 @@ async function submit() {
   <div class="card p-7">
     <h1 class="font-display text-2xl font-semibold">Create your account</h1>
     <p class="mt-1 text-sm text-muted">Free plan, no card. Auto-upgrade stays off unless you turn it on.</p>
+    <p v-if="closed" class="mt-4 rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
+      Sign-up is closed right now. If a workspace invited you, use the email address the invitation was sent to.
+    </p>
     <form class="mt-6 space-y-4" @submit.prevent="submit">
       <UiField id="name" label="Name" :error="errors.name">
         <input id="name" v-model="form.name" class="input" autocomplete="name" required autofocus>
