@@ -12,7 +12,7 @@ const WEB_URL = process.env.WEB_URL ?? 'http://localhost:3000'
 // Local test values seeded by MarketingDemoSeeder (see README.md).
 const EMAIL = process.env.DEMO_EMAIL ?? 'marketing@trackr.test'
 const PASSWORD = process.env.DEMO_PASSWORD ?? 'password'
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'screens')
+const OUT = process.env.SCREENS_DIR ?? join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'screens')
 
 mkdirSync(OUT, { recursive: true })
 
@@ -49,7 +49,8 @@ try {
 
   await shoot('domains', async () => {
     await page.goto(`${WEB_URL}/app`)
-    await page.locator('a[href^="/app/containers/"]', { hasText: 'Example Store (landing)' })  // shows the proxied_detected DNS fix.click()
+    // The landing container shows the proxied_detected domain with its DNS fix.
+    await page.locator('a[href^="/app/containers/"]', { hasText: 'Example Store (landing)' }).click()
     await page.getByText('track.example.org').first().waitFor()
   })
 
