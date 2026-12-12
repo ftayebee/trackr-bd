@@ -7,8 +7,6 @@ const nf = new Intl.NumberFormat('en-US')
 const fmt = (n: number) => nf.format(n)
 
 const shared = [
-  'Warnings at 80% and 100%',
-  'Over the limit: soft block, never deleted',
   'Built-in URL for every container',
 ]
 
@@ -53,7 +51,7 @@ const recommended = computed(() => {
             </div>
             <div class="flex items-baseline justify-between py-3">
               <dt class="text-muted">request logs</dt>
-              <dd :class="p.logsDays ? 'text-fg' : 'text-muted'">{{ p.logsDays ? `${p.logsDays} days` : 'none' }}</dd>
+              <dd :class="p.logsDays ? 'text-fg' : 'text-muted'">{{ p.logsDays ? `${p.logsDays} ${p.logsDays === 1 ? 'day' : 'days'}` : 'none' }}</dd>
             </div>
           </dl>
 
@@ -79,13 +77,13 @@ const recommended = computed(() => {
       <details class="card mt-6 p-5 text-sm">
         <summary class="cursor-pointer text-fg">What's a request?</summary>
         <p class="mt-3 leading-relaxed text-muted">
-          Every hit your website sends to your server container counts as one request. That's usually 2–3 for each GA4 event, because one page view can trigger several hits.
+          Every hit your website sends to your server container counts as one request: a GA4 event, a Meta event, or a script loaded through your tracking domain. A typical page view sends 2 or more, so the estimate below assumes 2 per page.
         </p>
       </details>
 
       <div class="card mt-6 p-6 sm:p-7">
         <label for="plans-visitors" class="block text-sm text-fg">
-          Monthly visitors: <span class="mono">{{ fmt(visitors) }}</span>
+          Monthly visitors <span class="mono ml-1" aria-hidden="true">{{ fmt(visitors) }}</span>
         </label>
         <input
           id="plans-visitors"
@@ -104,7 +102,7 @@ const recommended = computed(() => {
         <output for="plans-visitors" aria-live="polite" class="mono mt-4 block text-lg text-fg">
           ≈ {{ fmt(requests) }} requests/month → {{ recommended }}
         </output>
-        <p class="mono mt-1 text-xs text-muted">visitors × 3 pages × 2 events</p>
+        <p class="mono mt-1 text-xs text-muted">visitors × 3 pages × 2 requests</p>
       </div>
 
       <div class="mt-8 flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-ink-2 px-6 py-5 md:flex-row md:items-center md:justify-between">

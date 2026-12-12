@@ -3,7 +3,7 @@ import { estimateMonthlyRequests, recommendPlan, sliderToVisitors, VISITORS_MAX,
 import { PLANS } from '~/data/landing/plans'
 
 describe('estimateMonthlyRequests', () => {
-  it('multiplies visitors by pages and events', () => expect(estimateMonthlyRequests(1000)).toBe(6000))
+  it('multiplies visitors by pages and requests per page', () => expect(estimateMonthlyRequests(1000)).toBe(6000))
   it('is zero for zero visitors', () => expect(estimateMonthlyRequests(0)).toBe(0))
 })
 

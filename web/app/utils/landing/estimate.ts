@@ -4,8 +4,8 @@ import type { PlanCode } from '~/data/landing/plans'
 export const VISITORS_MIN = 1_000
 export const VISITORS_MAX = 2_000_000
 
-export function estimateMonthlyRequests(visitors: number, pagesPerVisit = 3, eventsPerPage = 2): number {
-  return Math.round(visitors * pagesPerVisit * eventsPerPage)
+export function estimateMonthlyRequests(visitors: number, pagesPerVisit = 3, requestsPerPage = 2): number {
+  return Math.round(visitors * pagesPerVisit * requestsPerPage)
 }
 
 export function recommendPlan(requests: number, plans = PLANS): PlanCode | 'contact' {
