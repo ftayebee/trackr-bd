@@ -41,3 +41,12 @@ Customers in Bangladesh should be able to pay in taka with bKash, SSLCommerz or 
 ## Left to the builder
 
 Exact endpoint payloads per gateway (from each gateway's docs and EPS's official `EPS_Laravel` sample), invoice numbering format, email copy, and the layout of the new admin pages within the existing style.
+
+## Results (13 Dec 2026)
+
+Built on branch `payment-gateways` as planned in `docs/superpowers/plans/2026-12-12-payment-gateways.md`.
+
+- **Verified by tests (`Http::fake`):** each gateway's requests and verification, checkout to activation, an underpaid amount, the same return arriving twice, a cancelled return, a payment after the subscription ended, renewal invoices 7 days ahead, grace and then Free, paying during grace, cancel at period end, abandoned checkouts, Stripe webhooks (bad, stale and replayed signatures), the customer API across gateways, and the admin switches.
+- **Verified in the browser:** Admin › Payment gateways (cards, missing keys, Test connection, the Subscriptions and Invoices tabs), the BDT price section on a plan, and the customer billing page.
+- **Not verified yet:** a real sandbox payment with any gateway. Each needs the merchant's sandbox keys in `api/.env` and, for return URLs, IPN and webhooks, a public URL for the API. The customer checkout dialog was not clicked through in the browser either: the admin's own workspace has no container to upgrade.
+- The EPS request signing follows EPS's official `EPS_Laravel` sample (HMAC-SHA512 with the hash key, base64, of the username or the merchant transaction id). Confirm with EPS sandbox keys.

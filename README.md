@@ -190,6 +190,27 @@ Paddle Billing is the merchant of record. Credentials live only in `api/.env`; t
 
 Use Paddle's test card `4242 4242 4242 4242`, any future expiry, CVC `100`.
 
+### Payment gateways (Paddle, Stripe, bKash, SSLCommerz, EPS)
+**Admin → Payment gateways** has one on/off switch per gateway. A switch will not turn on until the gateway's keys are in `api/.env`; keys are never shown or edited in the admin. Customers see only gateways that are switched on and have their keys. Turning one off stops new payments with it; existing subscriptions keep running.
+
+| Gateway | Charges | Renewal | `.env` keys |
+|---|---|---|---|
+| Paddle | USD | automatic | see above |
+| Stripe | USD | automatic (Stripe subscription) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` |
+| bKash | BDT | invoice each period | `BKASH_SANDBOX`, `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD` |
+| SSLCommerz | BDT | invoice each period | `SSLCOMMERZ_SANDBOX`, `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` |
+| EPS | BDT | invoice each period | `EPS_SANDBOX`, `EPS_USERNAME`, `EPS_PASSWORD`, `EPS_HASH_KEY`, `EPS_MERCHANT_ID`, `EPS_STORE_ID` |
+
+- **Taka prices** are set per plan under **Admin → Plans → (plan) → Prices (BDT)**. A plan with no taka price is not offered with bKash, SSLCommerz or EPS.
+- **Taka renewals:** the customer pays a month or a year up front. `payments:renew` emails an invoice 7 days before the period ends (`PAYMENTS_INVOICE_DAYS_BEFORE`). Unpaid at the end, the plan stays for a grace period (`PAYMENTS_GRACE_DAYS`, 7) and then the container moves to Free. Paying during grace continues from the old end date. Plan changes take effect at the next renewal.
+- **Nothing is marked paid from the browser.** On return the API checks with the gateway (bKash *execute*, SSLCommerz *validation API*, EPS *CheckMerchantTransactionStatus*) and compares the amount with the invoice. A payment that arrives after a subscription ended is recorded as *paid late* and raises the `payment.orphaned` admin event so you can refund it from the gateway's portal.
+- **URLs the gateways call** (the API must be reachable, e.g. through the tunnel above):
+  - Customer return (all taka gateways; sent automatically): `https://<api>/payments/return/<tran_id>`
+  - SSLCommerz IPN (sent with each payment; also set it in the SSLCommerz merchant panel): `https://<api>/payments/ipn/sslcommerz`
+  - Stripe webhook: `https://<api>/stripe/webhook`, events `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`. Copy the signing secret into `STRIPE_WEBHOOK_SECRET`.
+- **Test connection** on each card makes one harmless authenticated call (a token grant, a 10 BDT test session for SSLCommerz, Stripe's balance, Paddle's event types).
+- Stripe does not onboard businesses registered in Bangladesh; it needs an entity in a supported country.
+
 ### Usage limits and domain limits
 - The gateway counts every request it hands to a container and flushes counts to Redis (`gw:usage:<YYYYMMDDHH>`) every 5 seconds. `usage:rollup` copies them into `usage_hourly`.
 - Windows are monthly: the calendar month on Free and comped plans, from the subscription's day of the month on paid plans.
@@ -205,6 +226,7 @@ Use Paddle's test card `4242 4242 4242 4242`, any future expiry, CVC `100`.
 | `billing:sync` | daily 03:30 (when Paddle is configured) | reconcile with Paddle |
 | `billing:expire-comps` | hourly | end comps that reached their date |
 | `notifications:prune` | daily | trim old notification deliveries |
+| `payments:renew` | hourly | taka renewal invoices, grace, ending unpaid subscriptions, clearing abandoned checkouts |
 
 The queue worker must listen on `default,provision,dns,notify` (`notify` carries platform notifications).
 
