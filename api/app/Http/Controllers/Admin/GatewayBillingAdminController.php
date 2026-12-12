@@ -27,7 +27,7 @@ class GatewayBillingAdminController extends Controller
                 'current_period_end' => $s->current_period_end, 'cancel_at_period_end' => $s->cancel_at_period_end,
                 'grace_ends_at' => $s->grace_ends_at, 'external_id' => $s->external_id, 'created_at' => $s->created_at,
             ]),
-            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem()],
         ]);
     }
 
@@ -49,7 +49,7 @@ class GatewayBillingAdminController extends Controller
                 'period_start' => $i->period_start, 'period_end' => $i->period_end, 'due_at' => $i->due_at,
                 'paid_at' => $i->paid_at, 'paid_gateway' => $i->paid_gateway, 'reference' => $i->reference,
             ]),
-            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem()],
         ]);
     }
 }

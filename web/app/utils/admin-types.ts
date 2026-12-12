@@ -89,7 +89,59 @@ export interface AdminPlan extends Plan {
   retired_at: string | null
   paddle_product_id: string | null
   paddle_sync_error: string | null
+  price_bdt_month: number | null
+  price_bdt_year: number | null
   containers_count?: number
+}
+
+export interface PaymentGatewayRow {
+  key: 'paddle' | 'stripe' | 'bkash' | 'sslcommerz' | 'eps'
+  label: string
+  currency: 'USD' | 'BDT'
+  renews: 'auto' | 'invoice'
+  sandbox: boolean
+  configured: boolean
+  missing: string[]
+  enabled: boolean
+  switched_on: boolean
+  live_subscriptions: number
+}
+
+interface GatewayRef { id: string, name: string | null }
+
+export interface AdminGatewaySubscription {
+  id: number
+  gateway: string
+  status: 'pending' | 'active' | 'past_due' | 'canceled' | 'ended'
+  currency: string
+  amount_minor: number
+  interval: 'month' | 'year'
+  plan: { code: string, name: string }
+  workspace: GatewayRef
+  container: { id: string, name: string, deleted: boolean } | null
+  current_period_end: string | null
+  cancel_at_period_end: boolean
+  grace_ends_at: string | null
+  external_id: string | null
+  created_at: string
+}
+
+export interface AdminGatewayInvoice {
+  id: number
+  number: string
+  status: 'open' | 'paid' | 'void' | 'paid_late'
+  currency: string
+  amount_minor: number
+  interval: 'month' | 'year'
+  plan: { code: string, name: string }
+  workspace: GatewayRef
+  container: { id: string, name: string, deleted: boolean } | null
+  period_start: string | null
+  period_end: string | null
+  due_at: string | null
+  paid_at: string | null
+  paid_gateway: string | null
+  reference: string | null
 }
 
 export const PLAN_FEATURES: Record<string, string> = {

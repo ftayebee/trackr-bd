@@ -12,6 +12,8 @@ const form = reactive({ name: '', request_limit: 0, domain_limit: 0, log_retenti
 const errors = ref<Record<string, string[]>>({})
 const price = reactive({ month: '' as string, year: '' as string })
 const priceErrors = ref<Record<string, string[]>>({})
+const bdt = reactive({ month: '' as string, year: '' as string })
+const bdtErrors = ref<Record<string, string[]>>({})
 
 const base = computed(() => `/api/v1/admin/plans/${route.params.id}`)
 useSeoMeta({ title: () => `${plan.value?.name ?? 'Plan'} · Admin · Trackr` })
@@ -21,6 +23,8 @@ function set(p: AdminPlan) {
   Object.assign(form, { name: p.name, request_limit: p.request_limit, domain_limit: p.domain_limit, log_retention_days: p.log_retention_days, replicas: p.replicas, public: p.public, sort: p.sort, features: [...p.features] })
   price.month = p.prices.month ? String(p.prices.month.amount_cents / 100) : ''
   price.year = p.prices.year ? String(p.prices.year.amount_cents / 100) : ''
+  bdt.month = p.price_bdt_month !== null ? String(p.price_bdt_month / 100) : ''
+  bdt.year = p.price_bdt_year !== null ? String(p.price_bdt_year / 100) : ''
 }
 onMounted(async () => {
   try { set((await api<{ data: AdminPlan }>(base.value)).data) } catch (e) { error.value = toApiError(e).message }
@@ -50,6 +54,22 @@ async function savePrice(interval: 'month' | 'year') {
     set((await api<{ data: AdminPlan }>(`${base.value}/prices/${interval}`, { method: 'PUT', body: { amount_cents: cents } })).data)
     toast.ok('Price saved')
   } catch (e) { priceErrors.value = { [interval]: Object.values(toApiError(e).errors)[0] ?? [toApiError(e).message] } } finally { busy.value = false }
+}
+async function saveBdt(interval: 'month' | 'year') {
+  bdtErrors.value = {}
+  const raw = bdt[interval].trim()
+  const poisha = raw === '' ? null : Math.round(Number(raw) * 100)
+  if (poisha !== null && (Number.isNaN(poisha) || poisha < 0)) {
+    bdtErrors.value = { [interval]: ['Enter an amount in taka, or leave it empty.'] }
+    return
+  }
+  const field = interval === 'month' ? 'price_bdt_month' : 'price_bdt_year'
+  if (poisha === (plan.value?.[field] ?? null)) return
+  busy.value = true
+  try {
+    set((await api<{ data: AdminPlan }>(base.value, { method: 'PATCH', body: { [field]: poisha } })).data)
+    toast.ok('Taka price saved')
+  } catch (e) { bdtErrors.value = { [interval]: toApiError(e).errors[field] ?? [toApiError(e).message] } } finally { busy.value = false }
 }
 async function post(path: string, done: string) {
   busy.value = true
@@ -127,6 +147,22 @@ async function remove() {
                 <span class="grid place-items-center px-1 text-muted">$</span>
                 <input :id="`price-${i}`" v-model="price[i]" inputmode="decimal" class="input w-full">
                 <button class="btn-ghost" :disabled="busy" @click="savePrice(i)">Save</button>
+              </div>
+            </UiField>
+          </div>
+        </section>
+
+        <section class="card p-6">
+          <h2 class="font-display text-lg font-semibold">Prices (BDT)</h2>
+          <p class="mt-1 text-sm text-muted">What bKash, SSLCommerz and EPS charge per period. A renewal invoice uses the price on the day it is issued.</p>
+          <div v-if="plan.code === 'free'" class="mt-4 text-sm text-muted">The Free plan is never billed.</div>
+          <div v-else class="mt-4 space-y-4">
+            <UiField v-for="i in (['month', 'year'] as const)" :id="`bdt-${i}`" :key="i" :label="i === 'month' ? 'Monthly' : 'Annual'" :error="bdtErrors[i]"
+              hint="Empty = not offered in taka">
+              <div class="mt-1.5 flex gap-2">
+                <span class="grid place-items-center px-1 text-muted">৳</span>
+                <input :id="`bdt-${i}`" v-model="bdt[i]" inputmode="decimal" class="input w-full">
+                <button class="btn-ghost" :disabled="busy" @click="saveBdt(i)">Save</button>
               </div>
             </UiField>
           </div>
