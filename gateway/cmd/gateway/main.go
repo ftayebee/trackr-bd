@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -18,6 +19,8 @@ import (
 	"trackr/gateway/internal/logx"
 	"trackr/gateway/internal/proxy"
 	"trackr/gateway/internal/routes"
+	"trackr/gateway/internal/tlsmgr"
+	"trackr/gateway/internal/tlsstore"
 )
 
 func main() {
@@ -62,15 +65,46 @@ func run(log *slog.Logger) error {
 		case <-time.After(2 * time.Second):
 		}
 	}
+	handler := proxy.New(table, log)
+	httpHandler := handler
+	var servers []*http.Server
+	errc := make(chan error, 2)
+
+	// TLS is on when an ACME directory is configured; otherwise this is the Phase 2 gateway.
+	if dir := os.Getenv("GW_ACME_DIRECTORY"); dir != "" {
+		mgr, err := newTLSManager(rdb, table, log, dir)
+		if err != nil {
+			return err
+		}
+		defer mgr.Close()
+		syncer.OnTLSReset = func() {
+			if err := mgr.Reset(context.Background()); err != nil {
+				log.Error("tls reset failed", "err", err)
+			}
+		}
+		httpHandler = mgr.HTTPHandler(handler)
+
+		tlsListen := env("GW_TLS_LISTEN", ":8743")
+		tlsSrv := &http.Server{
+			Addr:              tlsListen,
+			Handler:           handler,
+			TLSConfig:         mgr.TLSConfig(),
+			ReadHeaderTimeout: 10 * time.Second,
+			IdleTimeout:       120 * time.Second,
+		}
+		servers = append(servers, tlsSrv)
+		go func() { errc <- tlsSrv.ListenAndServeTLS("", "") }()
+		log.Info("gateway listening (tls)", "addr", tlsListen, "acme", dir)
+	}
 	go syncer.Run(ctx)
 
 	srv := &http.Server{
 		Addr:              listen,
-		Handler:           proxy.New(table, log),
+		Handler:           httpHandler,
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	errc := make(chan error, 1)
+	servers = append(servers, srv)
 	go func() { errc <- srv.ListenAndServe() }()
 	log.Info("gateway listening", "addr", listen, "hosts", table.Len())
 
@@ -82,7 +116,31 @@ func run(log *slog.Logger) error {
 	log.Info("shutting down", "drain", "10s")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return srv.Shutdown(shutdownCtx)
+	var errs []error
+	for _, s := range servers {
+		errs = append(errs, s.Shutdown(shutdownCtx))
+	}
+	return errors.Join(errs...)
+}
+
+func newTLSManager(rdb *redis.Client, table *routes.Table, log *slog.Logger, directory string) (*tlsmgr.Manager, error) {
+	key, err := base64.StdEncoding.DecodeString(os.Getenv("GW_TLS_STORAGE_KEY"))
+	if err != nil || len(key) != 32 {
+		return nil, errors.New("GW_TLS_STORAGE_KEY must be 32 random bytes, base64-encoded (TLS will not start without it)")
+	}
+	store, err := tlsstore.New(rdb, key, "gw:tls:")
+	if err != nil {
+		return nil, err
+	}
+	return tlsmgr.New(tlsmgr.Config{
+		Directory:       directory,
+		DirectoryCAFile: os.Getenv("GW_ACME_CA_FILE"),
+		Email:           env("GW_ACME_EMAIL", "ops@trackr.localhost"),
+		Store:           store,
+		Redis:           rdb,
+		Table:           table,
+		Log:             log,
+	})
 }
 
 func env(key, def string) string {

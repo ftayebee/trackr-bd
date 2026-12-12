@@ -3,3 +3,4 @@
 .claude/settings.local.json
 api/storage/pebble-root.pem
 .superpowers/
+gateway/.env

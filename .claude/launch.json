@@ -31,10 +31,12 @@
     },
     {
       "name": "gateway",
-      "runtimeExecutable": "C:\\Program Files\\Go\\bin\\go.exe",
+      "runtimeExecutable": "powershell",
       "runtimeArgs": [
-        "run",
-        "./cmd/gateway"
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "..\\scripts\\gateway-run.ps1"
       ],
       "cwd": "gateway",
       "port": 8780,
