@@ -112,3 +112,18 @@ export interface AdminInvoice extends Invoice {
   paddle_url: string
   items?: { id: string, description: string, quantity: number, total_cents: number }[]
 }
+
+export interface AdminOverview {
+  customers: { total: number, new_7d: number, new_30d: number }
+  subscriptions: { active: number, past_due: number }
+  mrr_cents: number
+  containers_by_status: Record<string, number>
+  failing_domains: number
+  containers_over_limit: number
+  recent_transactions: AdminInvoice[]
+  recent_signups: { id: string, name: string, owner: { id: number, name: string, email: string } | null, created_at: string }[]
+}
+
+export interface AdminAuditEntry extends AuditEntry {
+  workspace?: { id: string, name: string } | null
+}

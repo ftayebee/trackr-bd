@@ -22,7 +22,9 @@ The control plane of a Stape-class hosting platform. The audit and design are in
   - Re-checks every minute for 30 tries, then every 15 minutes, and gives up after 72 hours with an email. "Check now" restarts the window.
   - Domains verify **before** a GTM config exists.
   - Warns when the subdomain name is one ad blockers target.
-- **Ops admin:** the Filament admin was removed. It is being replaced by an admin area in the Nuxt app, backed by the same Laravel API.
+- **Admin area** (`/admin` in the Nuxt app, `/api/v1/admin/*` in the API): see **Admin, billing and usage** below.
+- **Billing (Paddle):** one subscription per paid container, plan changes, cancellation, invoices, refunds, manual invoices.
+- **Usage limits:** the gateway counts requests; warnings at 80% and 100%, a block at 110% (after a grace period on paid plans).
 
 ### Runtime drivers
 Selected in `api/.env`:
@@ -160,6 +162,52 @@ Known limits, by design:
 - A domain that is removed, or whose DNS breaks, keeps its certificate until it expires. The gateway still answers the TLS handshake but returns 421 for every request.
 - GTM Preview is still not wired up.
 
+## Admin, billing and usage
+
+### Admin area
+Open http://localhost:3710/admin as a platform admin (`users.is_admin`) with two-factor auth confirmed. The seeded `admin@trackr.test` is one; it is asked to set up 2FA on first visit. Every admin action is written to the audit log, marked `via: admin`.
+
+- **Overview:** MRR (annual plans at a twelfth, before tax), paid and past-due subscriptions, new customers, containers by status, failing domains, containers at or over their limit, recent transactions and signups.
+- **Customers:** search, detail tabs (containers, members, subscriptions, invoices, activity), suspend and unsuspend (pauses billing), delete.
+- **Users:** edit, make admin, reset 2FA, disable, send a password reset.
+- **Containers and domains:** pause, resume, disable, comp a plan (optionally until a date), re-check a domain.
+- **Subscriptions:** change plan (now with proration, or next period), cancel (now or at period end), pause, resume.
+- **Invoices:** list and filter, PDF, full or partial refund, and manual invoices: a one-off line or a container's plan, paid through a Paddle checkout link.
+- **Plans:** limits, features, monthly and annual prices. Price changes create a new Paddle price; existing subscribers keep theirs. Retire hides a plan from sale.
+- **Notifications:** Slack, email and webhook channels, which platform events go where, delivery history with resend.
+- **Settings:** signup, defaults, usage thresholds and grace days, email, Paddle status.
+- **Audit log:** every customer and admin action, filterable by customer, person, action and date.
+
+### Paddle (sandbox) setup
+Paddle Billing is the merchant of record. Credentials live only in `api/.env`; the admin shows whether each is set, never the value.
+
+1. Create a Paddle **sandbox** account (sandbox-vendors.paddle.com) and, under Developer tools, an API key and a client-side token.
+2. Set in `api/.env`: `PADDLE_SANDBOX=true`, `PADDLE_API_KEY`, `PADDLE_CLIENT_SIDE_TOKEN`, `PADDLE_WEBHOOK_SECRET`.
+3. Expose the API so Paddle can reach the webhook: `cloudflared tunnel --url http://localhost:8710`.
+4. In Paddle, add a notification destination at `https://<tunnel>/paddle/webhook` (all subscription, transaction and adjustment events) and copy its secret into `PADDLE_WEBHOOK_SECRET`.
+5. Restart the API and the queue worker, then in **Admin → Plans** press **Sync all** to create the products and prices in Paddle.
+6. `php artisan billing:sync` pulls subscriptions and the last 90 days of transactions from Paddle (it also runs daily). Use it after missed webhooks.
+
+Use Paddle's test card `4242 4242 4242 4242`, any future expiry, CVC `100`.
+
+### Usage limits and domain limits
+- The gateway counts every request it hands to a container and flushes counts to Redis (`gw:usage:<YYYYMMDDHH>`) every 5 seconds. `usage:rollup` copies them into `usage_hourly`.
+- Windows are monthly: the calendar month on Free and comped plans, from the subscription's day of the month on paid plans.
+- Free blocks at the block threshold. Paid and comped containers first get a grace period (3 days by default), then block. An upgrade, a comp, a higher plan limit or the next window lifts the block at once.
+- A container left with more custom domains than its plan allows keeps all of them for 14 days (with a reminder 3 days before). Then the oldest stay connected and the rest become `over_limit`: unrouted, not deleted. An upgrade or removing domains reconnects them.
+
+### Scheduled commands (added)
+| Command | When | What |
+|---|---|---|
+| `usage:rollup` | every 5 min | copy gateway counters, re-evaluate limits |
+| `domains:enforce-limits` | hourly | domain-limit reminders and disconnects |
+| `billing:apply-scheduled` | every 15 min | apply downgrades scheduled for the next period |
+| `billing:sync` | daily 03:30 (when Paddle is configured) | reconcile with Paddle |
+| `billing:expire-comps` | hourly | end comps that reached their date |
+| `notifications:prune` | daily | trim old notification deliveries |
+
+The queue worker must listen on `default,provision,dns,notify` (`notify` carries platform notifications).
+
 ## Run it locally (Windows / XAMPP)
 
 Ports 8000 and 3000 are used by other projects on this machine, so this one uses **8710 (API)** and **3710 (web)**.
@@ -194,8 +242,8 @@ Mail goes to `api/storage/logs/laravel.log` (`MAIL_MAILER=log`), including invit
 ## Tests
 
 ```powershell
-cd api; C:\xampp\php\php.exe artisan test     # 116 tests: auth + 2FA, roles, invitations, containers, DNS + local DNS, gateway bus, Docker provisioner, reconcile, ACME issuer
-cd gateway; go vet ./...; go test ./...        # 43 tests: routing table + Redis sync, request handler, TLS decisions, encrypted cert storage (race detector needs a C compiler; not on this machine)
+cd api; C:\xampp\php\php.exe artisan test     # 275 tests: auth + 2FA, roles, containers, DNS, gateway bus, provisioners, ACME, admin, billing (faked Paddle), usage and domain limits
+cd gateway; go vet ./...; go test ./...        # routing table + Redis sync, request handler and metering, usage counter, TLS decisions, encrypted cert storage (race detector needs a C compiler; not on this machine)
 cd web; npx -p typescript@5 -p vue-tsc@3 vue-tsc --noEmit -p .nuxt/tsconfig.app.json
 ```
 
@@ -209,9 +257,11 @@ DNS tests fake the DoH resolvers, and runtime tests fake the `docker` CLI and Re
   - Laravel also forces JSON on `api/*` and `auth/*` (`ForceJsonResponse`).
 - **Fortify routes live under `/auth/*`** in JSON-only mode (`views: false`). Passkeys are off for now.
 - **Error format:** Laravel's default `{message, errors}`, not RFC 7807. That is simpler for the Nuxt forms; revisit for the public API (Phase 8).
-- **Plan prices in `CatalogSeeder` are placeholders.** Pricing is still an open decision (Doc 7, C5). The landing page shows limits only.
+- **Plan prices in `CatalogSeeder` are placeholders.** Pricing is still an open decision (Doc 7, C5). Admins set real prices in **Admin → Plans**.
+- **Paddle instead of Stripe**, because the business is in Bangladesh: Paddle is the merchant of record and handles tax. Laravel Cashier (Paddle) required Guzzle 7, so the API is on Guzzle 7.
+- **The Filament admin was removed.** The admin lives in the Nuxt app and uses the same Laravel API as the customer dashboard.
 
 ## Next (roadmap)
 - **Phase 2 on real servers:** Nomad cluster behind `ContainerProvisioner`, the `k6` density baseline, node-failure rescheduling.
 - **Phase 3 on real servers:** Let's Encrypt instead of Pebble, real DNS resolvers, GTM Preview.
-- **Phase 4:** metering and Stripe.
+- **Phase 4:** done locally (metering, Paddle billing, admin). Left: the end-to-end run against a Paddle sandbox, and live Paddle approval.

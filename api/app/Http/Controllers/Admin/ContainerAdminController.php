@@ -31,6 +31,7 @@ class ContainerAdminController extends Controller
             ->when($request->string('status')->value(), fn ($q, $status) => $q->where('status', $status))
             ->when($request->string('region')->value(), fn ($q, $code) => $q->whereHas('region', fn ($r) => $r->where('code', $code)))
             ->when($request->string('plan')->value(), fn ($q, $code) => $q->whereHas('plan', fn ($p) => $p->where('code', $code)))
+            ->when($request->string('limit')->value() === 'over', fn ($q) => $q->whereIn('limit_state', ['warn_100', 'grace', 'blocked']))
             ->latest()
             ->paginate(25);
 

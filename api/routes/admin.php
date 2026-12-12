@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogAdminController;
 use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
 use App\Http\Controllers\Admin\DomainAdminController;
 use App\Http\Controllers\Admin\InvoiceAdminController;
 use App\Http\Controllers\Admin\NotificationAdminController;
+use App\Http\Controllers\Admin\OverviewAdminController;
 use App\Http\Controllers\Admin\PlanAdminController;
 use App\Http\Controllers\Admin\SettingsAdminController;
 use App\Http\Controllers\Admin\SubscriptionAdminController;
@@ -14,6 +16,8 @@ use Illuminate\Support\Facades\Route;
 // Mounted at /api/v1/admin behind auth:sanctum, admin, throttle:120,1 (bootstrap/app.php).
 
 Route::get('ping', fn () => ['ok' => true]);
+Route::get('overview', OverviewAdminController::class);
+Route::get('audit', AuditLogAdminController::class);
 
 Route::controller(UserAdminController::class)->prefix('users')->group(function () {
     Route::get('/', 'index');

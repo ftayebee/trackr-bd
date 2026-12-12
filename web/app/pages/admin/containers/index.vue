@@ -5,7 +5,7 @@ import type { Plan, Region } from '~/utils/types'
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Containers · Admin · Trackr' })
 
-const list = useAdminList<AdminContainer>('/api/v1/admin/containers', ['status', 'region', 'plan'])
+const list = useAdminList<AdminContainer>('/api/v1/admin/containers', ['status', 'region', 'plan', 'limit'])
 const search = ref(list.query.value.q ?? '')
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(search, (v) => {
@@ -44,6 +44,7 @@ const columns = [
         <option value="">Any region</option>
         <option v-for="r in regions" :key="r.code" :value="r.code">{{ r.name }}</option>
       </select>
+      <label class="flex items-center gap-2 text-xs text-muted"><input type="checkbox" :checked="list.query.value.limit === 'over'" @change="list.setQuery({ limit: ($event.target as HTMLInputElement).checked ? 'over' : null })"> At or over limit</label>
       <select class="input" aria-label="Plan" :value="list.query.value.plan ?? ''" @change="list.setQuery({ plan: ($event.target as HTMLSelectElement).value })">
         <option value="">Any plan</option>
         <option v-for="p in plans" :key="p.code" :value="p.code">{{ p.name }}</option>
