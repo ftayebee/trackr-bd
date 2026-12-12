@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"bytes"
+	"crypto/tls"
 	"encoding/json"
 	"io"
 	"net"
@@ -203,5 +204,36 @@ func TestLogLineHasNoIPOrQuery(t *testing.T) {
 		if strings.Contains(line, banned) {
 			t.Errorf("log line leaks %q: %s", banned, line)
 		}
+	}
+}
+
+func TestIssuingDomainIs503DomainNotReady(t *testing.T) {
+	up := newUpstream(t)
+	h, _ := setup(t, routes.Route{Container: "c", State: "running", Upstream: strings.TrimPrefix(up.URL, "http://"), DomainState: "issuing"})
+
+	rec := do(h, "POST", "/g/collect?en=page_view", host)
+
+	if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") != "30" {
+		t.Fatalf("code=%d retry-after=%q", rec.Code, rec.Header().Get("Retry-After"))
+	}
+	if strings.TrimSpace(rec.Body.String()) != `{"error":"domain_not_ready"}` {
+		t.Fatalf("body = %s", rec.Body.String())
+	}
+	if ok := do(h, "GET", "/healthy", host); ok.Code != http.StatusOK {
+		t.Fatalf("/healthy on an issuing domain = %d", ok.Code)
+	}
+}
+
+func TestLogHasTLSField(t *testing.T) {
+	h, buf := setup(t, routes.Route{Container: "c", State: "running"})
+	req := httptest.NewRequest("GET", "/healthy", nil)
+	req.Host = host
+	req.TLS = &tls.ConnectionState{}
+	h.ServeHTTP(httptest.NewRecorder(), req)
+	_ = do(h, "GET", "/healthy", host)
+
+	lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
+	if len(lines) != 2 || !strings.Contains(lines[0], `"tls":true`) || !strings.Contains(lines[1], `"tls":false`) {
+		t.Fatalf("log lines = %v", lines)
 	}
 }

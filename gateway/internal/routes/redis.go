@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync/atomic"
 	"time"
 
@@ -17,11 +18,17 @@ const (
 	KeyRoutes     = "gw:routes"
 	KeySchema     = "gw:schema"
 	Channel       = "cfg:updates"
-	SchemaVersion = "1"
-	reloadAll     = "*"
+	SchemaVersion = "2" // what the control plane writes now
+
+	// TLSResetMessage on Channel tells gateways to drop every cached certificate.
+	TLSResetMessage = "tls-reset"
+	reloadAll       = "*"
 )
 
 var ErrSchemaMismatch = errors.New("gateway bus schema mismatch")
+
+// SupportedSchemas are the bus schema versions this gateway reads.
+var SupportedSchemas = []string{"1", "2"}
 
 // Syncer loads the full map from Redis and follows single-host updates on the
 // pub/sub channel. While Redis is unreachable the last good map keeps serving.
@@ -33,6 +40,9 @@ type Syncer struct {
 
 	minBackoff, maxBackoff time.Duration
 	subscribed             atomic.Bool
+
+	// OnTLSReset, if set, runs when the control plane publishes TLSResetMessage.
+	OnTLSReset func()
 }
 
 func NewSyncer(rdb *redis.Client, t *Table, log *slog.Logger, resync time.Duration) *Syncer {
@@ -48,8 +58,8 @@ func (s *Syncer) LoadAll(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("read %s: %w", KeySchema, err)
 	}
-	if schema != SchemaVersion {
-		return fmt.Errorf("%w: got %q, this gateway speaks %q", ErrSchemaMismatch, schema, SchemaVersion)
+	if !slices.Contains(SupportedSchemas, schema) {
+		return fmt.Errorf("%w: got %q, this gateway speaks %v", ErrSchemaMismatch, schema, SupportedSchemas)
 	}
 
 	raw, err := s.rdb.HGetAll(ctx, KeyRoutes).Result()
@@ -73,6 +83,12 @@ func (s *Syncer) LoadAll(ctx context.Context) error {
 func (s *Syncer) applyHost(ctx context.Context, host string) error {
 	if host == reloadAll {
 		return s.LoadAll(ctx)
+	}
+	if host == TLSResetMessage {
+		if s.OnTLSReset != nil {
+			s.OnTLSReset()
+		}
+		return nil
 	}
 	v, err := s.rdb.HGet(ctx, KeyRoutes, host).Result()
 	if errors.Is(err, redis.Nil) {
@@ -160,6 +176,11 @@ func (s *Syncer) follow(ctx context.Context) error {
 
 func decode(v string) (Route, error) {
 	var r Route
-	err := json.Unmarshal([]byte(v), &r)
-	return r, err
+	if err := json.Unmarshal([]byte(v), &r); err != nil {
+		return r, err
+	}
+	if r.DomainState == "" {
+		r.DomainState = "active" // schema 1 had no per-domain state
+	}
+	return r, nil
 }

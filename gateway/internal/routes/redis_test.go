@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -86,9 +87,9 @@ func TestLoadAllSkipsMalformedEntries(t *testing.T) {
 	}
 }
 
-func TestLoadAllRejectsUnknownSchema(t *testing.T) {
+func TestSchemaThreeRejected(t *testing.T) {
 	m := miniredis.RunT(t)
-	m.Set(KeySchema, "2")
+	m.Set(KeySchema, "3")
 	s, tb := newSyncer(t, m)
 
 	if err := s.LoadAll(context.Background()); !errors.Is(err, ErrSchemaMismatch) {
@@ -198,4 +199,62 @@ func TestRedisOutageKeepsLastMap(t *testing.T) {
 		m2.Publish(Channel, "a.x")
 		return false
 	}, "did not recover after Redis came back")
+}
+
+func TestSchemaOneAndTwoAccepted(t *testing.T) {
+	for _, v := range []string{"1", "2"} {
+		m := miniredis.RunT(t)
+		m.Set(KeySchema, v)
+		m.HSet(KeyRoutes, "a.x", `{"container":"a","state":"running"}`)
+		s, tb := newSyncer(t, m)
+		if err := s.LoadAll(context.Background()); err != nil {
+			t.Fatalf("schema %s: %v", v, err)
+		}
+		if !tb.Loaded() {
+			t.Fatalf("schema %s: table not loaded", v)
+		}
+	}
+}
+
+func TestMissingFieldsDefault(t *testing.T) {
+	m := miniredis.RunT(t)
+	m.Set(KeySchema, "1")
+	m.HSet(KeyRoutes, "a.x", `{"container":"a","state":"running"}`)
+	m.HSet(KeyRoutes, "b.x", `{"container":"b","state":"running","tls":"allow","domain_state":"issuing"}`)
+	s, tb := newSyncer(t, m)
+	if err := s.LoadAll(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := tb.Lookup("a.x")
+	if a.TLSAllowed() || a.DomainState != "active" {
+		t.Fatalf("v1 entry: TLSAllowed=%v DomainState=%q, want false and active", a.TLSAllowed(), a.DomainState)
+	}
+	b, _ := tb.Lookup("b.x")
+	if !b.TLSAllowed() || b.DomainState != "issuing" {
+		t.Fatalf("v2 entry: TLSAllowed=%v DomainState=%q", b.TLSAllowed(), b.DomainState)
+	}
+}
+
+func TestTLSResetMessageCallsHook(t *testing.T) {
+	m := miniredis.RunT(t)
+	seed(m, map[string]string{"a.x": `{"container":"a","state":"running"}`})
+	s, tb := newSyncer(t, m)
+	var calls atomic.Int32
+	s.OnTLSReset = func() { calls.Add(1) }
+	if err := s.LoadAll(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	runSyncer(t, s)
+	eventually(t, time.Second, func() bool { return s.subscribed.Load() }, "never subscribed")
+
+	m.Publish(Channel, "tls-reset")
+
+	eventually(t, time.Second, func() bool { return calls.Load() == 1 }, "hook not called")
+	time.Sleep(50 * time.Millisecond)
+	if calls.Load() != 1 {
+		t.Fatalf("hook called %d times", calls.Load())
+	}
+	if _, ok := tb.Lookup("a.x"); !ok || tb.Len() != 1 {
+		t.Fatal("tls-reset changed the table")
+	}
 }

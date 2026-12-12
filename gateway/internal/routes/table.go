@@ -9,14 +9,22 @@ import (
 	"sync/atomic"
 )
 
-// Route is one host's entry, as written by the control plane (bus schema 1).
+// Route is one host's entry, as written by the control plane (bus schema 1 or 2).
 type Route struct {
 	Container  string `json:"container"`
 	State      string `json:"state"`
 	LimitState string `json:"limit_state"`
 	Upstream   string `json:"upstream"`
 	V          int64  `json:"v"`
+
+	// Schema 2. TLS is "allow" when the gateway may obtain a certificate for the
+	// host; DomainState is "issuing" until the domain's certificate is confirmed.
+	TLS         string `json:"tls"`
+	DomainState string `json:"domain_state"`
 }
+
+// TLSAllowed reports whether the control plane approved certificates for this host.
+func (r Route) TLSAllowed() bool { return r.TLS == "allow" }
 
 // Table is read on every request and written only by the Syncer. Readers never
 // lock: each write publishes a fresh copy of the map (copy-on-write).

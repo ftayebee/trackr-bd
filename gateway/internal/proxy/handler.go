@@ -82,6 +82,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(rec, "unknown host", http.StatusMisdirectedRequest)
 	case r.URL.Path == "/healthy":
 		_, _ = rec.Write([]byte("ok\n"))
+	case route.DomainState == "issuing":
+		w.Header().Set("Retry-After", "30")
+		writeJSON(rec, http.StatusServiceUnavailable, map[string]string{"error": "domain_not_ready"})
 	case route.LimitState == "blocked":
 		writeJSON(rec, http.StatusForbidden, map[string]string{"error": "container_blocked"})
 	case route.State == "disabled":
@@ -110,6 +113,7 @@ func (h *handler) logRequest(r *http.Request, route routes.Route, reqID string, 
 		slog.Int("status", rec.status),
 		slog.Int64("bytes", rec.bytes),
 		slog.Float64("duration_ms", float64(time.Since(start).Microseconds())/1000),
+		slog.Bool("tls", r.TLS != nil),
 	}
 	if strings.HasSuffix(r.URL.Path, "/g/collect") {
 		if en := r.URL.Query().Get("en"); en != "" {
