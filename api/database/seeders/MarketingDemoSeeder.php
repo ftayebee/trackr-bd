@@ -25,6 +25,10 @@ class MarketingDemoSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new \RuntimeException('MarketingDemoSeeder writes demo data and must not run in production.');
+        }
+
         Container::withoutEvents(fn () => Domain::withoutEvents(fn () => $this->seed()));
     }
 
@@ -40,13 +44,18 @@ class MarketingDemoSeeder extends Seeder
         $owner->forceFill(['current_workspace_id' => $workspace->id])->save();
 
         $team = [
-            ['Tariq Ahmed', 'tariq@example.com', WorkspaceRole::Admin],
-            ['Nadia Islam', 'nadia@example.com', WorkspaceRole::Developer],
-            ['Sam Carter', 'sam@example.com', WorkspaceRole::Billing],
-            ['Lena Fischer', 'lena@example.com', WorkspaceRole::Viewer],
+            ['Tariq Ahmed', 'tariq@example.com', WorkspaceRole::Admin, true],
+            ['Nadia Islam', 'nadia@example.com', WorkspaceRole::Developer, true],
+            ['Sam Carter', 'sam@example.com', WorkspaceRole::Billing, true],
+            ['Lena Fischer', 'lena@example.com', WorkspaceRole::Viewer, false],
         ];
-        foreach ($team as [$name, $email, $role]) {
+        foreach ($team as [$name, $email, $role, $twoFactor]) {
             $user = User::firstOrCreate(['email' => $email], ['name' => $name, 'password' => 'password']);
+            if ($twoFactor && $user->two_factor_secret === null) {
+                // Display-only: the Team page shows "no 2FA" for members without it. The owner stays without
+                // 2FA so the capture script can sign in with a password alone.
+                $user->forceFill(['two_factor_secret' => encrypt('DEMOONLYSECRET234'), 'two_factor_confirmed_at' => now()])->save();
+            }
             $user->forceFill(['current_workspace_id' => $workspace->id])->save();
             $workspace->addMember($user, $role);
         }

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Domain;
+use App\Models\User;
 use App\Models\Workspace;
 use Database\Seeders\MarketingDemoSeeder;
 use Illuminate\Support\Facades\Queue;
@@ -30,5 +31,16 @@ class MarketingDemoSeederTest extends TestCase
         $this->assertSame('marketing@trackr.test', $workspace->owner->email);
 
         Queue::assertNothingPushed();
+
+        $withTwoFactor = User::all()->filter->hasTwoFactorEnabled()->pluck('email')->sort()->values()->all();
+        $this->assertSame(['nadia@example.com', 'sam@example.com', 'tariq@example.com'], $withTwoFactor);
+    }
+
+    public function test_refuses_to_run_in_production(): void
+    {
+        $this->app['env'] = 'production';
+
+        $this->expectException(\RuntimeException::class);
+        (new MarketingDemoSeeder)->run();
     }
 }
