@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { normalizeSite } from '~/utils/landing/site'
+
 definePageMeta({ layout: 'auth', middleware: 'guest' })
 useSeoMeta({ title: 'Create account · Trackr' })
 
@@ -7,13 +9,16 @@ const route = useRoute()
 const form = reactive({ name: '', email: (route.query.email as string) ?? '', password: '', password_confirmation: '' })
 const errors = ref<Record<string, string[]>>({})
 const busy = ref(false)
+const rawSite = typeof route.query.site === 'string' ? route.query.site : ''
+const parsedSite = normalizeSite(rawSite)
+const site = parsedSite.ok ? parsedSite.site : ''
 
 async function submit() {
   busy.value = true
   errors.value = {}
   try {
     await auth.register(form)
-    await navigateTo((route.query.redirect as string) || '/app')
+    await navigateTo((route.query.redirect as string) || (site ? `/app/containers/new?site=${site}` : '/app'))
   } catch (e) {
     const err = toApiError(e)
     errors.value = Object.keys(err.errors).length ? err.errors : { email: [err.message] }

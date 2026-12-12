@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import type { Container, Region } from '~/utils/types'
+import { normalizeSite } from '~/utils/landing/site'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'New container · Trackr' })
 
 const auth = useAuth()
+const route = useRoute()
 const toast = useToast()
 const regions = ref<Region[]>([])
 const form = reactive({ name: '', region: '', gtm_config: '' })
@@ -14,6 +16,8 @@ const apiKey = ref('')
 const created = ref<Container | null>(null)
 
 onMounted(async () => {
+  const prefill = typeof route.query.site === 'string' ? normalizeSite(route.query.site) : null
+  if (prefill?.ok) form.name ||= prefill.site
   regions.value = (await api<{ data: Region[] }>('/api/v1/regions')).data
   form.region = regions.value[0]?.code ?? ''
 })
