@@ -28,6 +28,9 @@ useSeoMeta({
     <LandingSiteHeader />
     <main id="main">
       <LandingHero />
+      <LandingProofStrip />
+      <LandingProblem />
+      <LandingJourney />
       <LandingHowItWorks />
       <LandingDifferentiators />
       <LandingDnsShowcase />
