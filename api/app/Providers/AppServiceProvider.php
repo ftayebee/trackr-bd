@@ -3,9 +3,13 @@
 namespace App\Providers;
 
 use App\Services\Dns\ResolverPool;
+use App\Services\Gateway\GatewayCerts;
+use App\Services\Gateway\InMemoryGatewayCerts;
 use App\Services\Gateway\InMemoryRouteBus;
+use App\Services\Gateway\RedisGatewayCerts;
 use App\Services\Gateway\RedisRouteBus;
 use App\Services\Gateway\RouteBus;
+use App\Services\Runtime\AcmeCertificateIssuer;
 use App\Services\Runtime\CertificateIssuer;
 use App\Services\Runtime\ContainerProvisioner;
 use App\Services\Runtime\Docker\DockerCli;
@@ -28,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
             'memory' => new InMemoryRouteBus,
             default => throw new InvalidArgumentException('Unknown gateway bus: '.config('platform.gateway.bus')),
         });
+        $this->app->singleton(GatewayCerts::class, fn () => config('platform.gateway.bus') === 'redis'
+            ? new RedisGatewayCerts(config('platform.gateway.connection'))
+            : new InMemoryGatewayCerts);
 
         $this->app->bind(DockerCli::class, fn () => new DockerCli(config('platform.docker.binary')));
 
@@ -39,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(CertificateIssuer::class, fn () => match (config('platform.cert_issuer')) {
             'simulated' => new SimulatedCertificateIssuer,
+            'acme' => new AcmeCertificateIssuer($this->app->make(GatewayCerts::class)),
             default => throw new InvalidArgumentException('Unknown certificate issuer: '.config('platform.cert_issuer')),
         });
     }

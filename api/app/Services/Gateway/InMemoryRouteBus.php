@@ -51,6 +51,12 @@ final class InMemoryRouteBus implements RouteBus
         $this->schema = self::SCHEMA;
     }
 
+    public function publishControl(string $message): void
+    {
+        $this->guard();
+        $this->published[] = $message;
+    }
+
     public function isInitialized(): bool
     {
         $this->guard();

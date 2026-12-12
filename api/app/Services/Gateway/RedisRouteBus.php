@@ -31,6 +31,11 @@ final class RedisRouteBus implements RouteBus
         $redis->publish(self::CHANNEL, $host);
     }
 
+    public function publishControl(string $message): void
+    {
+        Redis::connection($this->connection)->publish(self::CHANNEL, $message);
+    }
+
     public function isInitialized(): bool
     {
         return (bool) Redis::connection($this->connection)->exists(self::KEY_SCHEMA);

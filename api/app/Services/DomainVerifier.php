@@ -244,6 +244,12 @@ class DomainVerifier
         $this->notify($domain);
     }
 
+    /** Email the workspace's owners, admins and developers about a domain's new status. */
+    public function notifyStatusChange(Domain $domain): void
+    {
+        $this->notify($domain);
+    }
+
     private function notify(Domain $domain): void
     {
         $workspace = $domain->container->workspace;

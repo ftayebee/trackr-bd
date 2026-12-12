@@ -20,6 +20,17 @@ return [
     'cert_issuer' => env('PLATFORM_CERT_ISSUER', 'simulated'),
 
     /*
+    | Real certificates (cert_issuer=acme): the API warms each new host up with an HTTPS
+    | request to the gateway, which obtains the certificate on demand.
+    */
+    'tls' => [
+        'gateway_address' => env('GATEWAY_TLS_ADDRESS', '127.0.0.1'),
+        'gateway_port' => (int) env('GATEWAY_TLS_PORT', 8743),
+        // CA bundle that signs gateway certificates (Pebble's root locally; empty = system roots).
+        'ca_file' => env('GATEWAY_TLS_CA_FILE') ?: storage_path('pebble-root.pem'),
+    ],
+
+    /*
     | Gateway (Go data plane). The bus is the Redis connection the gateway reads;
     | "memory" keeps routes in-process (tests, or no gateway running).
     | Public scheme/port only shape the URLs shown to users: locally the gateway is

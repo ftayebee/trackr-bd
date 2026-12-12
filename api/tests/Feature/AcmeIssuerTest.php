@@ -1,0 +1,242 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\DomainStatus;
+use App\Jobs\WarmUpCertificateJob;
+use App\Models\Container;
+use App\Models\Domain;
+use App\Services\Dns\ResolverPool;
+use App\Services\Gateway\GatewayCerts;
+use App\Services\Gateway\InMemoryGatewayCerts;
+use App\Services\Gateway\InMemoryRouteBus;
+use App\Services\Gateway\RouteBus;
+use App\Services\Runtime\CertificateIssuer;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use RuntimeException;
+use Tests\TestCase;
+
+class AcmeIssuerTest extends TestCase
+{
+    private const HOST = 'track.shop.localhost';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'platform.cert_issuer' => 'acme',
+            'platform.dns.resolvers' => ['local'],
+        ]);
+        $this->app->forgetInstance(CertificateIssuer::class);
+        $this->app->forgetInstance(ResolverPool::class);
+        $this->app->instance(GatewayCerts::class, new InMemoryGatewayCerts);
+        Http::fake(['*' => Http::response("ok\n")]);
+    }
+
+    private function certs(): InMemoryGatewayCerts
+    {
+        return app(GatewayCerts::class);
+    }
+
+    private function bus(): InMemoryRouteBus
+    {
+        return app(RouteBus::class);
+    }
+
+    private function domain(string $status = 'issuing'): Domain
+    {
+        [, $workspace] = $this->userWithWorkspace();
+        $container = $this->makeContainer($workspace);
+
+        return $container->domains()->create([
+            'host' => self::HOST, 'kind' => 'custom', 'expected_target' => 'eu.trk.example.io', 'status' => $status,
+        ]);
+    }
+
+    private function valid(string $notAfter = '2026-12-12T15:00:00Z', array $lastAttempt = ['ok' => true, 'renewal' => false]): array
+    {
+        return [
+            'current' => ['issuer' => 'Pebble Intermediate CA 45556f', 'not_after' => $notAfter, 'serial' => 'abc'],
+            'last_attempt' => $lastAttempt + ['at' => '2026-12-12T14:00:00Z'],
+        ];
+    }
+
+    private function warm(Domain $domain, bool $rewarm = false): void
+    {
+        app()->call([new WarmUpCertificateJob($domain->id, $rewarm), 'handle']);
+    }
+
+    public function test_issue_sets_issuing_publishes_and_dispatches_warmup(): void
+    {
+        Queue::fake();
+        [$user, $workspace] = $this->userWithWorkspace();
+        $container = $this->makeContainer($workspace);
+        $this->actingAs($user);
+        $id = $this->postJson("/api/v1/containers/{$container->id}/domains", ['host' => self::HOST])->json('data.id');
+
+        $this->postJson("/api/v1/domains/{$id}/simulate-dns", ['action' => 'correct_cname'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'issuing');
+
+        $route = $this->bus()->routes[self::HOST];
+        $this->assertSame(['allow', 'issuing'], [$route['tls'], $route['domain_state']]);
+        Queue::assertPushed(WarmUpCertificateJob::class, fn ($job) => $job->domainId === $id && $job->rewarm === false);
+        $this->assertFalse(app(CertificateIssuer::class)->isSimulated());
+    }
+
+    public function test_valid_cert_makes_domain_active_with_expiry_and_issuer(): void
+    {
+        $domain = $this->domain();
+        $this->certs()->entries[self::HOST] = $this->valid();
+
+        $this->warm($domain);
+
+        $domain->refresh();
+        $this->assertSame(DomainStatus::Active, $domain->status);
+        $this->assertSame('2026-12-12 15:00:00', $domain->cert_expires_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('Pebble Intermediate CA 45556f', $domain->observed['certificate']['issuer']);
+        $this->assertSame('active', $this->bus()->routes[self::HOST]['domain_state']);
+        Http::assertSent(fn ($request) => $request->url() === 'https://'.self::HOST.':8743/healthy');
+    }
+
+    public function test_failed_cert_is_acme_failed_with_ca_error_and_route_forgotten(): void
+    {
+        $domain = $this->domain();
+        $this->certs()->entries[self::HOST] = ['current' => null, 'last_attempt' => ['ok' => false, 'renewal' => false, 'error' => 'urn:ietf:params:acme:error:connection: no route to host', 'at' => 'x']];
+
+        $this->warm($domain);
+
+        $domain->refresh();
+        $this->assertSame(DomainStatus::AcmeFailed, $domain->status);
+        $this->assertStringContainsString('no route to host', $domain->status_reason);
+        $this->assertArrayNotHasKey(self::HOST, $this->bus()->routes);
+    }
+
+    public function test_no_result_after_retries_is_not_issued_in_time(): void
+    {
+        $domain = $this->domain();
+
+        try {
+            $this->warm($domain);
+            $this->fail('handle() must throw so the queue retries');
+        } catch (RuntimeException) {
+        }
+        $this->assertSame(DomainStatus::Issuing, $domain->fresh()->status, 'still waiting between retries');
+
+        (new WarmUpCertificateJob($domain->id))->failed(new RuntimeException('not yet'));
+
+        $domain->refresh();
+        $this->assertSame(DomainStatus::AcmeFailed, $domain->status);
+        $this->assertSame('The certificate was not issued in time.', $domain->status_reason);
+        $this->assertSame(8, (new WarmUpCertificateJob($domain->id))->tries);
+    }
+
+    public function test_stale_failure_is_cleared_before_warmup(): void
+    {
+        Queue::fake();
+        $domain = $this->domain();
+        $this->certs()->entries[self::HOST] = ['current' => null, 'last_attempt' => ['ok' => false, 'error' => 'old failure']];
+
+        app(CertificateIssuer::class)->issue($domain);
+
+        $this->assertNull($this->certs()->get(self::HOST));
+        Queue::assertPushed(WarmUpCertificateJob::class);
+    }
+
+    public function test_check_updates_expiry_after_renewal(): void
+    {
+        $domain = $this->domain('active');
+        $domain->forceFill(['cert_expires_at' => '2026-12-12 09:00:00'])->save();
+        $this->certs()->entries[self::HOST] = $this->valid('2026-12-12T16:00:00Z', ['ok' => true, 'renewal' => true]);
+
+        $this->artisan('certificates:check')->assertSuccessful();
+
+        $domain->refresh();
+        $this->assertSame(DomainStatus::Active, $domain->status);
+        $this->assertSame('2026-12-12 16:00:00', $domain->cert_expires_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-12T16:00:00Z', $domain->observed['certificate']['not_after']);
+    }
+
+    public function test_renewal_failure_keeps_active_with_renewal_error(): void
+    {
+        $domain = $this->domain('active');
+        $this->certs()->entries[self::HOST] = $this->valid(now()->addHour()->utc()->format('Y-m-d\TH:i:s\Z'), ['ok' => false, 'renewal' => true, 'error' => 'rateLimited']);
+
+        $this->artisan('certificates:check')->assertSuccessful();
+
+        $domain->refresh();
+        $this->assertSame(DomainStatus::Active, $domain->status);
+        $this->assertSame('rateLimited', $domain->observed['certificate']['renewal_error']);
+        $this->assertArrayHasKey(self::HOST, $this->bus()->routes);
+    }
+
+    public function test_expired_current_becomes_acme_failed(): void
+    {
+        $domain = $this->domain('active');
+        $this->certs()->entries[self::HOST] = $this->valid(now()->subMinute()->utc()->format('Y-m-d\TH:i:s\Z'), ['ok' => false, 'renewal' => true, 'error' => 'boom']);
+
+        $this->artisan('certificates:check')->assertSuccessful();
+
+        $domain->refresh();
+        $this->assertSame(DomainStatus::AcmeFailed, $domain->status);
+        $this->assertStringContainsString('expired', $domain->status_reason);
+        $this->assertArrayNotHasKey(self::HOST, $this->bus()->routes);
+    }
+
+    public function test_reset_rewarms_without_changing_status(): void
+    {
+        Queue::fake();
+        $domain = $this->domain('active');
+        $this->certs()->entries[self::HOST] = $this->valid();
+
+        $this->artisan('certificates:reset')->assertSuccessful();
+
+        $this->assertSame(DomainStatus::Active, $domain->fresh()->status);
+        $this->assertTrue($this->certs()->purged);
+        Queue::assertPushed(WarmUpCertificateJob::class, fn ($job) => $job->domainId === $domain->id && $job->rewarm === true);
+
+        // A re-warm updates the certificate and never leaves active, even on failure.
+        $this->certs()->entries[self::HOST] = $this->valid('2026-12-12T17:00:00Z');
+        $this->warm($domain->fresh(), rewarm: true);
+        $this->assertSame('2026-12-12T17:00:00Z', $domain->fresh()->observed['certificate']['not_after']);
+
+        $this->certs()->entries[self::HOST] = ['current' => null, 'last_attempt' => ['ok' => false, 'error' => 'x']];
+        $this->warm($domain->fresh(), rewarm: true);
+        (new WarmUpCertificateJob($domain->id, true))->failed(new RuntimeException('x'));
+        $this->assertSame(DomainStatus::Active, $domain->fresh()->status);
+    }
+
+    public function test_reset_publishes_tls_reset(): void
+    {
+        Queue::fake();
+        $this->artisan('certificates:reset')->assertSuccessful();
+
+        $this->assertContains('tls-reset', $this->bus()->published);
+    }
+
+    public function test_ca_error_with_pem_is_scrubbed_from_reason(): void
+    {
+        $domain = $this->domain();
+        $this->certs()->entries[self::HOST] = ['current' => null, 'last_attempt' => ['ok' => false, 'error' => "bad: -----BEGIN CERTIFICATE-----\nMIIBsecret\n-----END CERTIFICATE----- end", 'at' => 'x']];
+
+        $this->warm($domain);
+
+        $reason = $domain->fresh()->status_reason;
+        $this->assertStringNotContainsString('MIIB', $reason);
+        $this->assertStringNotContainsString('BEGIN', $reason);
+    }
+
+    public function test_builtin_domains_are_never_warmed_or_checked(): void
+    {
+        Queue::fake();
+        [, $workspace] = $this->userWithWorkspace();
+        $container = Container::query()->find($this->makeContainer($workspace)->id);
+
+        $this->artisan('certificates:reset')->assertSuccessful();
+        $this->artisan('certificates:check')->assertSuccessful();
+
+        Queue::assertNotPushed(WarmUpCertificateJob::class);
+        $this->assertSame(DomainStatus::Active, $container->domains()->first()->status);
+    }
+}

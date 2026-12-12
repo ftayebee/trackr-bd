@@ -20,6 +20,9 @@ interface RouteBus
     /** Replace every route at once (host => route) and tell gateways to reload. */
     public function replaceAll(array $routesByHost): void;
 
+    /** Send a control message (e.g. "tls-reset") to every gateway on the update channel. */
+    public function publishControl(string $message): void;
+
     /** False when the bus has never been written (e.g. Redis restarted empty). */
     public function isInitialized(): bool;
 }
