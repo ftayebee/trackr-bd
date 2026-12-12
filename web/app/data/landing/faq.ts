@@ -18,11 +18,11 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: 'Can I keep Cloudflare\'s orange cloud on my tracking subdomain?',
-    a: 'No, the record needs to be set to "DNS only". Trackr\'s DNS check detects Cloudflare proxying and tells you so, because proxied traffic and the certificate would not reach your container. It shows what Cloudflare\'s and Google\'s resolvers each see, so you can confirm the change.',
+    a: 'No, the record needs to be set to "DNS only". Trackr\'s DNS check detects Cloudflare proxying and tells you so, because the proxy stops the certificate and traffic from reaching your container. It shows what Cloudflare\'s and Google\'s resolvers each see, so you can confirm the change.',
   },
   {
     q: 'Does it work with Google Consent Mode?',
-    a: 'Trackr runs the standard Google server container, so consent signals are handled in your GTM tags and settings the way you configure them today. Trackr does not add or change any consent logic.',
+    a: 'Trackr runs Google\'s standard server container, so Consent Mode works as it does on any GTM server container: you set it up in your GTM web and server containers. Trackr does not add or change consent logic.',
   },
   {
     q: 'How do I move from Stape or another host?',
@@ -34,6 +34,6 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: 'Why not Cloudflare Zaraz or Meta\'s one-click Conversions API?',
-    a: 'Zaraz only works on sites that run through Cloudflare. Trackr gives you real server-side GTM, so any GTM tag works, Meta Conversions API included, on your own subdomain.',
+    a: 'Cloudflare\'s docs recommend proxying your site through Cloudflare before you use Zaraz. Trackr hosts a standard Google server-side GTM container on your own subdomain, so it works whatever your site runs on. You keep every tag, including Meta\'s Conversions API tag, in one GTM setup you control.',
   },
 ]
