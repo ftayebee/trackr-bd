@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Billing\PaddleWebhookController;
+use App\Http\Controllers\Billing\PaymentReturnController;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureWorkspaceNotSuspended;
 use App\Http\Middleware\ForceJsonResponse;
@@ -19,6 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function () {
             // Paddle Billing webhooks (signature-checked in the controller; no session, no CSRF).
             Route::post('paddle/webhook', PaddleWebhookController::class)->name('cashier.webhook');
+            // Customers coming back from bKash, SSLCommerz and EPS, and SSLCommerz's IPN. Checked with the gateway.
+            Route::middleware('throttle:60,1')->group(function () {
+                Route::match(['get', 'post'], 'payments/return/{tranId}', [PaymentReturnController::class, 'back'])->name('payments.return');
+                Route::post('payments/ipn/{gateway}', [PaymentReturnController::class, 'ipn'])->name('payments.ipn');
+            });
             Route::middleware(['api', 'auth:sanctum', 'admin', 'throttle:120,1'])
                 ->prefix('api/v1/admin')
                 ->group(base_path('routes/admin.php'));

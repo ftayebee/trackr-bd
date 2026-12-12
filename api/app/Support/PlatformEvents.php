@@ -19,6 +19,7 @@ class PlatformEvents
         'transaction.completed' => 'Payment received',
         'transaction.payment_failed' => 'Payment failed',
         'refund.created' => 'Refund requested',
+        'payment.orphaned' => 'Payment needs a refund (subscription had ended)',
         'container.error' => 'Container error',
         'domain.acme_failed' => 'Certificate could not be issued',
         'certificate.expired' => 'Certificate expired',
