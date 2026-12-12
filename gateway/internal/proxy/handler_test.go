@@ -237,3 +237,46 @@ func TestLogHasTLSField(t *testing.T) {
 		t.Fatalf("log lines = %v", lines)
 	}
 }
+
+type countingTable struct{ n map[string]int }
+
+func (c *countingTable) Add(id string) { c.n[id]++ }
+
+func TestHandlerCountsProxiedNotHealthyOrBlocked(t *testing.T) {
+	up := newUpstream(t)
+	upHost := strings.TrimPrefix(up.URL, "http://")
+	counts := &countingTable{n: map[string]int{}}
+	tb := &fakeTable{loaded: true, m: map[string]routes.Route{
+		host:                        {Container: "qqmc59sw", State: "running", LimitState: "ok", Upstream: upHost},
+		"blocked.eu.trk.localhost":  {Container: "blocked1", State: "running", LimitState: "blocked", Upstream: upHost},
+		"issuing.eu.trk.localhost":  {Container: "issuing1", State: "running", LimitState: "ok", Upstream: upHost, DomainState: "issuing"},
+		"disabled.eu.trk.localhost": {Container: "disabled", State: "disabled", LimitState: "ok", Upstream: upHost},
+		"paused.eu.trk.localhost":   {Container: "paused01", State: "paused", LimitState: "ok"},
+		"warn.eu.trk.localhost":     {Container: "warned01", State: "running", LimitState: "grace", Upstream: upHost},
+	}}
+	h := NewWithCounter(tb, logx.New(io.Discard), counts)
+
+	do(h, "GET", "/g/collect?en=page_view", host)
+	do(h, "POST", "/g/collect", host)
+	do(h, "GET", "/healthy", host)
+	do(h, "GET", "/_gw/health", host)
+	do(h, "GET", "/g/collect", "unknown.example")
+	do(h, "GET", "/g/collect", "blocked.eu.trk.localhost")
+	do(h, "GET", "/g/collect", "issuing.eu.trk.localhost")
+	do(h, "GET", "/g/collect", "disabled.eu.trk.localhost")
+	do(h, "GET", "/g/collect", "paused.eu.trk.localhost")
+	do(h, "GET", "/g/collect", "warn.eu.trk.localhost")
+
+	want := map[string]int{"qqmc59sw": 2, "warned01": 1}
+	if len(counts.n) != len(want) || counts.n["qqmc59sw"] != 2 || counts.n["warned01"] != 1 {
+		t.Fatalf("counts = %v, want %v", counts.n, want)
+	}
+}
+
+func TestHandlerWithoutCounter(t *testing.T) {
+	up := newUpstream(t)
+	h, _ := setup(t, routes.Route{Container: "qqmc59sw", State: "running", LimitState: "ok", Upstream: strings.TrimPrefix(up.URL, "http://")})
+	if rr := do(h, "GET", "/g/collect", host); rr.Code != 200 {
+		t.Fatalf("status = %d", rr.Code)
+	}
+}
