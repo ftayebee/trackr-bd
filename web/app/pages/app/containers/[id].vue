@@ -47,6 +47,8 @@ function onDomainUpdated(d: Domain) {
 }
 function onDomainRemoved(domainId: string) {
   if (container.value?.domains) container.value.domains = container.value.domains.filter(d => d.id !== domainId)
+  // Over the domain limit, a removal can reconnect other domains: refresh them.
+  if (container.value?.domains_grace_until) load()
 }
 
 // --- add domain
@@ -137,7 +139,7 @@ const steps = computed(() => {
     <template v-else>
       <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
-          <h1 class="truncate font-display text-3xl font-semibold tracking-tight">{{ container.name }}</h1>
+          <h1 class="truncate page-title">{{ container.name }}</h1>
           <p class="mono mt-1 text-xs text-faint">{{ container.public_id }} · {{ container.region?.name }} ({{ container.region?.location }}) · {{ container.plan?.name }} plan</p>
         </div>
         <UiStatusBadge :status="container.status" class="mt-2" />
@@ -171,6 +173,12 @@ const steps = computed(() => {
             <span class="text-xs text-faint">{{ customDomains.length }} / {{ container.plan?.domain_limit }} custom on {{ container.plan?.name }}</span>
           </div>
           <div class="mt-4 space-y-3">
+            <div v-if="container.domains_grace_until" class="rounded-lg border border-warn/30 bg-warn/5 px-4 py-3 text-sm">
+              This container has more custom domains than {{ container.plan?.name }} includes ({{ container.plan?.domain_limit }}).
+              <template v-if="new Date(container.domains_grace_until) > new Date()">All keep working until {{ fmtDate(container.domains_grace_until) }}; after that only the oldest {{ container.plan?.domain_limit }} stay connected.</template>
+              <template v-else>Only the oldest {{ container.plan?.domain_limit }} are connected.</template>
+              Upgrade or remove domains to change this.
+            </div>
             <AppDomainPanel v-for="d in customDomains" :key="d.id" :domain="d" :can-manage="auth.canManageInfra" @updated="onDomainUpdated" @removed="onDomainRemoved" />
 
             <form v-if="showAdd" class="card space-y-3 p-5" @submit.prevent="addDomain">
@@ -193,6 +201,8 @@ const steps = computed(() => {
 
         <!-- Side: config + keys -->
         <aside class="space-y-4">
+          <AppPlanPanel :container-id="id" :usage="container.usage" @changed="load" />
+
           <div class="card p-5">
             <h2 class="font-display font-semibold">GTM server container</h2>
             <p v-if="container.gtm_container_id" class="mono mt-2 text-lg text-signal">{{ container.gtm_container_id }}</p>
@@ -250,6 +260,7 @@ const steps = computed(() => {
 
       <UiModal v-model="showDelete" title="Delete container">
         <p class="text-sm text-muted">This stops tracking for every domain on <span class="text-fg">{{ container.name }}</span>. Type the container id <span class="mono text-fg">{{ container.public_id }}</span> to confirm.</p>
+        <p class="mt-2 text-sm text-muted">Billing for this container stops now. The rest of this period is not refunded.</p>
         <input v-model="deleteConfirm" class="input mono mt-4" :placeholder="container.public_id" aria-label="Container id">
         <div class="mt-6 flex justify-end gap-2">
           <button class="btn-ghost" @click="showDelete = false">Cancel</button>

@@ -1,0 +1,181 @@
+import type { AuditEntry, Container, ContainerStatus, Domain, Invoice, Plan, Region, Role, Usage } from './types'
+
+export interface AdminUser {
+  id: number
+  name: string
+  email: string
+  is_admin: boolean
+  two_factor_enabled: boolean
+  disabled_at: string | null
+  disabled_reason: string | null
+  last_login_at: string | null
+  created_at: string
+  workspaces?: { id: string, name: string, role: Role }[]
+}
+
+export interface AdminCustomerContainer {
+  id: string
+  public_id: string
+  name: string
+  status: ContainerStatus
+  status_reason: string | null
+  limit_state: string
+  region: Region
+  plan: Plan
+  period_requests: number
+  usage?: Usage
+  created_at: string
+}
+
+export interface AdminCustomer {
+  id: string
+  name: string
+  billing_country: string | null
+  suspended: boolean
+  suspended_at: string | null
+  suspended_reason: string | null
+  created_at: string
+  owner: { id: number, name: string, email: string } | null
+  members_count?: number
+  containers_by_status: Partial<Record<ContainerStatus, number>>
+  members?: { id: number, name: string, email: string, role: Role, two_factor_enabled: boolean, disabled: boolean }[]
+  containers?: AdminCustomerContainer[]
+  domains?: Domain[]
+  billing?: { email: string, account_id: number, name: string | null, paddle_customer_id: string | null, active_subscriptions: number } | null
+  mrr_cents?: number
+  paid_containers?: number
+  subscriptions?: AdminSubscription[]
+}
+
+export interface AdminSubscription {
+  id: number
+  paddle_id: string
+  status: string
+  plan: { code: string, name: string } | null
+  interval: 'month' | 'year' | null
+  amount_cents: number | null
+  mrr_cents: number
+  next_billed_at: string | null
+  ends_at: string | null
+  paused_at: string | null
+  paused_by_suspension: boolean
+  scheduled: { plan: { code: string, name: string }, interval: string, at: string } | null
+  billing_email: string | null
+  customer: { id: string, name: string } | null
+  container: { id: string, name: string, deleted: boolean } | null
+  paddle_url: string
+  created_at: string
+}
+
+export type { AuditEntry }
+
+export interface AdminContainer extends Container {
+  workspace?: { id: string, name: string, suspended: boolean }
+  comp: { plan: string, until: string | null } | null
+  subscription?: AdminSubscription | null
+  period_requests: number
+  subscription: Record<string, any> | null
+}
+
+export interface AdminDomain extends Domain {
+  container: { id: string, public_id: string, name: string } | null
+  workspace: { id: string, name: string } | null
+}
+
+export interface AdminPlan extends Plan {
+  sort: number
+  public: boolean
+  retired: boolean
+  retired_at: string | null
+  paddle_product_id: string | null
+  paddle_sync_error: string | null
+  price_bdt_month: number | null
+  price_bdt_year: number | null
+  containers_count?: number
+}
+
+export interface PaymentGatewayRow {
+  key: 'paddle' | 'stripe' | 'bkash' | 'sslcommerz' | 'eps'
+  label: string
+  currency: 'USD' | 'BDT'
+  renews: 'auto' | 'invoice'
+  sandbox: boolean
+  configured: boolean
+  missing: string[]
+  enabled: boolean
+  switched_on: boolean
+  live_subscriptions: number
+}
+
+interface GatewayRef { id: string, name: string | null }
+
+export interface AdminGatewaySubscription {
+  id: number
+  gateway: string
+  status: 'pending' | 'active' | 'past_due' | 'canceled' | 'ended'
+  currency: string
+  amount_minor: number
+  interval: 'month' | 'year'
+  plan: { code: string, name: string }
+  workspace: GatewayRef
+  container: { id: string, name: string, deleted: boolean } | null
+  current_period_end: string | null
+  cancel_at_period_end: boolean
+  grace_ends_at: string | null
+  external_id: string | null
+  created_at: string
+}
+
+export interface AdminGatewayInvoice {
+  id: number
+  number: string
+  status: 'open' | 'paid' | 'void' | 'paid_late'
+  currency: string
+  amount_minor: number
+  interval: 'month' | 'year'
+  plan: { code: string, name: string }
+  workspace: GatewayRef
+  container: { id: string, name: string, deleted: boolean } | null
+  period_start: string | null
+  period_end: string | null
+  due_at: string | null
+  paid_at: string | null
+  paid_gateway: string | null
+  reference: string | null
+}
+
+export const PLAN_FEATURES: Record<string, string> = {
+  custom_loader: 'Custom loader',
+  geo_headers: 'Geo headers',
+  logs: 'Request logs',
+  cookie_keeper: 'Cookie keeper',
+  bot_detection: 'Bot detection',
+  alerts_email: 'Email alerts',
+  alerts_slack: 'Slack alerts',
+  alerts_webhook: 'Webhook alerts',
+  multi_domain: 'Multiple domains',
+}
+
+export interface AdminInvoice extends Invoice {
+  checkout_url: string | null
+  billing_email?: string | null
+  customer?: { id: string, name: string } | null
+  paddle_subscription_id: string | null
+  paddle_url: string
+  items?: { id: string, description: string, quantity: number, total_cents: number }[]
+}
+
+export interface AdminOverview {
+  customers: { total: number, new_7d: number, new_30d: number }
+  subscriptions: { active: number, past_due: number }
+  mrr_cents: number
+  containers_by_status: Record<string, number>
+  failing_domains: number
+  containers_over_limit: number
+  recent_transactions: AdminInvoice[]
+  recent_signups: { id: string, name: string, owner: { id: number, name: string, email: string } | null, created_at: string }[]
+}
+
+export interface AdminAuditEntry extends AuditEntry {
+  workspace?: { id: string, name: string } | null
+}

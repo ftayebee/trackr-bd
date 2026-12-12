@@ -26,8 +26,8 @@ async function submit() {
 
 <template>
   <div class="card p-7">
-    <h1 class="font-display text-2xl font-semibold">Sign in</h1>
-    <p class="mt-1 text-sm text-muted">Welcome back. Your containers are where you left them.</p>
+    <h1 class="font-display text-2xl font-semibold">Welcome back</h1>
+    <p class="mt-1.5 text-sm text-muted">Sign in to manage your containers and domains.</p>
     <form class="mt-6 space-y-4" @submit.prevent="submit">
       <UiField id="email" label="Email" :error="errors.email">
         <input id="email" v-model="form.email" type="email" class="input" autocomplete="email" required autofocus>

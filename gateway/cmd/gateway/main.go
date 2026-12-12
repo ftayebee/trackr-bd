@@ -21,6 +21,7 @@ import (
 	"trackr/gateway/internal/routes"
 	"trackr/gateway/internal/tlsmgr"
 	"trackr/gateway/internal/tlsstore"
+	"trackr/gateway/internal/usage"
 )
 
 func main() {
@@ -65,7 +66,18 @@ func run(log *slog.Logger) error {
 		case <-time.After(2 * time.Second):
 		}
 	}
-	handler := proxy.New(table, log)
+	// Usage metering: counts flush to Redis every 5 s. Its context outlives the servers'
+	// drain so requests finishing during shutdown are still counted, then flushed once more.
+	meter := usage.New(rdb, time.Now)
+	meterCtx, meterStop := context.WithCancel(context.Background())
+	meterDone := make(chan struct{})
+	go func() {
+		meter.Run(meterCtx, 5*time.Second, func(err error) { log.Warn("usage flush failed; counts kept for retry", "err", err) })
+		close(meterDone)
+	}()
+	defer func() { meterStop(); <-meterDone }()
+
+	handler := proxy.NewWithCounter(table, log, meter)
 	httpHandler := handler
 	var servers []*http.Server
 	errc := make(chan error, 2)

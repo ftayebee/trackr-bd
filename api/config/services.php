@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    // Paddle Billing. The same env vars Laravel Cashier (Paddle) reads; kept in .env, never editable in the UI.
+    'paddle' => [
+        'sandbox' => (bool) env('PADDLE_SANDBOX', true),
+        'api_key' => env('PADDLE_API_KEY'),
+        'client_side_token' => env('PADDLE_CLIENT_SIDE_TOKEN'),
+        'webhook_secret' => env('PADDLE_WEBHOOK_SECRET'),
+    ],
+
 ];

@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\GatewayInvoice;
+use App\Models\GatewaySubscription;
+use Illuminate\Http\Request;
+
+/** Subscriptions and invoices of every gateway except Paddle, for the admin billing pages. */
+class GatewayBillingAdminController extends Controller
+{
+    public function subscriptions(Request $request)
+    {
+        $page = GatewaySubscription::with(['workspace', 'container', 'plan'])
+            ->when($request->query('gateway'), fn ($q, $g) => $q->where('gateway', $g))
+            ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
+            ->latest('id')->paginate(25);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (GatewaySubscription $s) => [
+                'id' => $s->id, 'gateway' => $s->gateway, 'status' => $s->status, 'currency' => $s->currency,
+                'amount_minor' => $s->amount_minor, 'interval' => $s->interval,
+                'plan' => ['code' => $s->plan->code, 'name' => $s->plan->name],
+                'workspace' => ['id' => $s->workspace_id, 'name' => $s->workspace?->name],
+                'container' => $s->container ? ['id' => $s->container->id, 'name' => $s->container->name, 'deleted' => $s->container->trashed()] : null,
+                'current_period_end' => $s->current_period_end, 'cancel_at_period_end' => $s->cancel_at_period_end,
+                'grace_ends_at' => $s->grace_ends_at, 'external_id' => $s->external_id, 'created_at' => $s->created_at,
+            ]),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem()],
+        ]);
+    }
+
+    public function invoices(Request $request)
+    {
+        $page = GatewayInvoice::with(['workspace', 'container', 'plan'])
+            ->when($request->query('gateway'), fn ($q, $g) => $q->where(fn ($w) => $w->where('paid_gateway', $g)
+                ->orWhereHas('subscription', fn ($s) => $s->where('gateway', $g))))
+            ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
+            ->latest('id')->paginate(25);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (GatewayInvoice $i) => [
+                'id' => $i->id, 'number' => $i->number, 'status' => $i->status, 'currency' => $i->currency,
+                'amount_minor' => $i->amount_minor, 'interval' => $i->interval,
+                'plan' => ['code' => $i->plan->code, 'name' => $i->plan->name],
+                'workspace' => ['id' => $i->workspace_id, 'name' => $i->workspace?->name],
+                'container' => $i->container ? ['id' => $i->container->id, 'name' => $i->container->name, 'deleted' => $i->container->trashed()] : null,
+                'period_start' => $i->period_start, 'period_end' => $i->period_end, 'due_at' => $i->due_at,
+                'paid_at' => $i->paid_at, 'paid_gateway' => $i->paid_gateway, 'reference' => $i->reference,
+            ]),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem()],
+        ]);
+    }
+}

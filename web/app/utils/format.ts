@@ -20,3 +20,16 @@ export function fmtNumber(n: number): string {
 export function fmtDate(iso: string | null | undefined): string {
   return iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—'
 }
+
+/** USD cents as "$20" or "$20.50". */
+export function fmtMoney(cents: number | null | undefined, currency = 'USD'): string {
+  if (cents === null || cents === undefined) return '—'
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100)
+}
+
+/** Minor units in any currency: BDT as "৳2,500", USD as "$25". */
+export function fmtMinor(minor: number | null | undefined, currency: string): string {
+  if (minor === null || minor === undefined) return '—'
+  if (currency === 'BDT') return `৳${new Intl.NumberFormat('en-IN', { minimumFractionDigits: minor % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(minor / 100)}`
+  return fmtMoney(minor, currency)
+}

@@ -1,0 +1,181 @@
+<script setup lang="ts">
+import type { AdminGatewayInvoice, AdminGatewaySubscription, PaymentGatewayRow } from '~/utils/admin-types'
+
+definePageMeta({ layout: 'admin', middleware: 'admin' })
+useSeoMeta({ title: 'Payment gateways · Admin · Trackr' })
+
+const route = useRoute()
+const router = useRouter()
+const toast = useToast()
+const tab = computed(() => (['subscriptions', 'invoices'].includes(route.query.tab as string) ? route.query.tab as string : 'gateways'))
+function setTab(t: string) {
+  router.replace({ query: t === 'gateways' ? {} : { tab: t } })
+}
+
+const gateways = ref<PaymentGatewayRow[]>([])
+const loadError = ref('')
+const busy = ref<string | null>(null)
+const tests = ref<Record<string, { ok: boolean, message: string }>>({})
+
+async function load() {
+  try { gateways.value = (await api<{ data: PaymentGatewayRow[] }>('/api/v1/admin/payment-gateways')).data } catch (e) { loadError.value = toApiError(e).message }
+}
+onMounted(load)
+
+async function toggle(g: PaymentGatewayRow) {
+  const on = !g.enabled
+  if (!on && g.live_subscriptions > 0 && !confirm(`Turn off ${g.label}? Existing subscriptions keep running; new payments with ${g.label} stop.`)) return
+  busy.value = g.key
+  try {
+    const row = (await api<{ data: PaymentGatewayRow }>(`/api/v1/admin/payment-gateways/${g.key}`, { method: 'PATCH', body: { enabled: on } })).data
+    gateways.value = gateways.value.map(x => (x.key === row.key ? row : x))
+    toast.ok(`${g.label} ${on ? 'is on' : 'is off'}`)
+  } catch (e) {
+    const err = toApiError(e)
+    toast.bad(err.errors.enabled?.[0] ?? err.message)
+  } finally { busy.value = null }
+}
+
+async function test(g: PaymentGatewayRow) {
+  busy.value = `test-${g.key}`
+  try {
+    tests.value[g.key] = await api<{ ok: boolean, message: string }>(`/api/v1/admin/payment-gateways/${g.key}/test`, { method: 'POST' })
+  } catch (e) {
+    tests.value[g.key] = { ok: false, message: toApiError(e).message }
+  } finally { busy.value = null }
+}
+
+const list = useAdminList<AdminGatewaySubscription | AdminGatewayInvoice>(
+  () => (route.query.tab === 'invoices' ? '/api/v1/admin/gateway-invoices' : '/api/v1/admin/gateway-subscriptions'),
+  ['gateway', 'status', 'tab'],
+)
+const subs = computed(() => list.rows.value as AdminGatewaySubscription[])
+const invoices = computed(() => list.rows.value as AdminGatewayInvoice[])
+const statuses = computed(() => (tab.value === 'invoices' ? ['open', 'paid', 'paid_late', 'void'] : ['pending', 'active', 'past_due', 'canceled', 'ended']))
+
+const subColumns = [
+  { key: 'customer', label: 'Customer / container' },
+  { key: 'plan', label: 'Plan' },
+  { key: 'gateway', label: 'Gateway' },
+  { key: 'status', label: 'Status' },
+  { key: 'period', label: 'Paid until', class: 'hidden md:table-cell' },
+]
+const invoiceColumns = [
+  { key: 'number', label: 'Invoice' },
+  { key: 'customer', label: 'Customer / container' },
+  { key: 'amount', label: 'Amount' },
+  { key: 'status', label: 'Status' },
+  { key: 'paid', label: 'Paid', class: 'hidden md:table-cell' },
+]
+const tone: Record<string, string> = { active: 'text-ok', paid: 'text-ok', past_due: 'text-bad', open: 'text-warn', paid_late: 'text-bad', pending: 'text-muted' }
+</script>
+
+<template>
+  <div>
+    <AdminPageHeader title="Payment gateways" subtitle="Turn each way to pay on or off. Keys live in api/.env and never appear here." />
+
+    <div class="flex gap-1 rounded-xl border border-line bg-surface p-1 text-sm w-fit">
+      <button v-for="t in [['gateways', 'Gateways'], ['subscriptions', 'Subscriptions'], ['invoices', 'Invoices']]" :key="t[0]"
+        class="rounded-lg px-3 py-1.5 font-medium" :class="tab === t[0] ? 'bg-signal/10 text-signal' : 'text-muted hover:text-fg'" @click="setTab(t[0]!)">
+        {{ t[1] }}
+      </button>
+    </div>
+
+    <template v-if="tab === 'gateways'">
+      <p v-if="loadError" class="mt-6 text-sm text-bad">{{ loadError }}</p>
+      <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <section v-for="g in gateways" :key="g.key" class="card flex flex-col p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="font-display text-lg font-semibold">{{ g.label }}</h2>
+              <p class="mt-0.5 text-[13px] text-muted">{{ g.renews === 'auto' ? 'Renews automatically' : 'Invoice each period' }}</p>
+            </div>
+            <button role="switch" :aria-checked="g.enabled" :aria-label="`${g.label} ${g.enabled ? 'on' : 'off'}`"
+              :disabled="busy === g.key || (!g.enabled && !g.configured)"
+              :title="!g.configured ? 'Add the keys in api/.env first' : undefined"
+              class="relative h-6 w-11 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-50"
+              :class="g.enabled ? 'bg-signal' : 'bg-line-2'" @click="toggle(g)">
+              <span class="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all" :class="g.enabled ? 'left-[22px]' : 'left-0.5'" />
+            </button>
+          </div>
+
+          <div class="mt-4 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+            <span class="rounded-md bg-surface-2 px-2 py-0.5 ring-1 ring-line">{{ g.currency }}</span>
+            <span class="rounded-md px-2 py-0.5 ring-1" :class="g.sandbox ? 'bg-warn/10 text-warn ring-warn/20' : 'bg-ok/10 text-ok ring-ok/20'">{{ g.sandbox ? 'Sandbox' : 'Live' }}</span>
+            <span class="rounded-md bg-surface-2 px-2 py-0.5 ring-1 ring-line">{{ g.live_subscriptions }} live {{ g.live_subscriptions === 1 ? 'subscription' : 'subscriptions' }}</span>
+          </div>
+
+          <div class="mt-4 flex-1 text-[13px]">
+            <p v-if="g.configured" class="flex items-center gap-1.5 text-ok"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9 12l2 2 4-4" /></svg> All keys set</p>
+            <template v-else>
+              <p class="flex items-center gap-1.5 text-warn"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 8v4M12 16h.01" /></svg> Missing in api/.env:</p>
+              <p class="mt-1 font-mono text-xs text-muted">{{ g.missing.join(', ') }}</p>
+            </template>
+            <p v-if="g.switched_on && !g.configured" class="mt-2 text-xs text-muted">Switched on, but hidden from customers until the keys are set.</p>
+          </div>
+
+          <div class="mt-4 flex items-center gap-3 border-t border-line pt-4">
+            <button class="btn-ghost h-8 px-3 text-[13px]" :disabled="busy === `test-${g.key}`" @click="test(g)">
+              <svg v-if="busy === `test-${g.key}`" class="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" /></svg><svg v-else class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" /></svg>
+              Test connection
+            </button>
+            <p v-if="tests[g.key]" class="min-w-0 truncate text-xs" :class="tests[g.key]!.ok ? 'text-ok' : 'text-bad'" :title="tests[g.key]!.message">{{ tests[g.key]!.message }}</p>
+          </div>
+        </section>
+      </div>
+      <p class="mt-6 max-w-3xl text-[13px] text-muted">
+        Card payments in USD go through Paddle or Stripe and renew on their own. bKash, SSLCommerz and EPS charge in taka:
+        customers pay a month or a year up front and get an invoice 7 days before it ends. Turning a gateway off only stops new payments with it.
+        Set taka prices on each plan under Plans &amp; pricing.
+      </p>
+    </template>
+
+    <template v-else>
+      <div class="mt-6 flex flex-wrap items-center gap-2">
+        <select class="input w-auto min-w-40" :value="list.query.value.gateway ?? ''" aria-label="Gateway" @change="list.setQuery({ gateway: ($event.target as HTMLSelectElement).value || null })">
+          <option value="">Any gateway</option>
+          <option v-for="g in ['stripe', 'bkash', 'sslcommerz', 'eps']" :key="g" :value="g">{{ g }}</option>
+        </select>
+        <select class="input w-auto min-w-40" :value="list.query.value.status ?? ''" aria-label="Status" @change="list.setQuery({ status: ($event.target as HTMLSelectElement).value || null })">
+          <option value="">Any status</option>
+          <option v-for="s in statuses" :key="s" :value="s">{{ s.replace('_', ' ') }}</option>
+        </select>
+      </div>
+      <p v-if="list.error.value" class="mt-6 text-sm text-bad">{{ list.error.value }}</p>
+
+      <AdminTable v-if="tab === 'subscriptions'" class="mt-4" :columns="subColumns" :rows="subs" :meta="list.meta.value" :loading="list.loading.value"
+        empty="No subscriptions through these gateways yet. Paddle subscriptions are under Subscriptions." @page="list.setPage">
+        <template #cell-customer="{ row }">
+          <NuxtLink :to="`/admin/customers/${row.workspace.id}`" class="font-medium hover:text-signal">{{ row.workspace.name }}</NuxtLink>
+          <p class="text-xs text-muted">{{ row.container ? `${row.container.name}${row.container.deleted ? ' (deleted)' : ''}` : '—' }}</p>
+        </template>
+        <template #cell-plan="{ row }">{{ row.plan.name }} <span class="text-xs text-muted">{{ fmtMinor(row.amount_minor, row.currency) }}/{{ row.interval === 'year' ? 'yr' : 'mo' }}</span></template>
+        <template #cell-gateway="{ row }">{{ row.gateway }}</template>
+        <template #cell-status="{ row }">
+          <span :class="tone[row.status] ?? 'text-faint'">{{ row.status.replace('_', ' ') }}</span>
+          <p v-if="row.cancel_at_period_end" class="text-xs text-warn">ends at period end</p>
+          <p v-if="row.grace_ends_at" class="text-xs text-bad">grace until {{ fmtDate(row.grace_ends_at) }}</p>
+        </template>
+        <template #cell-period="{ row }">{{ fmtDate(row.current_period_end) }}</template>
+      </AdminTable>
+
+      <AdminTable v-else class="mt-4" :columns="invoiceColumns" :rows="invoices" :meta="list.meta.value" :loading="list.loading.value"
+        empty="No invoices through these gateways yet. Paddle invoices are under Invoices." @page="list.setPage">
+        <template #cell-number="{ row }"><span class="font-mono text-xs">{{ row.number }}</span><p class="text-xs text-muted">{{ row.plan.name }} · {{ row.interval === 'year' ? 'annual' : 'monthly' }}</p></template>
+        <template #cell-customer="{ row }">
+          <NuxtLink :to="`/admin/customers/${row.workspace.id}`" class="font-medium hover:text-signal">{{ row.workspace.name }}</NuxtLink>
+          <p class="text-xs text-muted">{{ row.container ? `${row.container.name}${row.container.deleted ? ' (deleted)' : ''}` : '—' }}</p>
+        </template>
+        <template #cell-amount="{ row }">{{ fmtMinor(row.amount_minor, row.currency) }}</template>
+        <template #cell-status="{ row }">
+          <span :class="tone[row.status] ?? 'text-faint'">{{ row.status === 'paid_late' ? 'paid late: refund' : row.status }}</span>
+          <p v-if="row.status === 'open'" class="text-xs text-muted">due {{ fmtDate(row.due_at) }}</p>
+        </template>
+        <template #cell-paid="{ row }">
+          <template v-if="row.paid_at">{{ fmtDate(row.paid_at) }}<p class="text-xs text-muted">{{ row.paid_gateway }} · <span class="font-mono">{{ row.reference }}</span></p></template>
+          <span v-else class="text-faint">—</span>
+        </template>
+      </AdminTable>
+    </template>
+  </div>
+</template>

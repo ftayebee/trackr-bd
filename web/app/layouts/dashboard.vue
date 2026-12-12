@@ -1,79 +1,48 @@
 <script setup lang="ts">
+import { Activity, Boxes, CreditCard, Plus, ShieldCheck, UserRound, Users } from 'lucide-vue-next'
+import type { ShellNavSection } from '~/components/app/AppShell.vue'
+
 const auth = useAuth()
 const route = useRoute()
-const mobileNav = ref(false)
-watch(() => route.fullPath, () => { mobileNav.value = false })
+const platform = usePlatform()
+onMounted(() => platform.load())
 
-const nav = [
-  { to: '/app', label: 'Containers', icon: 'M4 6h16M4 12h16M4 18h10', exact: true },
-  { to: '/app/team', label: 'Team', icon: 'M16 11a4 4 0 1 0-8 0m12 9a8 8 0 0 0-16 0' },
-  { to: '/app/activity', label: 'Activity', icon: 'M3 12h4l3 7 4-14 3 7h4' },
-  { to: '/app/settings', label: 'Account', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2-1.2L14.5 2h-5l-.4 2.6a7.5 7.5 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.5 7.5 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z' },
-]
-function active(item: typeof nav[number]) {
-  return item.exact ? route.path === item.to || route.path.startsWith('/app/containers') : route.path.startsWith(item.to)
-}
+const sections = computed<ShellNavSection[]>(() => [
+  {
+    items: [
+      { to: '/app', label: 'Containers', icon: Boxes, match: p => p === '/app' || p.startsWith('/app/containers') },
+      { to: '/app/activity', label: 'Activity', icon: Activity },
+      { to: '/app/team', label: 'Team', icon: Users },
+      ...(auth.canManageBilling ? [{ to: '/app/billing', label: 'Billing', icon: CreditCard }] : []),
+      { to: '/app/settings', label: 'Account', icon: UserRound },
+    ],
+  },
+])
 </script>
 
 <template>
-  <div class="min-h-dvh bg-ink lg:grid lg:grid-cols-[248px_1fr]">
-    <!-- Sidebar -->
-    <aside
-      class="fixed inset-y-0 left-0 z-40 flex w-[248px] flex-col border-r border-line bg-ink-2 transition-transform lg:sticky lg:top-0 lg:h-dvh lg:self-start lg:translate-x-0"
-      :class="mobileNav ? 'translate-x-0' : '-translate-x-full'"
-    >
-      <NuxtLink to="/app" class="flex h-16 items-center gap-2.5 px-5">
-        <AppLogo class="h-7 w-7" />
-        <span class="font-display text-lg font-semibold tracking-tight">Trackr</span>
+  <AppShell home="/app" subtitle="Server-side tracking" :sections="sections">
+    <template #topbar>
+      <NuxtLink v-if="auth.canManageInfra && route.path !== '/app/containers/new'" to="/app/containers/new" class="btn-primary hidden h-10 px-4 md:inline-flex" aria-label="New container">
+        <Plus class="size-4" /><span class="hidden xl:inline">New container</span>
       </NuxtLink>
-      <div class="px-3">
-        <AppWorkspaceSwitcher />
+      <AppWorkspaceSwitcher class="hidden md:block" />
+    </template>
+    <template #sidebar-bottom="{ collapsed }">
+      <NuxtLink v-if="auth.user?.is_admin" to="/admin" :title="collapsed ? 'Admin console' : undefined" class="flex h-10 items-center gap-3 rounded-xl px-3 text-[13px] text-brand-50/75 transition hover:bg-white/10 hover:text-white">
+        <ShieldCheck class="size-[18px] shrink-0" />
+        <span class="truncate transition-opacity" :class="collapsed && 'lg:opacity-0'">Admin console</span>
+      </NuxtLink>
+    </template>
+    <template #banners>
+      <div v-if="platform.info.value?.maintenance.enabled && platform.info.value.maintenance.message" class="mb-6 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm font-medium text-warn" role="status">
+        {{ platform.info.value.maintenance.message }}
       </div>
-      <nav class="mt-4 flex-1 space-y-0.5 px-3" aria-label="Main">
-        <NuxtLink
-          v-for="item in nav" :key="item.to" :to="item.to"
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition"
-          :class="active(item) ? 'bg-surface-2 text-fg' : 'text-muted hover:bg-surface hover:text-fg'"
-        >
-          <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path :d="item.icon" /></svg>
-          {{ item.label }}
-          <span v-if="active(item)" class="ml-auto h-1.5 w-1.5 rounded-full bg-signal" />
-        </NuxtLink>
-        <a v-if="auth.user?.is_admin" href="http://localhost:8710/admin" target="_blank" rel="noopener"
-           class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface hover:text-fg">
-          <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" /></svg>
-          Ops admin
-        </a>
-      </nav>
-      <div class="border-t border-line p-3">
-        <div class="flex items-center gap-3 rounded-lg px-2 py-2">
-          <div class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-semibold text-signal">
-            {{ auth.user?.name?.slice(0, 1).toUpperCase() }}
-          </div>
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm">{{ auth.user?.name }}</p>
-            <p class="truncate text-xs text-faint">{{ auth.user?.email }}</p>
-          </div>
-          <button class="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg" title="Sign out" aria-label="Sign out" @click="auth.logout()">
-            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3" /></svg>
-          </button>
-        </div>
+      <div v-if="auth.workspace?.suspended" class="mb-6 rounded-2xl border border-bad/30 bg-bad/10 px-4 py-3 text-sm text-bad" role="alert">
+        <p class="font-semibold">This workspace is suspended.</p>
+        <p class="mt-0.5 text-bad/90">{{ auth.workspace.suspended_reason }} Your containers are stopped and changes are turned off. Contact support to restore it.</p>
       </div>
-    </aside>
-    <div v-if="mobileNav" class="fixed inset-0 z-30 bg-black/60 lg:hidden" @click="mobileNav = false" />
-
-    <!-- Main -->
-    <div class="min-w-0">
-      <header class="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-ink/80 px-4 backdrop-blur lg:hidden">
-        <button class="rounded-md p-2 text-muted hover:text-fg" aria-label="Open menu" @click="mobileNav = true">
-          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-        </button>
-        <AppLogo class="h-6 w-6" />
-        <span class="font-display font-semibold">Trackr</span>
-      </header>
-      <main class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 lg:py-10">
-        <slot />
-      </main>
-    </div>
-  </div>
+    </template>
+    <slot />
+  </AppShell>
 </template>

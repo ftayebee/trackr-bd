@@ -36,6 +36,20 @@ abstract class TestCase extends BaseTestCase
         return [$user->fresh(), $workspace];
     }
 
+    /** A platform admin with confirmed two-factor sign-in. */
+    protected function platformAdmin(string $name = 'Root Admin'): User
+    {
+        $user = User::factory()->create(['name' => $name]);
+        $user->forceFill([
+            'is_admin' => true,
+            'two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'),
+            'two_factor_recovery_codes' => encrypt(json_encode(['aaaa-bbbb'])),
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        return $user->fresh();
+    }
+
     protected function makeContainer(Workspace $workspace, string $region = 'eu', string $plan = 'free'): Container
     {
         $region = Region::where('code', $region)->first();

@@ -7,6 +7,7 @@ use App\Jobs\WarmUpCertificateJob;
 use App\Models\Domain;
 use App\Services\DomainVerifier;
 use App\Services\Gateway\GatewayCerts;
+use App\Support\PlatformEvents;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -25,7 +26,7 @@ class CheckCertificates extends Command
     public function handle(GatewayCerts $certs, DomainVerifier $verifier): int
     {
         $updated = 0;
-        Domain::query()->where('kind', 'custom')->where('status', DomainStatus::Active)
+        Domain::query()->with('container.workspace')->where('kind', 'custom')->where('status', DomainStatus::Active)
             ->each(function (Domain $domain) use ($certs, $verifier, &$updated) {
                 $result = $certs->get($domain->host);
                 if (empty($result['current']['not_after'])) {
@@ -42,6 +43,9 @@ class CheckCertificates extends Command
                             .WarmUpCertificateJob::scrub((string) ($result['last_attempt']['error'] ?? 'unknown error')),
                     ])->save();
                     $verifier->notifyStatusChange($domain); // tracking on this host has stopped
+                    PlatformEvents::fire('certificate.expired', [
+                        'host' => $domain->host, 'workspace_id' => $domain->container?->workspace_id, 'reason' => $domain->status_reason,
+                    ]);
                     $this->warn("{$domain->host}: certificate expired");
                     $updated++;
 

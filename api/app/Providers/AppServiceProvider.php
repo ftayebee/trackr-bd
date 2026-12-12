@@ -17,6 +17,10 @@ use App\Services\Runtime\Docker\DockerCli;
 use App\Services\Runtime\DockerProvisioner;
 use App\Services\Runtime\SimulatedCertificateIssuer;
 use App\Services\Runtime\SimulatedProvisioner;
+use App\Services\Usage\InMemoryUsageSource;
+use App\Services\Usage\RedisUsageSource;
+use App\Services\Usage\UsageSource;
+use App\Support\Settings;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +37,9 @@ class AppServiceProvider extends ServiceProvider
             'memory' => new InMemoryRouteBus,
             default => throw new InvalidArgumentException('Unknown gateway bus: '.config('platform.gateway.bus')),
         });
+        $this->app->singleton(UsageSource::class, fn () => config('platform.gateway.bus') === 'redis'
+            ? new RedisUsageSource(config('platform.gateway.connection'))
+            : new InMemoryUsageSource);
         $this->app->bind(TlsProbe::class, fn () => new TlsProbe(
             config('platform.tls.gateway_address'),
             (int) config('platform.tls.gateway_port'),
@@ -64,5 +71,12 @@ class AppServiceProvider extends ServiceProvider
         // Password reset links point at the Nuxt app, not a Laravel view.
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim(config('platform.frontend_url'), '/')
             .'/reset-password?token='.$token.'&email='.urlencode($user->email));
+
+        // SMTP settings from Admin → Settings override .env once they are filled in.
+        try {
+            Settings::applyMailConfig();
+        } catch (\Throwable) {
+            // No settings table yet (fresh install, mid-migration): .env mail settings stand.
+        }
     }
 }

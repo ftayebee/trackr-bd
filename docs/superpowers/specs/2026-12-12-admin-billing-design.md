@@ -351,3 +351,8 @@ A `settings` key/value table: typed values, encrypted where secret, cached, audi
 - Exact API resource shapes, pagination format (follow the existing resources), and index choices.
 - Exact retry/backoff numbers for outbound webhooks, and the delivery log's retention job.
 - Whether Cashier's own migrations are used as-is or adapted (keep its table names if used).
+
+## Results (2026-12-12, branch `admin-billing`)
+
+- **Automated:** PHP 275/275 (Paddle API faked at the HTTP layer; webhooks signed with a test secret), Go `vet` + tests pass (metering, counter), `vue-tsc` clean.
+- **End-to-end against a Paddle sandbox: not run.** `api/.env` has no Paddle sandbox credentials yet. The run needs the owner's sandbox API key, client-side token, webhook secret and a tunnel (README, "Paddle (sandbox) setup"). Still to run: subscribe Pro monthly, upgrade to Business, schedule a downgrade, cancel and undo, full refund, manual one-off invoice, manual container-plan invoice paid with the test card.

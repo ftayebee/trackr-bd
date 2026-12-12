@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Services\Usage;
+
+use App\Models\Container;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Copies the gateway's hourly counters into usage_hourly (set, not add, so re-runs are safe),
+ * then re-evaluates limits for containers whose usage changed, whose window ended, or that are
+ * in grace (a blocked container gets no traffic, so the reset must not wait for traffic).
+ */
+class UsageRollup
+{
+    public function __construct(private readonly UsageSource $source, private readonly LimitEvaluator $limits) {}
+
+    public function run(CarbonInterface $now): void
+    {
+        $now = CarbonImmutable::instance($now)->utc();
+        $changed = [];
+
+        for ($i = 0; $i < 3; $i++) {
+            $hour = $now->startOfHour()->subHours($i);
+            $counts = $this->source->hour('gw:usage:'.$hour->format('YmdH'));
+            if (! $counts) {
+                continue;
+            }
+            $ids = Container::whereIn('public_id', array_keys($counts))->pluck('id', 'public_id');
+            $existing = DB::table('usage_hourly')->where('hour', $hour)->whereIn('container_id', $ids->values())->pluck('requests', 'container_id');
+
+            $rows = [];
+            foreach ($ids as $publicId => $id) {
+                $requests = (int) $counts[$publicId];
+                if ((int) ($existing[$id] ?? -1) !== $requests) {
+                    $rows[] = ['container_id' => $id, 'hour' => $hour, 'requests' => $requests];
+                    $changed[$id] = true;
+                }
+            }
+            if ($rows) {
+                DB::table('usage_hourly')->upsert($rows, ['container_id', 'hour'], ['requests']);
+            }
+        }
+
+        $due = Container::query()
+            ->where(fn ($q) => $q->whereIn('id', array_keys($changed))
+                ->orWhere('period_ends_at', '<=', $now)
+                ->orWhereIn('limit_state', ['grace', 'blocked']))
+            ->with(['plan', 'workspace'])
+            ->get();
+
+        foreach ($due as $container) {
+            $this->limits->evaluate($container, $now);
+        }
+    }
+}

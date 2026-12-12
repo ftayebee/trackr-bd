@@ -82,7 +82,7 @@ async function revoke(inv: Invitation) {
 <template>
   <div>
     <p class="label">{{ ws?.name }}</p>
-    <h1 class="font-display text-3xl font-semibold tracking-tight">Team</h1>
+    <h1 class="page-title">Team</h1>
     <p class="mt-1 text-sm text-muted">People with access to this workspace and what they can change.</p>
 
     <form v-if="auth.canManageMembers" class="card mt-8 grid gap-3 p-5 md:grid-cols-[1fr_200px_auto] md:items-start" @submit.prevent="sendInvite">

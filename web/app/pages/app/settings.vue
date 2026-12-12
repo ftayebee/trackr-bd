@@ -4,6 +4,8 @@ useSeoMeta({ title: 'Account · Trackr' })
 
 const auth = useAuth()
 const toast = useToast()
+const route = useRoute()
+const adminNeeds2fa = computed(() => route.query.setup2fa === '1' && auth.user?.is_admin && !auth.user?.two_factor_enabled)
 
 // --- profile
 const profile = reactive({ name: auth.user?.name ?? '', email: auth.user?.email ?? '' })
@@ -108,7 +110,7 @@ const showCodes = () => withConfirmedPassword(async () => {
 
 <template>
   <div class="max-w-3xl">
-    <h1 class="font-display text-3xl font-semibold tracking-tight">Account</h1>
+    <h1 class="page-title">Account</h1>
 
     <section class="card mt-8 p-6">
       <h2 class="font-display text-lg font-semibold">Profile</h2>
@@ -119,7 +121,10 @@ const showCodes = () => withConfirmedPassword(async () => {
       </form>
     </section>
 
-    <section class="card mt-6 p-6">
+    <section id="two-factor" class="card mt-6 p-6" :class="adminNeeds2fa ? 'ring-1 ring-warn/40' : ''">
+      <p v-if="adminNeeds2fa" class="mb-4 rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
+        The admin area needs two-factor sign-in. Set it up here, then open the admin again.
+      </p>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-display text-lg font-semibold">Two-factor authentication</h2>
@@ -172,6 +177,14 @@ const showCodes = () => withConfirmedPassword(async () => {
           <button class="btn-danger" @click="disable">Turn off</button>
         </template>
       </div>
+    </section>
+
+    <section class="card mt-6 flex flex-wrap items-center justify-between gap-4 p-6">
+      <div>
+        <h2 class="font-display text-lg font-semibold">Appearance</h2>
+        <p class="mt-1 text-sm text-muted">System follows your computer's light or dark setting. Saved in this browser.</p>
+      </div>
+      <UiThemeSwitch size="md" />
     </section>
 
     <section class="card mt-6 p-6">

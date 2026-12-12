@@ -1,0 +1,112 @@
+<?php
+
+use App\Http\Controllers\Admin\AuditLogAdminController;
+use App\Http\Controllers\Admin\ContainerAdminController;
+use App\Http\Controllers\Admin\CustomerAdminController;
+use App\Http\Controllers\Admin\DomainAdminController;
+use App\Http\Controllers\Admin\GatewayBillingAdminController;
+use App\Http\Controllers\Admin\InvoiceAdminController;
+use App\Http\Controllers\Admin\NotificationAdminController;
+use App\Http\Controllers\Admin\OverviewAdminController;
+use App\Http\Controllers\Admin\PaymentGatewayAdminController;
+use App\Http\Controllers\Admin\PlanAdminController;
+use App\Http\Controllers\Admin\SettingsAdminController;
+use App\Http\Controllers\Admin\SubscriptionAdminController;
+use App\Http\Controllers\Admin\UserAdminController;
+use Illuminate\Support\Facades\Route;
+
+// Mounted at /api/v1/admin behind auth:sanctum, admin, throttle:120,1 (bootstrap/app.php).
+
+Route::get('ping', fn () => ['ok' => true]);
+Route::get('overview', OverviewAdminController::class);
+Route::get('audit', AuditLogAdminController::class);
+
+Route::controller(UserAdminController::class)->prefix('users')->group(function () {
+    Route::get('/', 'index');
+    Route::get('{user}', 'show');
+    Route::patch('{user}', 'update');
+    Route::post('{user}/admin', 'setAdmin');
+    Route::post('{user}/reset-2fa', 'resetTwoFactor');
+    Route::post('{user}/disable', 'disable');
+    Route::post('{user}/enable', 'enable');
+    Route::post('{user}/password-reset', 'sendPasswordReset');
+});
+
+Route::controller(CustomerAdminController::class)->prefix('customers')->group(function () {
+    Route::get('/', 'index');
+    Route::get('{workspace}', 'show');
+    Route::patch('{workspace}', 'update');
+    Route::post('{workspace}/suspend', 'suspend');
+    Route::post('{workspace}/unsuspend', 'unsuspend');
+    Route::delete('{workspace}', 'destroy');
+    Route::get('{workspace}/activity', 'activity');
+});
+
+Route::controller(ContainerAdminController::class)->prefix('containers')->group(function () {
+    Route::get('/', 'index');
+    Route::get('{container}', 'show');
+    Route::post('{container}/pause', 'pause');
+    Route::post('{container}/resume', 'resume');
+    Route::post('{container}/disable', 'disable');
+    Route::delete('{container}', 'destroy');
+    Route::post('{container}/comp', 'comp');
+    Route::delete('{container}/comp', 'removeComp');
+});
+
+Route::controller(DomainAdminController::class)->prefix('domains')->group(function () {
+    Route::get('/', 'index');
+    Route::post('{domain}/check', 'check');
+});
+
+Route::get('settings', [SettingsAdminController::class, 'index']);
+Route::patch('settings', [SettingsAdminController::class, 'update']);
+Route::post('settings/paddle/sync', [SettingsAdminController::class, 'paddleSync'])->middleware('throttle:6,1');
+Route::post('settings/test-email', [SettingsAdminController::class, 'testEmail'])->middleware('throttle:10,1');
+
+Route::controller(NotificationAdminController::class)->prefix('notifications')->group(function () {
+    Route::get('/', 'index');
+    Route::post('channels', 'store');
+    Route::patch('channels/{channel}', 'update');
+    Route::delete('channels/{channel}', 'destroy');
+    Route::post('channels/{channel}/test', 'test')->middleware('throttle:10,1');
+    Route::put('routes', 'routes');
+    Route::get('deliveries', 'deliveries');
+    Route::post('deliveries/{delivery}/resend', 'resend');
+});
+
+Route::controller(PaymentGatewayAdminController::class)->prefix('payment-gateways')->group(function () {
+    Route::get('/', 'index');
+    Route::patch('{key}', 'update');
+    Route::post('{key}/test', 'test')->middleware('throttle:6,1');
+});
+Route::get('gateway-subscriptions', [GatewayBillingAdminController::class, 'subscriptions']);
+Route::get('gateway-invoices', [GatewayBillingAdminController::class, 'invoices']);
+
+Route::controller(PlanAdminController::class)->prefix('plans')->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'store');
+    Route::post('sync', 'syncAll');
+    Route::get('{plan}', 'show');
+    Route::patch('{plan}', 'update');
+    Route::delete('{plan}', 'destroy');
+    Route::put('{plan}/prices/{interval}', 'setPrice');
+    Route::post('{plan}/retire', 'retire');
+    Route::post('{plan}/unretire', 'unretire');
+    Route::post('{plan}/sync', 'sync');
+});
+
+Route::controller(SubscriptionAdminController::class)->prefix('subscriptions')->group(function () {
+    Route::get('/', 'index');
+    Route::post('{subscription}/change-plan', 'changePlan');
+    Route::post('{subscription}/cancel', 'cancel');
+    Route::post('{subscription}/pause', 'pause');
+    Route::post('{subscription}/resume', 'resume');
+});
+
+Route::controller(InvoiceAdminController::class)->prefix('invoices')->group(function () {
+    Route::get('/', 'index');
+    Route::post('manual', 'manual')->middleware('throttle:20,1');
+    Route::get('{transaction}', 'show')->whereNumber('transaction');
+    Route::get('{transaction}/pdf', 'pdf')->whereNumber('transaction');
+    Route::post('{transaction}/refund', 'refund')->whereNumber('transaction')->middleware('throttle:20,1');
+});

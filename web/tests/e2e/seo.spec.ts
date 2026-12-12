@@ -77,12 +77,12 @@ test.describe('SEO on the built landing page', () => {
     expect(xml).not.toContain('__tabs-fixture')
   })
 
-  test('robots.txt disallows only /app and the test fixture, not the auth screens', async ({ request }, info) => {
+  test('robots.txt disallows only /app, /admin and the test fixture, not the auth screens', async ({ request }, info) => {
     test.skip(info.project.name !== 'desktop', 'static resource, checked once')
     const res = await request.get('/robots.txt')
     expect(res.status()).toBe(200)
     const disallowed = [...(await res.text()).matchAll(/^Disallow:\s*(\S+)/gim)].map(m => m[1]).sort()
-    expect(disallowed).toEqual(['/__tabs-fixture', '/app'])
+    expect(disallowed).toEqual(['/__tabs-fixture', '/admin', '/app'])
   })
 
   test('the title is exactly the SEO title, with no site-name suffix', async ({ page }) => {

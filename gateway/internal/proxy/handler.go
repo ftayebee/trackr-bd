@@ -32,14 +32,24 @@ type target struct {
 	requestID string
 }
 
+// Counter records one request for a container (usage.Counter in production).
+type Counter interface{ Add(publicID string) }
+
 type handler struct {
-	table Lookuper
-	log   *slog.Logger
-	rp    *httputil.ReverseProxy
+	table   Lookuper
+	log     *slog.Logger
+	rp      *httputil.ReverseProxy
+	counter Counter
 }
 
 func New(t Lookuper, log *slog.Logger) http.Handler {
-	h := &handler{table: t, log: log}
+	return NewWithCounter(t, log, nil)
+}
+
+// NewWithCounter counts every request that reaches a container's upstream: not the
+// gateway's own answers (health, unknown host, blocked, disabled, not ready).
+func NewWithCounter(t Lookuper, log *slog.Logger, c Counter) http.Handler {
+	h := &handler{table: t, log: log, counter: c}
 	h.rp = &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			tg := pr.In.Context().Value(ctxKey{}).(target)
@@ -93,6 +103,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Retry-After", "30")
 		writeJSON(rec, http.StatusServiceUnavailable, map[string]string{"error": "container_not_running", "state": route.State})
 	default:
+		if h.counter != nil {
+			h.counter.Add(route.Container)
+		}
 		ctx := context.WithValue(r.Context(), ctxKey{}, target{
 			upstream:  &url.URL{Scheme: "http", Host: route.Upstream},
 			requestID: reqID,

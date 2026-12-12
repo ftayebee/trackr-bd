@@ -12,7 +12,9 @@ use App\Models\Container;
 use App\Models\Plan;
 use App\Models\Region;
 use App\Models\Workspace;
+use App\Services\Billing\SubscriptionManager;
 use App\Support\GtmConfig;
+use App\Support\Settings;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,16 +36,16 @@ class ContainerController extends Controller
         $this->authorize('manageInfrastructure', $workspace);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'region' => ['required', Rule::exists('regions', 'code')->where('active', true)],
+            'region' => ['sometimes', 'required', Rule::exists('regions', 'code')->where('active', true)],
             'gtm_config' => ['nullable', 'string', 'max:2000', $this->configRule()],
         ]);
 
         $container = DB::transaction(function () use ($workspace, $data) {
-            $region = Region::where('code', $data['region'])->firstOrFail();
+            $region = Region::where('code', $data['region'] ?? Settings::get('defaults.region'))->firstOrFail();
             $container = $workspace->containers()->create([
                 'name' => $data['name'],
                 'region_id' => $region->id,
-                'plan_id' => Plan::default()->id,
+                'plan_id' => (Plan::where('code', Settings::get('defaults.plan'))->first() ?? Plan::default())->id,
                 'status' => ContainerStatus::AwaitingConfig,
             ]);
 
@@ -64,7 +66,7 @@ class ContainerController extends Controller
             $this->applyConfig($container, $data['gtm_config']);
         }
 
-        AuditLog::record('container.created', $container, $workspace, ['name' => $container->name, 'region' => $data['region']]);
+        AuditLog::record('container.created', $container, $workspace, ['name' => $container->name, 'region' => $container->region->code]);
 
         return (new ContainerResource($container->fresh()->load(['region', 'plan', 'domains.container.region'])))
             ->additional(['api_key' => $apiKey])
@@ -112,6 +114,14 @@ class ContainerController extends Controller
     public function destroy(Container $container)
     {
         $this->authorize('delete', $container);
+        // Billing stops now; the rest of the period is not refunded.
+        try {
+            app(SubscriptionManager::class)->stopBillingForDeletion($container);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['error' => 'paddle_error', 'message' => 'Could not stop billing for this container, so it was not deleted. Try again in a minute.'], 502);
+        }
 
         $hosts = $container->domains()->pluck('host')->all();
         AuditLog::record('container.deleted', $container, $container->workspace, ['name' => $container->name]);

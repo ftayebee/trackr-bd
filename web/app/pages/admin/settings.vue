@@ -1,0 +1,221 @@
+<script setup lang="ts">
+import type { Plan, Region } from '~/utils/types'
+
+definePageMeta({ layout: 'admin', middleware: 'admin' })
+useSeoMeta({ title: 'Settings · Admin · Trackr' })
+
+interface Secret { set: boolean, hint: string }
+interface SettingsData {
+  company: { legal_name: string, address: string, tax_id: string, support_email: string, logo_url: string }
+  signup: { open: boolean, allowed_domains: string[] }
+  defaults: { region: string, plan: string }
+  limits: { warn_percent: number, warn2_percent: number, block_percent: number, grace_days: number }
+  maintenance: { enabled: boolean, message: string }
+  mail: { host: string, port: number, username: string, password: Secret, encryption: string, from_address: string, from_name: string }
+  billing: { last_sync_at: string }
+  paddle?: PaddleStatus
+}
+interface PaddleStatus {
+  environment: 'sandbox' | 'live'
+  api_key: boolean
+  client_side_token: boolean
+  webhook_secret: boolean
+  webhook_url: string
+  last_webhook_at: string | null
+  last_sync_at: string | null
+}
+
+const toast = useToast()
+const data = ref<SettingsData | null>(null)
+const errors = ref<Record<string, string[]>>({})
+const saving = ref<string | null>(null)
+const regions = ref<Region[]>([])
+const plans = ref<Plan[]>([])
+const domainsText = ref('')
+const mailPassword = ref('')
+const testTo = ref('')
+const platform = usePlatform()
+
+function set(d: SettingsData) {
+  data.value = d
+  domainsText.value = d.signup.allowed_domains.join('\n')
+  mailPassword.value = ''
+}
+onMounted(async () => {
+  const [s, r, p] = await Promise.all([
+    api<{ data: SettingsData }>('/api/v1/admin/settings'),
+    api<{ data: Region[] }>('/api/v1/regions'),
+    api<{ data: Plan[] }>('/api/v1/plans'),
+  ])
+  set(s.data)
+  regions.value = r.data
+  plans.value = p.data
+})
+
+async function save(section: string, body: Record<string, any>) {
+  errors.value = {}
+  saving.value = section
+  try {
+    set((await api<{ data: SettingsData }>('/api/v1/admin/settings', { method: 'PATCH', body })).data)
+    toast.ok('Settings saved')
+    if (section === 'maintenance' || section === 'signup') platform.load(true)
+  } catch (e) {
+    const err = toApiError(e)
+    errors.value = err.errors
+    if (!Object.keys(err.errors).length) toast.bad(err.message)
+  } finally { saving.value = null }
+}
+function saveSignup() {
+  save('signup', { signup: { open: data.value!.signup.open, allowed_domains: domainsText.value.split(/[\s,]+/).filter(Boolean) } })
+}
+function saveMail() {
+  const { password: _p, ...mail } = data.value!.mail
+  save('mail', { mail: { ...mail, password: mailPassword.value || null } })
+}
+async function sendTest() {
+  try {
+    const res = await api<{ message: string }>('/api/v1/admin/settings/test-email', { method: 'POST', body: { to: testTo.value } })
+    toast.ok(res.message)
+  } catch (e) {
+    const err = toApiError(e)
+    toast.bad(err.errors.to?.[0] ?? err.message)
+  }
+}
+const syncing = ref(false)
+async function paddleSync() {
+  syncing.value = true
+  try {
+    const res = await api<{ message: string, data: SettingsData }>('/api/v1/admin/settings/paddle/sync', { method: 'POST' })
+    data.value!.paddle = res.data.paddle
+    toast.ok(res.message || 'Synced with Paddle')
+  } catch (e) { toast.bad(toApiError(e).message) } finally { syncing.value = false }
+}
+async function copyWebhookUrl() {
+  await navigator.clipboard.writeText(data.value!.paddle!.webhook_url)
+  toast.ok('Webhook URL copied')
+}
+
+const err = (k: string) => errors.value[k]
+</script>
+
+<template>
+  <div>
+    <AdminPageHeader title="Settings" subtitle="Platform-wide settings. Changes apply at once and are recorded in the audit log." />
+    <div v-if="!data" class="card mt-6 h-64 animate-pulse" />
+    <div v-else class="mt-6 space-y-6">
+      <section class="card p-6">
+        <h2 class="font-display text-lg font-semibold">Company</h2>
+        <p class="mt-1 text-sm text-muted">Shown on invoices and emails.</p>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <UiField id="s-legal" label="Legal name" :error="err('company.legal_name')"><input id="s-legal" v-model="data.company.legal_name" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-tax" label="Tax ID" :error="err('company.tax_id')"><input id="s-tax" v-model="data.company.tax_id" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-support" label="Support email" :error="err('company.support_email')"><input id="s-support" v-model="data.company.support_email" type="email" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-logo" label="Logo URL" :error="err('company.logo_url')"><input id="s-logo" v-model="data.company.logo_url" type="url" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-address" label="Address" class="sm:col-span-2" :error="err('company.address')"><textarea id="s-address" v-model="data.company.address" rows="3" class="input mt-1.5 w-full" /></UiField>
+        </div>
+        <button class="btn-ghost mt-4" :disabled="saving === 'company'" @click="save('company', { company: data.company })">Save company</button>
+      </section>
+
+      <section class="card p-6">
+        <h2 class="font-display text-lg font-semibold">Sign-up</h2>
+        <label class="mt-4 flex items-center gap-3 text-sm">
+          <input v-model="data.signup.open" type="checkbox" class="h-4 w-4 accent-[var(--color-signal)]">
+          Anyone can create an account
+        </label>
+        <p class="mt-1 text-xs text-faint">When closed, only people with a pending invitation can sign up.</p>
+        <UiField id="s-domains" class="mt-4" label="Allowed email domains (optional)" hint="One per line. Leave empty to allow any domain." :error="err('signup.allowed_domains')">
+          <textarea id="s-domains" v-model="domainsText" rows="3" class="input mono mt-1.5 w-full text-xs" placeholder="acme.com" />
+        </UiField>
+        <button class="btn-ghost mt-4" :disabled="saving === 'signup'" @click="saveSignup">Save sign-up</button>
+      </section>
+
+      <section class="card p-6">
+        <h2 class="font-display text-lg font-semibold">Defaults for new containers</h2>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <UiField id="s-region" label="Region" :error="err('defaults.region')">
+            <select id="s-region" v-model="data.defaults.region" class="input mt-1.5 w-full"><option v-for="r in regions" :key="r.code" :value="r.code">{{ r.name }}</option></select>
+          </UiField>
+          <UiField id="s-plan" label="Plan" :error="err('defaults.plan')">
+            <select id="s-plan" v-model="data.defaults.plan" class="input mt-1.5 w-full"><option v-for="p in plans" :key="p.code" :value="p.code">{{ p.name }}</option></select>
+          </UiField>
+        </div>
+        <button class="btn-ghost mt-4" :disabled="saving === 'defaults'" @click="save('defaults', { defaults: data.defaults })">Save defaults</button>
+      </section>
+
+      <section class="card p-6">
+        <h2 class="font-display text-lg font-semibold">Usage limits</h2>
+        <p class="mt-1 text-sm text-muted">Warnings go to the workspace's owners, admins and developers. Free containers are blocked at the block level; paid ones after the grace period.</p>
+        <div class="mt-4 grid gap-4 sm:grid-cols-4">
+          <UiField id="s-w1" label="First warning (%)" :error="err('limits.warn_percent')"><input id="s-w1" v-model.number="data.limits.warn_percent" type="number" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-w2" label="Second warning (%)" :error="err('limits.warn2_percent')"><input id="s-w2" v-model.number="data.limits.warn2_percent" type="number" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-block" label="Block at (%)" :error="err('limits.block_percent')"><input id="s-block" v-model.number="data.limits.block_percent" type="number" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-grace" label="Grace for paid (days)" :error="err('limits.grace_days')"><input id="s-grace" v-model.number="data.limits.grace_days" type="number" class="input mt-1.5 w-full"></UiField>
+        </div>
+        <button class="btn-ghost mt-4" :disabled="saving === 'limits'" @click="save('limits', { limits: data.limits })">Save limits</button>
+      </section>
+
+      <section class="card p-6">
+        <h2 class="font-display text-lg font-semibold">Maintenance banner</h2>
+        <label class="mt-4 flex items-center gap-3 text-sm">
+          <input v-model="data.maintenance.enabled" type="checkbox" class="h-4 w-4 accent-[var(--color-signal)]">
+          Show the banner on every customer's dashboard
+        </label>
+        <UiField id="s-maint" class="mt-4" label="Message" :error="err('maintenance.message')">
+          <textarea id="s-maint" v-model="data.maintenance.message" rows="2" class="input mt-1.5 w-full" placeholder="Planned maintenance on the EU region, 02:00–02:30 UTC." />
+        </UiField>
+        <button class="btn-ghost mt-4" :disabled="saving === 'maintenance'" @click="save('maintenance', { maintenance: data.maintenance })">Save banner</button>
+      </section>
+
+      <section class="card p-6">
+        <h2 class="font-display text-lg font-semibold">Email delivery</h2>
+        <p class="mt-1 text-sm text-muted">SMTP server for every email Trackr sends. Empty host means the server's own mail settings are used.</p>
+        <div class="mt-4 grid gap-4 sm:grid-cols-3">
+          <UiField id="s-host" label="SMTP host" :error="err('mail.host')"><input id="s-host" v-model="data.mail.host" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-port" label="Port" :error="err('mail.port')"><input id="s-port" v-model.number="data.mail.port" type="number" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-enc" label="Encryption" :error="err('mail.encryption')">
+            <select id="s-enc" v-model="data.mail.encryption" class="input mt-1.5 w-full"><option value="tls">TLS (STARTTLS)</option><option value="ssl">SSL</option><option value="">None</option></select>
+          </UiField>
+          <UiField id="s-user" label="Username" :error="err('mail.username')"><input id="s-user" v-model="data.mail.username" class="input mt-1.5 w-full" autocomplete="off"></UiField>
+          <UiField id="s-pass" label="Password" :hint="data.mail.password.set ? `Saved (ends in ${data.mail.password.hint}). Leave empty to keep it.` : 'Not set.'" :error="err('mail.password')">
+            <input id="s-pass" v-model="mailPassword" type="password" class="input mt-1.5 w-full" autocomplete="new-password">
+          </UiField>
+          <div />
+          <UiField id="s-from" label="From address" :error="err('mail.from_address')"><input id="s-from" v-model="data.mail.from_address" type="email" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-fromname" label="From name" :error="err('mail.from_name')"><input id="s-fromname" v-model="data.mail.from_name" class="input mt-1.5 w-full"></UiField>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <button class="btn-ghost" :disabled="saving === 'mail'" @click="saveMail">Save email delivery</button>
+          <button v-if="data.mail.password.set" class="btn-ghost text-bad" :disabled="saving === 'mail'" @click="save('mail', { mail: { password: { clear: true } } })">Remove password</button>
+          <span class="mx-2 h-5 w-px bg-line" />
+          <input v-model="testTo" type="email" class="input w-56" placeholder="you@example.com" aria-label="Send a test email to">
+          <button class="btn-ghost" :disabled="!testTo" @click="sendTest">Send test email</button>
+        </div>
+      </section>
+
+      <section class="card p-6">
+        <h2 class="font-display text-lg font-semibold">Paddle</h2>
+        <p class="mt-1 text-sm text-muted">Keys live in <code class="mono">api/.env</code> and are never shown here.</p>
+        <p v-if="!data.paddle" class="mt-4 text-sm text-muted">Billing is not set up yet.</p>
+        <template v-else>
+          <dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+            <div><dt class="label">Environment</dt><dd class="mt-1 capitalize">{{ data.paddle.environment }}</dd></div>
+            <div v-for="k in (['api_key', 'client_side_token', 'webhook_secret'] as const)" :key="k">
+              <dt class="label">{{ { api_key: 'API key', client_side_token: 'Client-side token', webhook_secret: 'Webhook secret' }[k] }}</dt>
+              <dd class="mt-1" :class="data.paddle[k] ? 'text-ok' : 'text-bad'">{{ data.paddle[k] ? 'Set' : 'Missing' }}</dd>
+            </div>
+            <div class="sm:col-span-2">
+              <dt class="label">Webhook URL (add it as a notification destination in Paddle)</dt>
+              <dd class="mt-1 flex items-center gap-2">
+                <code class="mono truncate">{{ data.paddle.webhook_url }}</code>
+                <button type="button" class="btn-ghost px-2 py-1 text-xs" @click="copyWebhookUrl">Copy</button>
+              </dd>
+            </div>
+            <div><dt class="label">Last webhook</dt><dd class="mt-1">{{ data.paddle.last_webhook_at ? fmtDate(data.paddle.last_webhook_at) : 'None received yet' }}</dd></div>
+            <div><dt class="label">Last sync</dt><dd class="mt-1">{{ data.paddle.last_sync_at ? fmtDate(data.paddle.last_sync_at) : 'Never' }}</dd></div>
+          </dl>
+          <button class="btn-ghost mt-5" :disabled="syncing || !data.paddle.api_key" @click="paddleSync">{{ syncing ? 'Syncing…' : 'Sync subscriptions and invoices now' }}</button>
+        </template>
+      </section>
+    </div>
+  </div>
+</template>

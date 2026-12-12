@@ -17,6 +17,11 @@ class Workspace extends Model
 {
     use HasFactory, HasUuids, SoftDeletes;
 
+    protected function casts(): array
+    {
+        return ['suspended_at' => 'datetime'];
+    }
+
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
@@ -30,6 +35,17 @@ class Workspace extends Model
     public function invitations(): HasMany
     {
         return $this->hasMany(WorkspaceInvitation::class);
+    }
+
+    public function billingAccount(): BelongsTo
+    {
+        return $this->belongsTo(BillingAccount::class);
+    }
+
+    /** Where invoices go: the linked billing account's email, else the owner's. */
+    public function billingEmail(): string
+    {
+        return $this->billingAccount?->email ?? $this->owner->email;
     }
 
     public function containers(): HasMany

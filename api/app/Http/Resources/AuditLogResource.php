@@ -18,6 +18,7 @@ class AuditLogResource extends JsonResource
             'subject_type' => $this->subject_type,
             'subject_id' => $this->subject_id,
             'properties' => $this->properties,
+            'workspace' => $this->whenLoaded('workspace', fn () => $this->workspace ? ['id' => $this->workspace->id, 'name' => $this->workspace->name] : null),
             'created_at' => $this->created_at,
         ];
     }

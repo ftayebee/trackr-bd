@@ -17,10 +17,13 @@ export interface Workspace {
   role: Role
   containers_count?: number
   members_count?: number
+  suspended?: boolean
+  suspended_reason?: string | null
 }
 
 export interface Region { id: number, code: string, name: string, location: string, ingress_host: string }
-export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, log_retention_days: number, replicas: number, price_monthly_cents: number | null }
+export interface PlanPrice { amount_cents: number, price_id: string | null }
+export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, log_retention_days: number, replicas: number, features: string[], prices: { month: PlanPrice | null, year: PlanPrice | null } }
 
 export type ContainerStatus = 'awaiting_config' | 'provisioning' | 'running' | 'paused' | 'disabled' | 'error'
 export type DomainStatus = 'pending_dns' | 'dns_mismatch' | 'proxied_detected' | 'caa_blocked' | 'dns_ok' | 'issuing' | 'active' | 'acme_failed' | 'expired_unverified'
@@ -49,6 +52,7 @@ export interface Domain {
 }
 
 export interface Container {
+  usage?: Usage
   id: string
   public_id: string
   workspace_id: string
@@ -56,6 +60,7 @@ export interface Container {
   status: ContainerStatus
   status_reason: string | null
   limit_state: string
+  domains_grace_until?: string | null
   has_config: boolean
   gtm_container_id: string | null
   builtin_url: string
@@ -74,3 +79,94 @@ export interface Container {
 export interface Member { id: number, name: string, email: string, role: Role, two_factor_enabled: boolean, joined_at: string }
 export interface Invitation { id: string, email: string, role: Role, workspace: { id: string, name: string }, invited_by: string, expires_at: string, pending: boolean }
 export interface AuditEntry { id: number, action: string, actor: { id: number, name: string } | null, subject_type: string | null, subject_id: string | null, properties: Record<string, any> | null, created_at: string }
+
+export interface PlanRef { code: string, name: string }
+export interface BillingPlanOption {
+  code: string, name: string, request_limit: number, domain_limit: number, features: string[], prices: Plan['prices']
+  bdt: { month: number | null, year: number | null }
+}
+export interface GatewayOption { key: string, label: string, currency: 'USD' | 'BDT', renews: 'auto' | 'invoice' }
+export interface OpenInvoice { id: number, number: string, amount_minor: number, currency: string, due_at: string | null }
+export interface LocalSubscription {
+  status: 'pending' | 'active' | 'past_due' | 'canceled' | 'ended'
+  gateway: string
+  currency: 'USD' | 'BDT'
+  amount_minor: number
+  plan: PlanRef
+  interval: 'month' | 'year'
+  renews: 'auto' | 'invoice'
+  period_end: string | null
+  cancel_at_period_end: boolean
+  grace_ends_at: string | null
+  scheduled: { plan: PlanRef, interval: 'month' | 'year' } | null
+  open_invoice: OpenInvoice | null
+}
+export interface GatewayInvoiceRow {
+  id: number
+  number: string
+  container: { id: string, name: string, deleted: boolean } | null
+  plan: PlanRef
+  interval: 'month' | 'year'
+  amount_minor: number
+  currency: string
+  status: 'open' | 'paid' | 'void' | 'paid_late'
+  period_start: string | null
+  period_end: string | null
+  due_at: string | null
+  paid_at: string | null
+  paid_gateway: string | null
+  reference: string | null
+}
+export interface ContainerBilling {
+  plan: PlanRef
+  interval: 'month' | 'year' | null
+  status: string | null
+  next_billed_at: string | null
+  next_amount_cents: number | null
+  scheduled: { plan: PlanRef, interval: 'month' | 'year', at: string } | null
+  cancel_at: string | null
+  past_due: boolean
+  paused_by_suspension: boolean
+  comped: boolean
+  comped_until: string | null
+  can_manage: boolean
+  available: BillingPlanOption[]
+  gateway: string | null
+  gateways: GatewayOption[]
+  local: LocalSubscription | null
+  billing_phone: string | null
+}
+export interface CheckoutParams {
+  client_token: string
+  environment: 'sandbox' | 'production'
+  price_id: string
+  customer_id: string
+  email: string
+  custom_data: Record<string, string | number>
+}
+
+export interface Invoice {
+  id: number
+  paddle_id: string
+  invoice_number: string | null
+  status: string
+  total_cents: number
+  tax_cents: number
+  currency: string
+  billed_at: string
+  refund_status: string | null
+  kind: 'one_off' | 'container_plan' | null
+  pay_url: string | null
+  container?: { id: string, name: string } | null
+}
+
+export type LimitState = 'ok' | 'warn_80' | 'warn_100' | 'grace' | 'blocked'
+export interface Usage {
+  requests: number
+  limit: number
+  percent: number
+  state: LimitState
+  window_started_at: string | null
+  window_ends_at: string | null
+  grace_ends_at: string | null
+}

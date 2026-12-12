@@ -46,7 +46,7 @@ function detail(e: AuditEntry) {
 <template>
   <div>
     <p class="label">{{ auth.workspace?.name }}</p>
-    <h1 class="font-display text-3xl font-semibold tracking-tight">Activity</h1>
+    <h1 class="page-title">Activity</h1>
     <p class="mt-1 text-sm text-muted">Who changed what in this workspace.</p>
 
     <p v-if="error" class="mt-8 text-sm text-muted">{{ error }}</p>

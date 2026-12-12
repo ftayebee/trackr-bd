@@ -19,9 +19,20 @@ class PlanResource extends JsonResource
             'domain_limit' => $this->domain_limit,
             'log_retention_days' => $this->log_retention_days,
             'replicas' => $this->replicas,
-            'price_monthly_cents' => $this->price_monthly_cents,
-            'price_annual_cents' => $this->price_annual_cents,
             'features' => $this->features ?? [],
+            'prices' => self::prices($this->resource),
         ];
+    }
+
+    /** Active prices by interval: {month: {amount_cents, price_id}|null, year: …}. */
+    public static function prices(Plan $plan): array
+    {
+        $out = [];
+        foreach (['month', 'year'] as $interval) {
+            $price = $plan->activePrice($interval);
+            $out[$interval] = $price ? ['amount_cents' => $price->amount_cents, 'price_id' => $price->paddle_price_id] : null;
+        }
+
+        return $out;
     }
 }

@@ -17,6 +17,8 @@ class CatalogController extends Controller
 
     public function plans()
     {
-        return PlanResource::collection(Plan::where('public', true)->orderBy('sort')->get());
+        return PlanResource::collection(
+            Plan::with('activePrices')->where('public', true)->whereNull('retired_at')->orderBy('sort')->get()
+        );
     }
 }
