@@ -39,6 +39,8 @@ useSeoMeta({
   ogLocale: bn ? 'bn_BD' : 'en_US',
   ogLocaleAlternate: bn ? 'en_US' : 'bn_BD',
   twitterCard: 'summary_large_image',
+  // The landing page is light (see main.css), unlike the app.head default.
+  themeColor: '#f7f9fa',
   twitterTitle: title,
   twitterDescription: description,
 })
@@ -66,7 +68,7 @@ useSchemaOrg([
   <div class="min-h-dvh bg-ink text-fg">
     <a
       href="#main"
-      class="sr-only z-50 rounded-lg bg-signal px-4 py-2 text-sm font-medium text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      class="sr-only z-50 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
     >
       {{ t('meta.skipToContent') }}
     </a>

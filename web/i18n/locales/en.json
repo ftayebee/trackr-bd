@@ -18,9 +18,11 @@
     "sentence": "{text}."
   },
   "lang": {
-    "switchLabel": "বাংলা",
-    "switchAria": "বাংলা: এই পেজটি বাংলায় পড়ুন",
-    "navLabel": "Language"
+    "navLabel": "Language",
+    "en": "EN",
+    "bn": "বাং",
+    "enName": "English",
+    "bnName": "বাংলা"
   },
   "header": {
     "home": "Trackr home",
@@ -36,6 +38,7 @@
     "blurb": "Managed server-side Google Tag Manager hosting on your own first-party domain. Pre-launch. Plans and limits are final at launch.",
     "product": "Product",
     "compare": "Compare",
+    "resources": "Resources",
     "account": "Account",
     "links": {
       "journey": "How a hit travels",
@@ -43,10 +46,13 @@
       "integrations": "Integrations",
       "plans": "Plans",
       "compare": "How Trackr compares",
-      "migrate": "Migrate"
+      "migrate": "Migrate",
+      "security": "Security",
+      "faq": "FAQ"
     },
     "copyright": "© {year} Trackr (working name)",
-    "trademark": "Google Tag Manager is a trademark of Google LLC. Trackr is not affiliated with Google."
+    "trademark": "Google Tag Manager is a trademark of Google LLC. Trackr is not affiliated with Google.",
+    "backToTop": "Back to top"
   },
   "hero": {
     "badge": "Server-side GTM hosting · pre-launch",

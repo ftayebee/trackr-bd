@@ -1,55 +1,96 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const year = new Date().getFullYear()
+
+// Every link points at a section of this page or an existing route; the footer adds no pages of its own.
+const columns = computed(() => [
+  {
+    id: 'product',
+    title: t('footer.product'),
+    links: [
+      { href: '#journey', label: t('footer.links.journey') },
+      { href: '#tour', label: t('footer.links.tour') },
+      { href: '#integrations', label: t('footer.links.integrations') },
+      { href: '#plans', label: t('footer.links.plans') },
+    ],
+  },
+  {
+    id: 'compare',
+    title: t('footer.compare'),
+    links: [
+      { href: '#compare', label: t('footer.links.compare') },
+      { href: '#migrate', label: t('footer.links.migrate') },
+    ],
+  },
+  {
+    id: 'resources',
+    title: t('footer.resources'),
+    links: [
+      { href: '#security', label: t('footer.links.security') },
+      { href: '#faq', label: t('footer.links.faq') },
+    ],
+  },
+  {
+    id: 'account',
+    title: t('footer.account'),
+    links: [
+      { to: '/register', label: t('common.startFree') },
+      { to: '/login', label: t('common.signIn') },
+    ],
+  },
+])
 </script>
 
 <template>
-  <footer class="border-t border-line">
-    <div class="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-12 sm:px-8 md:flex-row md:justify-between">
-      <div class="max-w-sm">
-        <LandingLogo />
-        <p class="mt-4 text-sm leading-relaxed text-muted">
-          {{ t('footer.blurb') }}
-        </p>
+  <footer class="border-t border-line bg-ink-2">
+    <div class="mx-auto max-w-6xl px-5 sm:px-8">
+      <!-- brand + link columns -->
+      <div class="grid gap-12 pb-14 pt-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,2fr)] lg:gap-16">
+        <div class="max-w-sm">
+          <LandingLogo :height="36" />
+          <p class="mt-5 text-sm leading-relaxed text-muted">{{ t('footer.blurb') }}</p>
+          <div class="mt-6 flex items-center gap-3">
+            <span class="text-xs font-medium text-muted" aria-hidden="true">{{ t('lang.navLabel') }}</span>
+            <LandingLangSwitch />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4">
+          <nav v-for="col in columns" :key="col.id" :aria-labelledby="`footer-${col.id}`">
+            <h2 :id="`footer-${col.id}`" class="text-[13px] font-semibold text-fg">{{ col.title }}</h2>
+            <ul class="mt-4 space-y-3 text-sm">
+              <li v-for="l in col.links" :key="l.label">
+                <NuxtLink v-if="'to' in l" :to="l.to" class="footer-link">{{ l.label }}</NuxtLink>
+                <a v-else :href="l.href" class="footer-link">{{ l.label }}</a>
+              </li>
+            </ul>
+          </nav>
+        </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-10 text-sm sm:grid-cols-4 sm:gap-12">
-        <nav aria-labelledby="footer-product">
-          <h2 id="footer-product" class="mono text-[11px] uppercase tracking-[0.14em] text-muted">{{ t('footer.product') }}</h2>
-          <ul class="mt-4 space-y-2.5">
-            <li><a href="#journey" class="text-fg/90 hover:text-fg">{{ t('footer.links.journey') }}</a></li>
-            <li><a href="#tour" class="text-fg/90 hover:text-fg">{{ t('footer.links.tour') }}</a></li>
-            <li><a href="#integrations" class="text-fg/90 hover:text-fg">{{ t('footer.links.integrations') }}</a></li>
-            <li><a href="#plans" class="text-fg/90 hover:text-fg">{{ t('footer.links.plans') }}</a></li>
-          </ul>
-        </nav>
-        <nav aria-labelledby="footer-compare">
-          <h2 id="footer-compare" class="mono text-[11px] uppercase tracking-[0.14em] text-muted">{{ t('footer.compare') }}</h2>
-          <ul class="mt-4 space-y-2.5">
-            <li><a href="#compare" class="text-fg/90 hover:text-fg">{{ t('footer.links.compare') }}</a></li>
-            <li><a href="#migrate" class="text-fg/90 hover:text-fg">{{ t('footer.links.migrate') }}</a></li>
-          </ul>
-        </nav>
-        <nav aria-labelledby="footer-account">
-          <h2 id="footer-account" class="mono text-[11px] uppercase tracking-[0.14em] text-muted">{{ t('footer.account') }}</h2>
-          <ul class="mt-4 space-y-2.5">
-            <li><NuxtLink to="/register" class="text-fg/90 hover:text-fg">{{ t('common.startFree') }}</NuxtLink></li>
-            <li><NuxtLink to="/login" class="text-fg/90 hover:text-fg">{{ t('common.signIn') }}</NuxtLink></li>
-          </ul>
-        </nav>
-        <nav aria-labelledby="footer-language">
-          <h2 id="footer-language" class="mono text-[11px] uppercase tracking-[0.14em] text-muted">{{ t('lang.navLabel') }}</h2>
-          <ul class="mt-4 space-y-2.5">
-            <li><LandingLangSwitch class="text-fg/90 underline-offset-4 hover:text-fg hover:underline" /></li>
-          </ul>
-        </nav>
-      </div>
-    </div>
-    <div class="border-t border-line">
-      <div class="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-6 text-xs text-muted sm:flex-row sm:justify-between sm:px-8">
-        <p>{{ t('footer.copyright', { year }) }}</p>
-        <p>{{ t('footer.trademark') }}</p>
+      <!-- legal row -->
+      <div class="flex flex-col gap-3 border-t border-line py-6 text-xs leading-relaxed text-muted md:flex-row md:items-center md:justify-between md:gap-8">
+        <p class="shrink-0">{{ t('footer.copyright', { year }) }}</p>
+        <p class="md:text-center">{{ t('footer.trademark') }}</p>
+        <a href="#top" class="footer-link inline-flex shrink-0 items-center gap-1.5 self-start md:self-auto">
+          {{ t('footer.backToTop') }}
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4" /></svg>
+        </a>
       </div>
     </div>
   </footer>
 </template>
+
+<style scoped>
+.footer-link {
+  color: var(--color-muted);
+  border-radius: 4px;
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  transition: color .2s, text-decoration-color .2s;
+}
+.footer-link:hover { color: var(--color-fg); text-decoration-color: var(--color-signal); }
+@media (prefers-reduced-motion: reduce) { .footer-link { transition: none; } }
+</style>

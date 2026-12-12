@@ -14,7 +14,7 @@ onMounted(initMotion)
     <!-- backdrop: faint grid + two soft glows -->
     <div class="hero-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
     <div
-      class="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[520px] w-[900px] -translate-x-1/2 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-server)_6%,transparent),transparent)]"
+      class="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[520px] w-[900px] -translate-x-1/2 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-accent)_14%,transparent),transparent)]"
       aria-hidden="true"
     />
 

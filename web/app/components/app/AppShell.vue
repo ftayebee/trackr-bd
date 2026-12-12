@@ -84,12 +84,11 @@ const ACTIVE = 'bg-white/15 text-white ring-1 ring-inset ring-white/20 shadow-sm
       <div class="grain pointer-events-none absolute inset-0" />
 
       <NuxtLink :to="home" class="relative flex h-16 shrink-0 items-center gap-3 px-5">
-        <span class="relative grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-300 to-brand-600 shadow-[0_6px_20px_-4px_rgb(39_187_169/.6)]">
-          <AppLogo class="size-6" bare />
-        </span>
+        <!-- The sidebar is dark teal in both themes: the mark, then the light wordmark, which fades out when collapsed. -->
+        <AppBrandLogo part="icon" :height="36" eager alt="" class="relative shrink-0" />
         <span class="min-w-0 transition-opacity duration-200" :class="collapsed && 'lg:pointer-events-none lg:opacity-0'">
-          <span class="block font-display text-[15px] font-extrabold leading-tight tracking-tight text-white">Trackr</span>
-          <span class="block text-[11px] font-medium text-brand-200">{{ subtitle }}</span>
+          <AppBrandLogo part="wordmark" tone="light" :height="18" eager />
+          <span class="mt-1 block text-[11px] font-medium text-brand-200">{{ subtitle }}</span>
         </span>
       </NuxtLink>
 

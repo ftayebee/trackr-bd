@@ -13,11 +13,9 @@ import { Globe, LockKeyhole, Server, ShieldCheck } from 'lucide-vue-next'
       <div class="float absolute bottom-[12%] right-[28%] size-20 rounded-full bg-white/10 ring-1 ring-white/20 backdrop-blur-md [animation-delay:-4s]" />
       <div class="float absolute left-[56%] top-[34%] size-6 rounded-full bg-brand-300/70 [animation-delay:-1s]" />
 
-      <NuxtLink to="/" class="relative flex items-center gap-3">
-        <span class="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-300 to-brand-600 shadow-[0_10px_30px_-6px_rgb(39_187_169/.7)]">
-          <AppLogo class="size-7" bare />
-        </span>
-        <span class="font-display text-xl font-extrabold text-white">Trackr</span>
+      <!-- The brand panel is dark in both themes: the full logo with its light wordmark. -->
+      <NuxtLink to="/" class="relative inline-flex self-start">
+        <AppBrandLogo tone="light" :height="44" eager />
       </NuxtLink>
 
       <div class="relative max-w-lg">
@@ -41,8 +39,9 @@ import { Globe, LockKeyhole, Server, ShieldCheck } from 'lucide-vue-next'
     <section class="relative flex items-center justify-center px-6 py-12">
       <div class="absolute right-4 top-4"><UiThemeSwitch /></div>
       <div class="auth-form w-full max-w-sm">
-        <NuxtLink to="/" class="mb-8 inline-grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-700 lg:hidden">
-          <AppLogo class="size-7" bare />
+        <!-- Phones and tablets (no brand panel): the logo on the page, navy or light by theme. -->
+        <NuxtLink to="/" class="mb-8 inline-flex lg:hidden">
+          <AppBrandLogo tone="auto" :height="36" />
         </NuxtLink>
         <slot />
         <p class="mt-8 flex items-center gap-2 text-xs text-muted">

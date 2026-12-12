@@ -3,6 +3,7 @@
  * Static SVG version of the hero scene. Server-rendered, so the hero is never an empty box:
  * it shows before the WebGL canvas is ready and stays if WebGL is unavailable.
  * Dashes drift along the paths with CSS only, and stop for prefers-reduced-motion.
+ * Colours come from the landing tokens: green hits in, navy lanes out, a lime glow at the server.
  */
 import { HERO_RECORD, SCENE_VENDORS } from '~/data/landing/hero'
 
@@ -30,61 +31,61 @@ const outbound = vendors.map(v => `M ${SERVER.x + 58} ${SERVER.y} C 690 ${SERVER
   >
     <defs>
       <radialGradient id="sf-core" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
-        <stop offset="18%" stop-color="#4fd8ff" stop-opacity="0.85" />
-        <stop offset="55%" stop-color="#4fd8ff" stop-opacity="0.18" />
-        <stop offset="100%" stop-color="#4fd8ff" stop-opacity="0" />
+        <stop offset="0%" style="stop-color: var(--color-surface)" stop-opacity="1" />
+        <stop offset="24%" style="stop-color: var(--color-accent)" stop-opacity="0.75" />
+        <stop offset="58%" style="stop-color: var(--color-accent)" stop-opacity="0.22" />
+        <stop offset="100%" style="stop-color: var(--color-accent)" stop-opacity="0" />
       </radialGradient>
     </defs>
 
-    <!-- inbound: lime, loose -->
-    <g fill="none" stroke="#c8f560" stroke-linecap="round">
-      <path v-for="(d, i) in inbound" :key="`ib${i}`" :d="d" stroke-opacity="0.16" stroke-width="1" />
+    <!-- inbound: green, loose (a lime track, leaf-green hits) -->
+    <g fill="none" stroke-linecap="round">
+      <path v-for="(d, i) in inbound" :key="`ib${i}`" :d="d" class="stroke-accent" stroke-opacity="0.6" stroke-width="1.2" />
       <path
         v-for="(d, i) in inbound"
         :key="`if${i}`"
         :d="d"
-        class="flow flow-in"
+        class="flow flow-in stroke-signal"
         :style="{ animationDelay: `${-i * 0.37}s` }"
         stroke-opacity="0.9"
-        stroke-width="2.2"
+        stroke-width="2.4"
       />
     </g>
 
-    <!-- outbound: cyan, clean lanes -->
-    <g fill="none" stroke="#4fd8ff" stroke-linecap="round">
-      <path v-for="(d, i) in outbound" :key="`ob${i}`" :d="d" stroke-opacity="0.22" stroke-width="1" />
+    <!-- outbound: navy, clean lanes -->
+    <g fill="none" stroke-linecap="round">
+      <path v-for="(d, i) in outbound" :key="`ob${i}`" :d="d" class="stroke-server" stroke-opacity="0.18" stroke-width="1.2" />
       <path
         v-for="(d, i) in outbound"
         :key="`of${i}`"
         :d="d"
-        class="flow flow-out"
+        class="flow flow-out stroke-server"
         :style="{ animationDelay: `${-i * 0.21}s` }"
-        stroke-opacity="0.95"
-        stroke-width="2.2"
+        stroke-opacity="0.9"
+        stroke-width="2.4"
       />
     </g>
 
     <!-- browsers -->
     <g v-for="(y, i) in sourceYs" :key="`s${i}`" :transform="`translate(${SRC_X - 16} ${y - 11})`">
-      <rect width="32" height="22" rx="3" fill="#0f131b" stroke="#c8f560" stroke-opacity="0.55" />
-      <line x1="0" y1="6.5" x2="32" y2="6.5" stroke="#c8f560" stroke-opacity="0.4" />
-      <circle cx="4" cy="3.3" r="1.2" fill="#c8f560" fill-opacity="0.7" />
+      <rect width="32" height="22" rx="3" class="fill-surface stroke-signal" stroke-opacity="0.6" />
+      <line x1="0" y1="6.5" x2="32" y2="6.5" class="stroke-signal" stroke-opacity="0.4" />
+      <circle cx="4" cy="3.3" r="1.2" class="fill-signal" fill-opacity="0.8" />
     </g>
-    <text :x="SRC_X" y="412" text-anchor="middle" class="sf-label" fill="#c8f560">{{ t('hero.scene.browsers') }}</text>
+    <text :x="SRC_X" y="412" text-anchor="middle" class="sf-label fill-signal">{{ t('hero.scene.browsers') }}</text>
 
     <!-- server -->
     <circle :cx="SERVER.x" :cy="SERVER.y" r="92" fill="url(#sf-core)" />
-    <circle :cx="SERVER.x" :cy="SERVER.y" r="46" fill="none" stroke="#4fd8ff" stroke-opacity="0.55" stroke-dasharray="4 5" class="ring" />
-    <circle :cx="SERVER.x" :cy="SERVER.y" r="66" fill="none" stroke="#4fd8ff" stroke-opacity="0.22" stroke-dasharray="28 14" class="ring ring-rev" />
-    <text :x="SERVER.x" :y="SERVER.y + 112" text-anchor="middle" class="sf-label" fill="#e9eef6">{{ HERO_RECORD.host }}</text>
-    <text :x="SERVER.x" :y="SERVER.y + 130" text-anchor="middle" class="sf-label sf-label--sm" fill="#8a96aa">{{ t('hero.scene.container') }}</text>
+    <circle :cx="SERVER.x" :cy="SERVER.y" r="46" fill="none" class="ring stroke-server" stroke-opacity="0.55" stroke-dasharray="4 5" />
+    <circle :cx="SERVER.x" :cy="SERVER.y" r="66" fill="none" class="ring ring-rev stroke-signal" stroke-opacity="0.35" stroke-dasharray="28 14" />
+    <text :x="SERVER.x" :y="SERVER.y + 112" text-anchor="middle" class="sf-label fill-fg">{{ HERO_RECORD.host }}</text>
+    <text :x="SERVER.x" :y="SERVER.y + 130" text-anchor="middle" class="sf-label sf-label--sm fill-muted">{{ t('hero.scene.container') }}</text>
 
     <!-- vendors -->
     <g v-for="v in vendors" :key="v.name">
-      <rect :x="VENDOR_X - 10" :y="v.y - 10" width="20" height="20" rx="2" fill="#0f131b" stroke="#4fd8ff" stroke-opacity="0.7" />
-      <circle :cx="VENDOR_X" :cy="v.y" r="3" fill="#4fd8ff" />
-      <text :x="VENDOR_X + 22" :y="v.y + 5" class="sf-label" fill="#e9eef6">{{ v.name }}</text>
+      <rect :x="VENDOR_X - 10" :y="v.y - 10" width="20" height="20" rx="2" class="fill-surface stroke-server" stroke-opacity="0.7" />
+      <circle :cx="VENDOR_X" :cy="v.y" r="3" class="fill-server" />
+      <text :x="VENDOR_X + 22" :y="v.y + 5" class="sf-label fill-fg">{{ v.name }}</text>
     </g>
   </svg>
 </template>

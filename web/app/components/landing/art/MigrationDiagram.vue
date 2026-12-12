@@ -38,7 +38,7 @@ const label = t('migrate.diagram.aria', { host: HOST, old: OLD, new: NEW, wildca
       </svg>
 
       <!-- the record -->
-      <div class="mono rounded-xl border border-line-2 bg-ink p-4 text-[12.5px] shadow-[0_0_40px_-12px_var(--color-signal)]">
+      <div class="mono rounded-xl border border-line-2 bg-ink p-4 text-[12.5px] shadow-[0_0_40px_-12px_color-mix(in_oklab,var(--color-accent)_80%,transparent)]">
         <p class="text-[11px] uppercase tracking-[0.12em] text-muted">{{ t('migrate.diagram.record') }}</p>
         <dl class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5">
           <dt class="text-muted">{{ t('migrate.diagram.host') }}</dt>
@@ -64,7 +64,7 @@ const label = t('migrate.diagram.aria', { host: HOST, old: OLD, new: NEW, wildca
       </svg>
 
       <!-- after -->
-      <div class="rounded-xl border border-signal/40 bg-ink-2 p-4 shadow-[0_0_32px_-14px_var(--color-signal)]">
+      <div class="rounded-xl border border-signal/40 bg-ink-2 p-4 shadow-[0_0_32px_-14px_var(--color-accent)]">
         <p class="mono text-[11px] uppercase tracking-[0.12em] text-signal">{{ t('migrate.diagram.after') }}</p>
         <div class="mt-3 flex items-center gap-3">
           <svg viewBox="0 0 32 32" class="h-8 w-8 shrink-0 text-signal" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">

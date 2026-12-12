@@ -108,8 +108,12 @@ onBeforeUnmount(() => teardown?.())
 </template>
 
 <style scoped>
-/* Feather the band into the page so the canvas has no hard edges. */
+/* Feather the band into the page so the canvas has no hard edges. The soft lime-to-navy wash behind the
+   (transparent) canvas gives the light page a backdrop for the scene. */
 .hero-scene {
+  background:
+    radial-gradient(ellipse 26% 42% at 50% 50%, color-mix(in oklab, var(--color-accent) 22%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 70% at 50% 50%, color-mix(in oklab, var(--color-server) 5%, transparent), transparent 75%);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 86%, transparent 100%),
     linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
   -webkit-mask-composite: source-in;

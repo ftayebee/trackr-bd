@@ -3,7 +3,7 @@ defineProps<{ url: string }>()
 </script>
 
 <template>
-  <figure class="overflow-hidden rounded-xl border border-line-2 bg-surface shadow-2xl shadow-black/40">
+  <figure class="overflow-hidden rounded-xl border border-line-2 bg-surface shadow-[var(--shadow-frame)]">
     <div class="flex items-center gap-3 border-b border-line bg-surface-2 px-4 py-2.5">
       <span class="flex gap-1.5" aria-hidden="true">
         <span class="h-2.5 w-2.5 rounded-full bg-line-2" />

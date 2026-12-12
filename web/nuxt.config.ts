@@ -64,6 +64,13 @@ export default defineNuxtConfig({
         { name: 'description', content: 'Managed server-side Google Tag Manager hosting with first-party domains, honest limits and DNS that tells you what is wrong.' },
         { name: 'theme-color', content: '#07090d' },
       ],
+      // The Trackr BD mark (scripts/brand-assets.mjs builds these from the master logo).
+      link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/brand/favicon-32.png' },
+        { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/brand/favicon-16.png' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },
+      ],
       // Applies the console theme before first paint so there is no flash. Mirrors useTheme.ts.
       script: [{
         tagPriority: 'critical',

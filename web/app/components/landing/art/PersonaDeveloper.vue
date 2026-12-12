@@ -19,8 +19,8 @@ const lines: { parts: { t: string, c: string }[] }[] = [
         <circle cx="1" cy="1" r="0.9" class="fill-line-2" />
       </pattern>
       <radialGradient id="art-dev-core">
-        <stop offset="0" stop-color="#4fd8ff" stop-opacity="0.36" />
-        <stop offset="1" stop-color="#4fd8ff" stop-opacity="0" />
+        <stop offset="0" style="stop-color: var(--color-accent)" stop-opacity="0.36" />
+        <stop offset="1" style="stop-color: var(--color-accent)" stop-opacity="0" />
       </radialGradient>
     </defs>
     <rect width="400" height="260" fill="url(#art-dev-grid)" />

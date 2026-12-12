@@ -15,19 +15,34 @@ test('/bn renders in Bangla with lang="bn", one h1 and no console errors', async
   expect(errors).toEqual([])
 })
 
-test('the language switcher round-trips between / and /bn', async ({ page }) => {
+test('the language toggle round-trips between / and /bn and marks the current side', async ({ page }) => {
   await page.goto('/')
-  const toBn = page.locator('header [data-testid=lang-switch]')
-  await expect(toBn).toHaveText('বাংলা')
-  await expect(toBn).toHaveAttribute('hreflang', 'bn')
-  await expect(toBn).toHaveAttribute('lang', 'bn')
-  await expect(toBn).toHaveAccessibleName(/^বাংলা/)
-  await toBn.click()
+  await waitForHydration(page)
+  const toggle = page.locator('header [data-testid=lang-switch]')
+  await expect(toggle).toHaveAttribute('role', 'group')
+  await expect(toggle).toHaveAccessibleName('Language')
+  const en = toggle.locator('a[data-locale=en]')
+  const bn = toggle.locator('a[data-locale=bn]')
+  await expect(en).toHaveText('EN')
+  await expect(bn).toHaveText('বাং')
+  await expect(en).toHaveAttribute('aria-current', 'true')
+  await expect(bn).not.toHaveAttribute('aria-current', /.*/)
+  await expect(bn).toHaveAttribute('hreflang', 'bn')
+  await expect(bn).toHaveAttribute('lang', 'bn')
+  await expect(bn).toHaveAttribute('href', '/bn')
+  await expect(bn).toHaveAccessibleName('বাংলা')
+  await expect(en).toHaveAccessibleName('English')
+  await expect(toggle.getByTestId('lang-thumb')).not.toHaveClass(/translate-x-full/)
+  await bn.click()
   await expect(page).toHaveURL(/\/bn$/)
   await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
 
-  const toEn = page.locator('header [data-testid=lang-switch]')
-  await expect(toEn).toHaveText('English')
+  const toggleBn = page.locator('header [data-testid=lang-switch]')
+  await expect(toggleBn).toHaveAccessibleName('ভাষা')
+  await expect(toggleBn.locator('a[data-locale=bn]')).toHaveAttribute('aria-current', 'true')
+  await expect(toggleBn.locator('a[data-locale=en]')).not.toHaveAttribute('aria-current', /.*/)
+  await expect(toggleBn.getByTestId('lang-thumb')).toHaveClass(/translate-x-full/)
+  const toEn = toggleBn.locator('a[data-locale=en]')
   await expect(toEn).toHaveAttribute('hreflang', 'en')
   await expect(toEn).toHaveAttribute('lang', 'en')
   await toEn.click()
@@ -35,13 +50,32 @@ test('the language switcher round-trips between / and /bn', async ({ page }) => 
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })
 
-test('the footer has the language switcher too, and it works by keyboard', async ({ page }) => {
+test('clicking the current language stays on the page', async ({ page }) => {
   await page.goto('/bn')
-  const link = page.locator('footer [data-testid=lang-switch]')
+  await waitForHydration(page)
+  await page.locator('header [data-testid=lang-switch] a[data-locale=bn]').click()
+  await page.waitForTimeout(400)
+  expect(new URL(page.url()).pathname).toBe('/bn')
+})
+
+test('the footer has the language toggle too, and it works by keyboard', async ({ page }) => {
+  await page.goto('/bn')
+  const link = page.locator('footer [data-testid=lang-switch] a[data-locale=en]')
   await expect(link).toHaveAttribute('href', '/')
   await link.focus()
+  await expect(link).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/:\d+\/$/)
+})
+
+test('the language toggle works without JavaScript (plain links)', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto('/')
+  await page.locator('header [data-testid=lang-switch] a[data-locale=bn]').click()
+  await expect(page).toHaveURL(/\/bn$/)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'bn')
+  await context.close()
 })
 
 for (const locale of LOCALES) {

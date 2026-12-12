@@ -42,7 +42,7 @@ const regions = REGIONS.map(r => regionLabel(t, r))
             </h3>
             <ul class="mono mt-5 flex flex-wrap gap-2 text-[12px]">
               <li v-for="r in regions" :key="r" class="flex items-center gap-2 rounded-lg border border-line-2 px-3 py-1.5 text-fg">
-                <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_6px_var(--color-signal)]" />{{ r }}
+                <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_6px_var(--color-accent)]" />{{ r }}
               </li>
             </ul>
           </div>

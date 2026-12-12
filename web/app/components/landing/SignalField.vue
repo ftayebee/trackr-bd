@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /**
- * WebGL hero: browser hits (lime) stream in from the left, converge in the first-party
- * server node, and leave as clean cyan lanes to vendor destinations on the right.
+ * WebGL hero: browser hits (green) stream in from the left, converge in the first-party
+ * server node (a lime glow), and leave as clean navy lanes to vendor destinations on the right.
+ *
+ * Drawn for the light landing page: normal alpha blending on a transparent canvas (additive
+ * blending only brightens, so it would vanish on white), with saturated, darker colours.
  *
  * All particle motion is computed in the vertex shader from a single time uniform, so the
  * CPU does no per-particle work. Layout lives in normalised units and is scaled by uniforms,
@@ -12,13 +15,13 @@
  */
 import type { ComponentPublicInstance } from 'vue'
 import {
-  AdditiveBlending,
   BufferGeometry,
   Color,
   Float32BufferAttribute,
   Group,
   LineBasicMaterial,
   LineSegments,
+  NormalBlending,
   PerspectiveCamera,
   Points,
   Scene,
@@ -53,9 +56,12 @@ function setLabelEl(el: Element | ComponentPublicInstance | null, i: number) {
   labelEls[i] = el instanceof HTMLElement ? el : null
 }
 
-// sRGB colours straight from the design tokens; the custom shaders output them unconverted.
-const LIME = [0.784, 0.961, 0.376] as const // #c8f560
-const CYAN = [0.31, 0.847, 1.0] as const // #4fd8ff
+// sRGB colours from the logo palette; the custom shaders output them unconverted.
+const GREEN = [0.353, 0.659, 0.059] as const // #5aa80f: inbound hits, a mid green that reads on white
+const LIME = [0.655, 0.945, 0.004] as const // #a7f101: the logo lime, the server glow and the hand-over flash
+const NAVY = [0.141, 0.251, 0.478] as const // #24407a: outbound lanes (--color-server)
+const LEAF = 0x3d7a0c // --color-signal
+const NAVY_HEX = 0x24407a
 
 const CAM_DIST = 10
 const FOV = 35
@@ -72,8 +78,9 @@ attribute vec4 aRand; // x: phase, y: speed, z: jitter, w: size
 varying vec3 vColor;
 varying float vAlpha;
 
+const vec3 GREEN = vec3(${GREEN.join(', ')});
 const vec3 LIME = vec3(${LIME.join(', ')});
-const vec3 CYAN = vec3(${CYAN.join(', ')});
+const vec3 NAVY = vec3(${NAVY.join(', ')});
 const float IN_END = 0.54;
 const float CORE_END = 0.62;
 
@@ -115,7 +122,7 @@ void main() {
     lime = 0.0;
   }
 
-  vColor = mix(CYAN, LIME, lime) + flash * 0.45;
+  vColor = mix(mix(NAVY, GREEN, lime), LIME, flash * 0.7);
   vAlpha = smoothstep(0.0, 0.06, cycle) * (1.0 - smoothstep(0.93, 1.0, cycle)) * mix(0.95, 0.7, lime);
 
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
@@ -130,7 +137,8 @@ varying float vAlpha;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   if (d > 0.5) discard;
-  float a = pow(1.0 - d * 2.0, 1.8);
+  // A crisp disc with a soft rim: soft-edged sprites look washed out on a light page.
+  float a = 1.0 - smoothstep(0.28, 0.5, d);
   gl_FragColor = vec4(vColor, a * vAlpha);
 }
 `
@@ -141,9 +149,12 @@ uniform float uPixelRatio;
 attribute float aSize;
 attribute vec3 aColor;
 attribute float aPulse;
+attribute float aWhite;
 varying vec3 vColor;
+varying float vWhite;
 void main() {
   vColor = aColor;
+  vWhite = aWhite;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
   float pulse = 1.0 + aPulse * 0.08 * sin(uTime * 1.6 + position.y * 3.0);
@@ -153,12 +164,15 @@ void main() {
 
 const glowFragment = /* glsl */ `
 varying vec3 vColor;
+varying float vWhite;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
   if (d > 1.0) discard;
-  float halo = pow(1.0 - d, 2.4);
-  float core = pow(max(1.0 - d * 3.2, 0.0), 2.0);
-  gl_FragColor = vec4(mix(vColor, vec3(1.0), core * 0.85), halo * 0.85 + core);
+  // Soft tinted halo and a solid core; the server core is white (lit), the other nodes solid colour.
+  float halo = pow(1.0 - d, 1.7) * 0.5;
+  float core = 1.0 - smoothstep(0.16, 0.24, d);
+  vec3 col = mix(vColor, vec3(1.0), core * vWhite);
+  gl_FragColor = vec4(col, max(halo, core * 0.95));
 }
 `
 
@@ -178,7 +192,8 @@ onMounted(() => {
 
   let renderer: WebGLRenderer
   try {
-    renderer = new WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'default' })
+    // Transparent canvas: the page's light backdrop shows through (see .hero-scene in HeroScene.vue).
+    renderer = new WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'default' })
   } catch {
     emit('unavailable')
     return
@@ -189,7 +204,7 @@ onMounted(() => {
 
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
   renderer.setPixelRatio(pixelRatio)
-  renderer.setClearColor(0x07090d, 1)
+  renderer.setClearColor(0xffffff, 0)
 
   const scene = new Scene()
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 100)
@@ -238,7 +253,7 @@ onMounted(() => {
     },
     transparent: true,
     depthWrite: false,
-    blending: AdditiveBlending,
+    blending: NormalBlending,
   })
   const particles = new Points(particleGeo, particleMat)
   particles.frustumCulled = false // positions come from the shader, so bounds are meaningless
@@ -250,53 +265,56 @@ onMounted(() => {
   const glowSize = new Float32Array(glowCount)
   const glowColor = new Float32Array(glowCount * 3)
   const glowPulse = new Float32Array(glowCount)
+  const glowWhite = new Float32Array(glowCount)
   glowSize[0] = 150
-  glowColor.set(CYAN, 0)
+  glowColor.set(LIME, 0)
   glowPulse[0] = 1
+  glowWhite[0] = 1
   for (let i = 0; i < VENDORS.length; i++) {
     glowSize[1 + i] = 30
-    glowColor.set(CYAN, (1 + i) * 3)
+    glowColor.set(NAVY, (1 + i) * 3)
     glowPulse[1 + i] = 0.6
   }
   for (let i = 0; i < SOURCE_COUNT; i++) {
     const k = 1 + VENDORS.length + i
     glowSize[k] = 12
-    glowColor.set(LIME.map(c => c * 0.8), k * 3)
+    glowColor.set(GREEN, k * 3)
   }
   const glowGeo = new BufferGeometry()
   glowGeo.setAttribute('position', new Float32BufferAttribute(glowPos, 3))
   glowGeo.setAttribute('aSize', new Float32BufferAttribute(glowSize, 1))
   glowGeo.setAttribute('aColor', new Float32BufferAttribute(glowColor, 3))
   glowGeo.setAttribute('aPulse', new Float32BufferAttribute(glowPulse, 1))
+  glowGeo.setAttribute('aWhite', new Float32BufferAttribute(glowWhite, 1))
   const glowMat = new ShaderMaterial({
     vertexShader: glowVertex,
     fragmentShader: glowFragment,
     uniforms: { uTime: { value: 0 }, uPixelRatio: { value: pixelRatio } },
     transparent: true,
     depthWrite: false,
-    blending: AdditiveBlending,
+    blending: NormalBlending,
   })
   const glows = new Points(glowGeo, glowMat)
   glows.frustumCulled = false
   scene.add(glows)
 
-  // --- Wire frames: browser windows (lime) and vendor squares (cyan) -----------------------
+  // --- Wire frames: browser windows (green) and vendor squares (navy) -----------------------
   const FRAME_VERTS_PER_SOURCE = 10 // 4 edges + title bar = 5 segments
   const FRAME_VERTS_PER_VENDOR = 8
   const frameVertCount = SOURCE_COUNT * FRAME_VERTS_PER_SOURCE + VENDORS.length * FRAME_VERTS_PER_VENDOR
   const framePos = new Float32Array(frameVertCount * 3)
   const frameColor = new Float32Array(frameVertCount * 3)
-  const limeLinear = new Color(0xc8f560).multiplyScalar(0.55)
-  const cyanLinear = new Color(0x4fd8ff).multiplyScalar(0.6)
+  const leafLinear = new Color(LEAF)
+  const navyLinear = new Color(NAVY_HEX)
   for (let v = 0; v < frameVertCount; v++) {
-    const c = v < SOURCE_COUNT * FRAME_VERTS_PER_SOURCE ? limeLinear : cyanLinear
+    const c = v < SOURCE_COUNT * FRAME_VERTS_PER_SOURCE ? leafLinear : navyLinear
     frameColor.set([c.r, c.g, c.b], v * 3)
   }
   const frameGeo = new BufferGeometry()
   const framePosAttr = new Float32BufferAttribute(framePos, 3)
   frameGeo.setAttribute('position', framePosAttr)
   frameGeo.setAttribute('color', new Float32BufferAttribute(frameColor, 3))
-  const frameMat = new LineBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false })
+  const frameMat = new LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.75, blending: NormalBlending, depthWrite: false })
   const frames = new LineSegments(frameGeo, frameMat)
   frames.frustumCulled = false
   scene.add(frames)
@@ -321,8 +339,8 @@ onMounted(() => {
   const ringGroup = new Group()
   const ringGeoA = dashedRing(0.62, 36, 0.55)
   const ringGeoB = dashedRing(0.9, 6, 0.7)
-  const ringMatA = new LineBasicMaterial({ color: 0x4fd8ff, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false })
-  const ringMatB = new LineBasicMaterial({ color: 0x4fd8ff, transparent: true, opacity: 0.28, blending: AdditiveBlending, depthWrite: false })
+  const ringMatA = new LineBasicMaterial({ color: NAVY_HEX, transparent: true, opacity: 0.5, blending: NormalBlending, depthWrite: false })
+  const ringMatB = new LineBasicMaterial({ color: LEAF, transparent: true, opacity: 0.4, blending: NormalBlending, depthWrite: false })
   const ringA = new LineSegments(ringGeoA, ringMatA)
   const ringB = new LineSegments(ringGeoB, ringMatB)
   ringB.rotation.x = 1.15
@@ -577,7 +595,8 @@ onBeforeUnmount(() => {
   font-size: 11px;
   line-height: 1.25;
   letter-spacing: 0.02em;
-  text-shadow: 0 0 8px #07090d, 0 0 2px #07090d;
+  /* A halo in the page colour keeps labels legible where particles pass behind them. */
+  text-shadow: 0 0 6px var(--color-ink), 0 0 2px var(--color-ink), 0 0 1px var(--color-ink);
 }
 .scene-label--server {
   transform: translate(-50%, 0);

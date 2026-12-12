@@ -18,9 +18,11 @@
     "sentence": "{text}।"
   },
   "lang": {
-    "switchLabel": "English",
-    "switchAria": "English: read this page in English",
-    "navLabel": "ভাষা"
+    "navLabel": "ভাষা",
+    "en": "EN",
+    "bn": "বাং",
+    "enName": "English",
+    "bnName": "বাংলা"
   },
   "header": {
     "home": "Trackr হোম",
@@ -36,6 +38,7 @@
     "blurb": "নিজের first-party ডোমেইনে managed server-side Google Tag Manager হোস্টিং। এখনো প্রি-লঞ্চ পর্যায়ে; প্ল্যান ও লিমিট লঞ্চের সময় চূড়ান্ত হবে।",
     "product": "প্রোডাক্ট",
     "compare": "তুলনা",
+    "resources": "রিসোর্স",
     "account": "অ্যাকাউন্ট",
     "links": {
       "journey": "হিট কীভাবে যায়",
@@ -43,10 +46,13 @@
       "integrations": "ইন্টিগ্রেশন",
       "plans": "প্ল্যান",
       "compare": "অন্যদের সঙ্গে তুলনা",
-      "migrate": "মাইগ্রেশন"
+      "migrate": "মাইগ্রেশন",
+      "security": "নিরাপত্তা",
+      "faq": "প্রশ্নোত্তর"
     },
     "copyright": "© {year} Trackr (অস্থায়ী নাম)",
-    "trademark": "Google Tag Manager হলো Google LLC-এর ট্রেডমার্ক। Google-এর সঙ্গে Trackr-এর কোনো সংশ্লিষ্টতা নেই।"
+    "trademark": "Google Tag Manager হলো Google LLC-এর ট্রেডমার্ক। Google-এর সঙ্গে Trackr-এর কোনো সংশ্লিষ্টতা নেই।",
+    "backToTop": "উপরে ফিরে যান"
   },
   "hero": {
     "badge": "Server-side GTM হোস্টিং · প্রি-লঞ্চ",

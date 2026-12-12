@@ -146,7 +146,7 @@ test('final CTA links and footer anchors resolve', async ({ page }) => {
   await expect(page.locator('#start a[href="/login"]')).toHaveText('Sign in')
   await expect(page.locator('#start')).not.toContainText('shop.com')
   const hrefs = await page.locator('footer a[href^="#"]').evaluateAll(els => els.map(e => e.getAttribute('href')!))
-  expect(hrefs).toEqual(['#journey', '#tour', '#integrations', '#plans', '#compare', '#migrate'])
+  expect(hrefs).toEqual(['#journey', '#tour', '#integrations', '#plans', '#compare', '#migrate', '#security', '#faq', '#top'])
   for (const h of hrefs) await expect(page.locator(h)).toHaveCount(1)
   await expect(page.locator('footer')).toContainText('Pre-launch. Plans and limits are final at launch.')
 })

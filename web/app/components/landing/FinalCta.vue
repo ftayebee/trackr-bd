@@ -8,9 +8,9 @@ const { t } = useI18n()
   <section id="start" aria-labelledby="cta-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
       <div class="relative isolate overflow-hidden rounded-[22px] border border-line-2 bg-ink-2 px-6 py-14 sm:px-12 sm:py-20">
-        <!-- lime in, cyan out: the same idea as the hero, in two gradients -->
-        <div class="pointer-events-none absolute -left-24 top-1/2 -z-10 h-72 w-72 -translate-y-1/2 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-signal)_10%,transparent),transparent)]" aria-hidden="true" />
-        <div class="pointer-events-none absolute -right-24 top-1/2 -z-10 h-72 w-72 -translate-y-1/2 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-server)_10%,transparent),transparent)]" aria-hidden="true" />
+        <!-- lime in, navy out: the same idea as the hero, in two gradients -->
+        <div class="pointer-events-none absolute -left-24 top-1/2 -z-10 h-72 w-72 -translate-y-1/2 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-accent)_24%,transparent),transparent)]" aria-hidden="true" />
+        <div class="pointer-events-none absolute -right-24 top-1/2 -z-10 h-72 w-72 -translate-y-1/2 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-accent)_12%,transparent),transparent)]" aria-hidden="true" />
 
         <p class="mono text-xs text-muted">
           <span class="text-signal">{{ t('cta.browser') }}</span>

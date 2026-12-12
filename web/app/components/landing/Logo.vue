@@ -1,6 +1,8 @@
+<script setup lang="ts">
+// The landing page is always light, so the logo is always the navy-wordmark version.
+withDefaults(defineProps<{ height?: number, eager?: boolean }>(), { height: 34, eager: false })
+</script>
+
 <template>
-  <span class="inline-flex items-center gap-2.5">
-    <AppLogo class="h-7 w-7" />
-    <span class="font-display text-[17px] font-semibold tracking-tight text-fg">Trackr</span>
-  </span>
+  <AppBrandLogo tone="navy" :height="height" :eager="eager" />
 </template>

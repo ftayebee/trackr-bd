@@ -10,8 +10,8 @@ const { t } = useI18n()
         <circle cx="1" cy="1" r="0.8" class="fill-line-2" />
       </pattern>
       <radialGradient id="art-adblock-glow">
-        <stop offset="0" stop-color="#ff6274" stop-opacity="0.32" />
-        <stop offset="1" stop-color="#ff6274" stop-opacity="0" />
+        <stop offset="0" style="stop-color: var(--color-bad)" stop-opacity="0.32" />
+        <stop offset="1" style="stop-color: var(--color-bad)" stop-opacity="0" />
       </radialGradient>
     </defs>
     <rect width="300" height="120" fill="url(#art-adblock-grid)" />

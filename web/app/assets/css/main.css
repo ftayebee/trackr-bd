@@ -16,7 +16,8 @@
     U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1;
 }
 
-/* Design tokens: a dark "signal" palette. Lime = live signal, cyan = server, ink = background. */
+/* Design tokens. The defaults are the original dark "signal" palette (lime = live signal, cyan = server, ink =
+   background); the landing page (html:not(.console)) and the console themes override them below. */
 @theme {
   --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
@@ -52,6 +53,11 @@
   --color-brand-900: #0f4440;
   --color-brand-950: #022826;
 
+  /* Landing-only roles: the logo's lime as a fill (primary buttons, the language thumb) with navy on it. */
+  --color-accent: #a7f101;
+  --color-accent-hover: #b8f73a;
+  --color-on-accent: #0b1530;
+
   /* Console-only roles; the landing page never uses them. Overridden per theme below. */
   --color-primary: #c8f560;
   --color-primary-hover: #d6ff7a;
@@ -59,6 +65,33 @@
   --color-sidebar: #0b0e14;
 
   --radius-card: 14px;
+}
+
+/*
+ * Landing page (every page that is not the console): always light, whatever the OS theme, in the logo's
+ * colours. Navy (#0b1530, the wordmark) for headings and text; lime (--color-accent, the "BD" badge) only
+ * as a fill, since it is too light for text on white; a dark leaf green for accent text, strokes and links.
+ * Every text colour here is >= 4.5:1 on ink, ink-2, surface and surface-2 (WCAG AA).
+ */
+html:not(.console) {
+  color-scheme: light;
+  --color-ink: #f7f9fa;
+  --color-ink-2: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-2: #f2f5f7;
+  --color-line: #e3e8ee;
+  --color-line-2: #d2dae3;
+  --color-fg: #0b1530;
+  --color-muted: #4f5d73;
+  --color-faint: #8794a6;
+  --color-signal: #3d7a0c;
+  --color-signal-dim: #2f6008;
+  --color-server: #24407a;
+  --color-ok: #047857;
+  --color-warn: #b45309;
+  --color-bad: #be123c;
+  --shadow-soft: 0 1px 2px rgb(11 21 48 / 0.04), 0 8px 24px -12px rgb(11 21 48 / 0.12);
+  --shadow-frame: 0 1px 2px rgb(11 21 48 / 0.05), 0 24px 60px -24px rgb(11 21 48 / 0.28);
 }
 
 /*
@@ -125,7 +158,7 @@ html.console.theme-dark {
 }
 
 @layer base {
-  html { background: var(--color-ink); color: var(--color-fg); color-scheme: dark; }
+  html { background: var(--color-ink); color: var(--color-fg); }
   html.console.theme-light { color-scheme: light; }
   body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   ::selection { background: color-mix(in oklab, var(--color-signal) 35%, transparent); }
@@ -195,7 +228,13 @@ html:lang(bn) [class*="leading-tight"], html:lang(bn) [class*="leading-snug"] { 
     disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {
-  @apply btn bg-signal text-ink hover:bg-[#d6ff7a] active:translate-y-px;
+  @apply btn bg-accent text-on-accent hover:bg-accent-hover active:translate-y-px;
+  html:not(.console) & {
+    font-weight: 600;
+    box-shadow: inset 0 -1px 0 rgb(11 21 48 / .12), 0 1px 2px rgb(11 21 48 / .08);
+    transition: background-color .2s, box-shadow .2s, transform .2s;
+    &:hover:not(:disabled) { box-shadow: inset 0 -1px 0 rgb(11 21 48 / .12), 0 6px 18px -6px rgb(77 140 10 / .55); }
+  }
   html.console & {
     color: #fff; font-weight: 600; border-radius: 0.75rem;
     background: linear-gradient(to bottom, var(--color-brand-500), var(--color-brand-700));
@@ -207,6 +246,10 @@ html:lang(bn) [class*="leading-tight"], html:lang(bn) [class*="leading-snug"] { 
 }
 @utility btn-ghost {
   @apply btn border border-line-2 text-fg hover:border-faint hover:bg-surface-2;
+  html:not(.console) & {
+    background: var(--color-surface); font-weight: 500; box-shadow: 0 1px 2px rgb(11 21 48 / .05);
+    &:hover:not(:disabled) { background: var(--color-surface-2); }
+  }
   html.console & {
     font-weight: 600; border-radius: 0.75rem; background: var(--color-surface); border-color: var(--color-line-2);
     box-shadow: 0 1px 2px rgb(15 27 45 / .05);

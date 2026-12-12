@@ -82,9 +82,9 @@ const label = t('security.mapLabel', { regions: REGIONS.map(r => regionLabel(t, 
         <path :d="landPath" />
       </clipPath>
       <radialGradient id="art-map-halo">
-        <stop offset="0" stop-color="#c8f560" stop-opacity="0.5" />
-        <stop offset="0.35" stop-color="#c8f560" stop-opacity="0.16" />
-        <stop offset="1" stop-color="#c8f560" stop-opacity="0" />
+        <stop offset="0" style="stop-color: var(--color-accent)" stop-opacity="0.5" />
+        <stop offset="0.35" style="stop-color: var(--color-accent)" stop-opacity="0.16" />
+        <stop offset="1" style="stop-color: var(--color-accent)" stop-opacity="0" />
       </radialGradient>
     </defs>
 
@@ -102,9 +102,8 @@ const label = t('security.mapLabel', { regions: REGIONS.map(r => regionLabel(t, 
         :text-anchor="n.anchor"
         font-size="13"
         font-weight="500"
-        class="fill-fg font-sans"
+        class="fill-fg stroke-ink font-sans"
         paint-order="stroke"
-        stroke="#07090d"
         stroke-width="5"
         stroke-linejoin="round"
       >{{ n.name }}</text>

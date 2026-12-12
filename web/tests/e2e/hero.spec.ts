@@ -22,7 +22,7 @@ test('an email address shows the inline error and stays on /', async ({ page }) 
 })
 
 test('anchor jump keeps heading below header', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'the nav is hidden below md')
+  test.skip(testInfo.project.name !== 'desktop', 'the section nav is hidden below lg')
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await waitForHydration(page)

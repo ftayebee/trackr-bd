@@ -26,8 +26,8 @@ const days = Array.from({ length: ITP_SCRIPT_COOKIE_DAYS }, (_, i) => {
         <circle cx="1" cy="1" r="0.8" class="fill-line-2" />
       </pattern>
       <radialGradient id="art-cookie-glow">
-        <stop offset="0" stop-color="#ffb74a" stop-opacity="0.22" />
-        <stop offset="1" stop-color="#ffb74a" stop-opacity="0" />
+        <stop offset="0" style="stop-color: var(--color-warn)" stop-opacity="0.22" />
+        <stop offset="1" style="stop-color: var(--color-warn)" stop-opacity="0" />
       </radialGradient>
     </defs>
     <rect width="300" height="120" fill="url(#art-cookie-glow)" />

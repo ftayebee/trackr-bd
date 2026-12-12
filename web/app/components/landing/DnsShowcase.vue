@@ -42,7 +42,7 @@ const toneChip: Record<Tone, string> = {
 
       <!-- Static mock of the domain panel, one scenario per tab -->
       <figure class="min-w-0">
-        <div class="overflow-hidden rounded-[var(--radius-card)] border border-line-2 bg-surface shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]">
+        <div class="overflow-hidden rounded-[var(--radius-card)] border border-line-2 bg-surface shadow-[var(--shadow-frame)]">
           <!-- window chrome -->
           <div class="flex items-center gap-2 border-b border-line bg-ink-2 px-4 py-2.5" aria-hidden="true">
             <span class="size-2.5 rounded-full bg-line-2" />
