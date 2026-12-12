@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test'
+
+test('a messy URL in the hero form lands on /register with a clean site', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.locator('#hero-site').fill('https://www.Shop.com/x')
+  await page.getByRole('button', { name: 'Start free' }).first().click()
+  // Only the URL is asserted: no API runs during e2e, so the register page may fail to load data.
+  await page.waitForURL('**/register?site=shop.com')
+})
+
+test('an email address shows the inline error and stays on /', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.locator('#hero-site').fill('me@shop.com')
+  await page.locator('form:has(#hero-site) button[type=submit]').click()
+  await expect(page.getByText(/That looks like an email address/)).toBeVisible()
+  expect(new URL(page.url()).pathname).toBe('/')
+})
+
+test('anchor jump keeps heading below header', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'the nav is hidden below md')
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Plans' }).click()
+  await expect(page).toHaveURL(/#plans$/)
+  await page.waitForTimeout(500)
+  const box = await page.locator('#plans-title').boundingBox()
+  expect(box!.y).toBeGreaterThanOrEqual(64)
+})

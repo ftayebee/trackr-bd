@@ -1,5 +1,5 @@
 <template>
-  <section aria-labelledby="hero-title" class="relative isolate overflow-hidden">
+  <section id="top" aria-labelledby="hero-title" class="relative isolate overflow-hidden">
     <!-- backdrop: faint grid + two soft glows -->
     <div class="hero-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
     <div
@@ -25,19 +25,14 @@
       </h1>
 
       <p class="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-        Hosted server-side Google Tag Manager on a first-party subdomain. Hits land on
-        <span class="mono text-fg">data.shop.com</span>, and your container forwards them to GA4, Meta CAPI, TikTok and Google Ads.
-        You get first-party cookies that survive Safari ITP, fewer events lost to ad blockers, and less JavaScript in the browser.
+        Hosted server-side Google Tag Manager on your own subdomain. Fewer sales lost to ad blockers and Safari, cleaner signals for Meta, Google and TikTok, and limits that never surprise you.
       </p>
 
-      <div class="mt-8 flex flex-wrap items-center gap-3">
-        <NuxtLink to="/register" class="btn-primary px-5 py-3 text-[15px]">
-          Start free
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </NuxtLink>
-        <NuxtLink to="/login" class="btn-ghost px-5 py-3 text-[15px]">Sign in</NuxtLink>
-        <p class="mono w-full text-xs text-muted sm:ml-2 sm:w-auto">Free: 10k requests/mo · auto-upgrade off by default</p>
+      <div class="mt-8 flex flex-wrap items-start gap-x-4 gap-y-1">
+        <LandingDomainForm id-prefix="hero" />
+        <a href="#journey" class="btn-ghost px-5 py-3 text-[15px]">See how it works</a>
       </div>
+      <p class="mono mt-1 text-xs text-muted">Free 10k requests/mo · No card · No overage charges</p>
     </div>
 
     <LandingHeroScene class="-mt-2 h-[340px] w-full sm:mt-0 sm:h-[420px] lg:h-[500px]" />
@@ -47,7 +42,7 @@
       <dl class="mono grid gap-px overflow-hidden rounded-xl border border-line bg-line text-xs grid-cols-2 sm:grid-cols-[1.3fr_0.6fr_1.4fr_1fr] sm:text-[13px]">
         <div class="bg-ink-2 px-4 py-3">
           <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">Host</dt>
-          <dd class="mt-1 text-fg">data.shop.com</dd>
+          <dd class="mt-1 text-fg">data.example.com</dd>
         </div>
         <div class="bg-ink-2 px-4 py-3">
           <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">Type</dt>

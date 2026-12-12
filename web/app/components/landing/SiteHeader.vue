@@ -1,8 +1,8 @@
 <script setup lang="ts">
 const links = [
-  { href: '#how', label: 'How it works' },
-  { href: '#why', label: 'Why Trackr' },
-  { href: '#dns', label: 'DNS' },
+  { href: '#journey', label: 'How it works' },
+  { href: '#tour', label: 'Product' },
+  { href: '#compare', label: 'Compare' },
   { href: '#plans', label: 'Plans' },
 ]
 </script>
