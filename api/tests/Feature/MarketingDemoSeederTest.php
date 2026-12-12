@@ -22,6 +22,7 @@ class MarketingDemoSeederTest extends TestCase
         $workspace = Workspace::where('name', 'Example Store')->firstOrFail();
 
         $this->assertSame(2, $workspace->containers()->count());
+        $this->assertSame(0, $workspace->containers()->whereNull('api_key_hint')->count());
         $this->assertSame('active', Domain::where('host', 'data.example.com')->firstOrFail()->status->value);
         $this->assertSame('proxied_detected', Domain::where('host', 'track.example.org')->firstOrFail()->status->value);
         $this->assertSame(1, Domain::where('kind', 'builtin')->whereHas('container', fn ($q) => $q->where('name', 'Example Store (web)'))->count());

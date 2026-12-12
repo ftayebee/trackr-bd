@@ -89,6 +89,10 @@ class MarketingDemoSeeder extends Seeder
             'limit_state' => 'ok',
             'provisioned_at' => now()->subDays(7),
         ])->save();
+        // A real key, so the container page shows its hint. Only the hash and last four characters are kept.
+        if ($container->api_key_hash === null) {
+            $container->rotateApiKey();
+        }
 
         return $container->load('region');
     }
