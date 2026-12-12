@@ -17,6 +17,11 @@ class Workspace extends Model
 {
     use HasFactory, HasUuids, SoftDeletes;
 
+    protected function casts(): array
+    {
+        return ['suspended_at' => 'datetime'];
+    }
+
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');

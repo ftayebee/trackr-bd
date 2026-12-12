@@ -17,6 +17,8 @@ export interface Workspace {
   role: Role
   containers_count?: number
   members_count?: number
+  suspended?: boolean
+  suspended_reason?: string | null
 }
 
 export interface Region { id: number, code: string, name: string, location: string, ingress_host: string }

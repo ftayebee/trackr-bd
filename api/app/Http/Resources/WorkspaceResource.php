@@ -20,6 +20,8 @@ class WorkspaceResource extends JsonResource
             'role' => $role,
             'containers_count' => $this->whenCounted('containers'),
             'members_count' => $this->whenCounted('members'),
+            'suspended' => $this->suspended_at !== null,
+            'suspended_reason' => $this->suspended_reason,
             'created_at' => $this->created_at,
         ];
     }

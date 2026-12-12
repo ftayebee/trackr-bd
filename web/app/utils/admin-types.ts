@@ -1,4 +1,4 @@
-import type { Role } from './types'
+import type { AuditEntry, ContainerStatus, Domain, Plan, Region, Role } from './types'
 
 export interface AdminUser {
   id: number
@@ -12,3 +12,35 @@ export interface AdminUser {
   created_at: string
   workspaces?: { id: string, name: string, role: Role }[]
 }
+
+export interface AdminCustomerContainer {
+  id: string
+  public_id: string
+  name: string
+  status: ContainerStatus
+  status_reason: string | null
+  limit_state: string
+  region: Region
+  plan: Plan
+  period_requests: number
+  created_at: string
+}
+
+export interface AdminCustomer {
+  id: string
+  name: string
+  billing_country: string | null
+  suspended: boolean
+  suspended_at: string | null
+  suspended_reason: string | null
+  created_at: string
+  owner: { id: number, name: string, email: string } | null
+  members_count?: number
+  containers_by_status: Partial<Record<ContainerStatus, number>>
+  members?: { id: number, name: string, email: string, role: Role, two_factor_enabled: boolean, disabled: boolean }[]
+  containers?: AdminCustomerContainer[]
+  domains?: Domain[]
+  billing?: Record<string, any> | null
+}
+
+export type { AuditEntry }
