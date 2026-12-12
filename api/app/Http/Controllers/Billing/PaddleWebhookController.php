@@ -10,6 +10,7 @@ use App\Models\WebhookEvent;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Laravel\Paddle\Events\TransactionCompleted;
 use Laravel\Paddle\Http\Controllers\WebhookController;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,29 +36,33 @@ class PaddleWebhookController extends WebhookController
             return new Response('Not a Paddle notification', 422);
         }
 
-        try {
-            $event = WebhookEvent::create(['event_id' => $eventId, 'event_type' => $type, 'occurred_at' => $occurredAt]);
-        } catch (UniqueConstraintViolationException) {
-            return new Response('Already processed');
-        }
+        // One transaction per event: if handling fails part-way, the event record and every row it
+        // wrote roll back together, so Paddle's retry of the same event id is processed again.
+        return DB::transaction(function () use ($request, $eventId, $type, $occurredAt) {
+            try {
+                $event = WebhookEvent::create(['event_id' => $eventId, 'event_type' => $type, 'occurred_at' => $occurredAt]);
+            } catch (UniqueConstraintViolationException) {
+                return new Response('Already processed');
+            }
 
-        if (str_starts_with($type, 'subscription.') && $this->isStale((string) $request->input('data.id'), $occurredAt)) {
+            if (str_starts_with($type, 'subscription.') && $this->isStale((string) $request->input('data.id'), $occurredAt)) {
+                $event->forceFill(['processed_at' => now()])->save();
+
+                return new Response('Older than the last applied event');
+            }
+
+            $response = parent::__invoke($request);
             $event->forceFill(['processed_at' => now()])->save();
 
-            return new Response('Older than the last applied event');
-        }
-
-        $response = parent::__invoke($request);
-        $event->forceFill(['processed_at' => now()])->save();
-
-        return $response;
+            return $response;
+        });
     }
 
     private function isStale(string $subscriptionId, Carbon $occurredAt): bool
     {
-        $last = Subscription::where('paddle_id', $subscriptionId)->value('last_event_at');
+        $last = Subscription::where('paddle_id', $subscriptionId)->first()?->last_event_at;
 
-        return $last && Carbon::parse($last)->gt($occurredAt);
+        return $last && $last->gt($occurredAt);
     }
 
     // Paddle event types Cashier has no handler for; their payload is a full subscription entity.

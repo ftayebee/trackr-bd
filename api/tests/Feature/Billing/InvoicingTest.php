@@ -40,6 +40,7 @@ class InvoicingTest extends TestCase
         [$this->owner, $this->ws] = $this->userWithWorkspace();
         $this->container = $this->makeContainer($this->ws, 'eu', 'free');
         $this->account = app(BillingAccounts::class)->forWorkspace($this->ws);
+        $this->ws->forceFill(['billing_country' => 'BD'])->save(); // Paddle needs a country to bill manual invoices
         PlanPrice::where('plan_id', Plan::where('code', 'pro')->value('id'))->where('interval', 'month')->update(['paddle_price_id' => 'pri_pro_m']);
         $this->paddle->on('GET /transactions/*', fn (Request $r) => str_ends_with($r->url(), '/invoice')
             ? ['data' => ['url' => 'https://sandbox-invoice.paddle.com/inv.pdf?token=abc']]
@@ -285,5 +286,59 @@ class InvoicingTest extends TestCase
         $this->assertCount(2, $this->getJson("/api/v1/admin/invoices?workspace={$this->ws->id}")->json('data'));
         $this->get('/api/v1/admin/invoices/'.Transaction::where('paddle_id', 'txn_1')->value('id').'/pdf')->assertRedirect('https://sandbox-invoice.paddle.com/inv.pdf?token=abc');
         $this->getJson('/api/v1/admin/invoices/'.Transaction::where('paddle_id', 'txn_1')->value('id'))->assertOk()->assertJsonPath('data.items.0.id', 'txnitm_1');
+    }
+
+    public function test_billing_email_of_another_customer_cannot_be_adopted(): void
+    {
+        [$otherOwner, $other] = $this->userWithWorkspace();
+        $theirs = app(BillingAccounts::class)->setBillingEmail($other, 'ap@other-customer.example');
+
+        $this->actingAs($this->owner)->patchJson("/api/v1/workspaces/{$this->ws->id}/billing-email", ['email' => 'AP@other-customer.example'])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $this->assertNotSame($theirs->id, $this->ws->fresh()->billing_account_id);
+    }
+
+    public function test_billing_email_of_a_member_can_be_shared(): void
+    {
+        [$otherOwner, $other] = $this->userWithWorkspace();
+        $shared = app(BillingAccounts::class)->forWorkspace($other); // the other owner's own email
+
+        // The same person owns this workspace too: their account may be reused.
+        $this->ws->addMember($otherOwner, WorkspaceRole::Billing);
+        $this->actingAs($this->owner)->patchJson("/api/v1/workspaces/{$this->ws->id}/billing-email", ['email' => $otherOwner->email])->assertOk();
+
+        $this->assertSame($shared->id, $this->ws->fresh()->billing_account_id);
+    }
+
+    public function test_manual_invoice_sends_a_billing_address(): void
+    {
+        $this->paddle->on('POST /customers/*/addresses', fn (Request $r) => ['data' => ['id' => 'add_1', 'country_code' => $r['country_code']]]);
+        $this->actingAs($this->platformAdmin());
+
+        $this->postJson('/api/v1/admin/invoices/manual', [
+            'kind' => 'one_off', 'workspace_id' => $this->ws->id, 'billing_email' => 'ap@client.example', 'due_days' => 14,
+            'items' => [['description' => 'Setup', 'amount_cents' => 25000, 'quantity' => 1]],
+        ])->assertCreated();
+
+        $this->assertSame('BD', $this->paddle->sent('POST /customers/*/addresses')[0]['country_code']);
+        $this->assertSame('add_1', $this->paddle->sent('POST /transactions')[0]['address_id']);
+    }
+
+    public function test_manual_invoice_needs_a_country(): void
+    {
+        $this->ws->forceFill(['billing_country' => null])->save();
+        $this->actingAs($this->platformAdmin());
+
+        $this->postJson('/api/v1/admin/invoices/manual', [
+            'kind' => 'one_off', 'workspace_id' => $this->ws->id, 'billing_email' => 'ap@client.example', 'due_days' => 14,
+            'items' => [['description' => 'Setup', 'amount_cents' => 25000, 'quantity' => 1]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('country_code');
+
+        $this->postJson('/api/v1/admin/invoices/manual', [
+            'kind' => 'one_off', 'workspace_id' => $this->ws->id, 'billing_email' => 'ap@client.example', 'due_days' => 14, 'country_code' => 'us',
+            'items' => [['description' => 'Setup', 'amount_cents' => 25000, 'quantity' => 1]],
+        ])->assertCreated();
+        $this->assertSame('US', $this->paddle->sent('POST /customers/*/addresses')[0]['country_code']);
     }
 }

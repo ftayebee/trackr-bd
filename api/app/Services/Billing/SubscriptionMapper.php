@@ -19,6 +19,9 @@ class SubscriptionMapper
 {
     public const LIVE = ['active', 'trialing', 'past_due', 'paused'];
 
+    /** Type prefix for subscriptions that could not be verified against a container. */
+    public const UNVERIFIED = 'unverified:';
+
     /** Called with the container after its plan changed (Tasks 12 and 13 re-check limits). */
     public static array $planChanged = [];
 
@@ -32,6 +35,10 @@ class SubscriptionMapper
         $container = $this->resolve($sub, $customData);
         if ($container) {
             $this->map($container, $sub);
+        } elseif (! str_starts_with((string) $sub->type, self::UNVERIFIED)) {
+            // Cashier stored the type from custom_data, which the payer controls. Retype the row so
+            // lookups by container type (billing page, checkout, cancel, suspension, MRR) skip it.
+            $sub->forceFill(['type' => self::UNVERIFIED.$sub->paddle_id])->save();
         }
     }
 
@@ -95,7 +102,13 @@ class SubscriptionMapper
         if ($newer) {
             return;
         }
-        $this->setPlan($container, Plan::default(), ['billing_state' => null]);
+        // Idempotent: billing:sync re-applies ended subscriptions. A comp granted after the end
+        // stands on its own, and a container already back on the default plan needs nothing.
+        $default = Plan::default();
+        if ($container->comped_plan_id || ($container->plan_id === $default->id && $container->billing_state === null)) {
+            return;
+        }
+        $this->setPlan($container, $default, ['billing_state' => null]);
         PlatformEvents::fire('subscription.canceled', $this->summary($container, $sub, $sub->status === 'paused' ? 'paused after failed payments' : 'canceled'));
     }
 

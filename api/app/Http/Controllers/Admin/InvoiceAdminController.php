@@ -115,6 +115,7 @@ class InvoiceAdminController extends Controller
             'workspace_id' => ['required', 'uuid', Rule::exists('workspaces', 'id')->whereNull('deleted_at')],
             'billing_email' => ['required', 'email:rfc', 'max:191'],
             'due_days' => ['required', 'integer', Rule::in([7, 14, 30])],
+            'country_code' => ['nullable', 'string', 'size:2', 'alpha'],
             'items' => ['required_if:kind,one_off', 'array', 'min:1', 'max:20'],
             'items.*.description' => ['required', 'string', 'max:200'],
             'items.*.amount_cents' => ['required', 'integer', 'min:50', 'max:100000000'],

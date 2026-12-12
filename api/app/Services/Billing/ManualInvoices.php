@@ -25,6 +25,10 @@ class ManualInvoices
     public function create(array $data, User $by): array
     {
         $workspace = Workspace::findOrFail($data['workspace_id']);
+        $country = strtoupper((string) (($data['country_code'] ?? null) ?: $workspace->billing_country));
+        if (strlen($country) !== 2) {
+            throw ValidationException::withMessages(['country_code' => 'Paddle needs the customer\'s country to bill an invoice. This workspace has none on file: choose one.']);
+        }
         $account = BillingAccount::firstOrCreate(['email' => mb_strtolower(trim($data['billing_email']))], ['name' => $workspace->name]);
         $customer = $account->customer ?? $account->createAsCustomer();
 
@@ -58,6 +62,7 @@ class ManualInvoices
 
         $txn = $this->paddle->createTransaction([
             'customer_id' => $customer->paddle_id,
+            'address_id' => $this->paddle->createAddress($customer->paddle_id, $country)['id'],
             'items' => $items,
             'collection_mode' => 'manual',
             'status' => 'billed',

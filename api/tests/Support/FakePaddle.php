@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * A stand-in for the Paddle Billing API (sandbox host). Creates return ids like pro_1 / pri_2,
- * every request is recorded, and handlers can be added per "METHOD /path" (path may end in *).
+ * every request is recorded, and handlers can be added per "METHOD /path" (path may hold * wildcards).
  */
 class FakePaddle
 {
@@ -78,6 +78,7 @@ class FakePaddle
             $request->method() === 'POST' && $path === '/products' => ['data' => ['id' => 'pro_'.(++$this->seq)] + $body],
             $request->method() === 'POST' && $path === '/prices' => ['data' => ['id' => 'pri_'.(++$this->seq), 'status' => 'active'] + $body],
             $request->method() === 'POST' && $path === '/customers' => ['data' => ['id' => 'ctm_'.(++$this->seq)] + $body],
+            $request->method() === 'POST' && preg_match('#^/customers/[^/]+/addresses$#', $path) => ['data' => ['id' => 'add_'.(++$this->seq)] + $body],
             $request->method() === 'PATCH' => ['data' => ['id' => basename($path)] + $body],
             default => ['data' => [], 'meta' => ['pagination' => ['has_more' => false, 'next' => null]]],
         };
@@ -89,6 +90,6 @@ class FakePaddle
         $actual = parse_url($request->url(), PHP_URL_PATH);
 
         return $request->method() === $method
-            && (str_ends_with($path, '*') ? str_starts_with($actual, rtrim($path, '*')) : $actual === $path);
+            && (str_contains($path, '*') ? fnmatch($path, $actual, FNM_PATHNAME) || (str_ends_with($path, '*') && str_starts_with($actual, rtrim($path, '*'))) : $actual === $path);
     }
 }

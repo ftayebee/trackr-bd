@@ -8,6 +8,7 @@ use App\Http\Resources\Admin\AdminContainerResource;
 use App\Jobs\DeprovisionContainerJob;
 use App\Models\Container;
 use App\Models\Plan;
+use App\Services\Billing\SubscriptionManager;
 use App\Services\DomainLimits;
 use App\Services\Usage\LimitEvaluator;
 use App\Support\AdminAudit;
@@ -85,6 +86,14 @@ class ContainerAdminController extends Controller
 
     public function destroy(Container $container)
     {
+        // Same as a customer delete: billing stops now, without a refund; nothing is deleted if Paddle fails.
+        try {
+            app(SubscriptionManager::class)->stopBillingForDeletion($container);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['error' => 'paddle_error', 'message' => 'Could not cancel this container\'s Paddle subscription, so it was not deleted. Try again in a minute.'], 502);
+        }
         AdminAudit::record('container.deleted', $container, $container->workspace, ['name' => $container->name]);
         $hosts = $container->domains()->pluck('host')->all();
         $container->domains()->delete();

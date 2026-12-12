@@ -54,6 +54,12 @@ class PaddleClient
         return $this->send('post', '/customers', array_filter(['email' => $email, 'name' => $name]));
     }
 
+    /** A billing address: Paddle needs one before a transaction can be billed. Country only is enough. */
+    public function createAddress(string $customerId, string $countryCode): array
+    {
+        return $this->send('post', "/customers/{$customerId}/addresses", ['country_code' => strtoupper($countryCode)]);
+    }
+
     public function getCustomer(string $id): array
     {
         return $this->send('get', "/customers/{$id}");

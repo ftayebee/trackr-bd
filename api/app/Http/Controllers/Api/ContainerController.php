@@ -115,14 +115,12 @@ class ContainerController extends Controller
     {
         $this->authorize('delete', $container);
         // Billing stops now; the rest of the period is not refunded.
-        if ($sub = $container->liveSubscription()) {
-            try {
-                app(SubscriptionManager::class)->cancel($sub, $container, now: true);
-            } catch (\Throwable $e) {
-                report($e);
+        try {
+            app(SubscriptionManager::class)->stopBillingForDeletion($container);
+        } catch (\Throwable $e) {
+            report($e);
 
-                return response()->json(['error' => 'paddle_error', 'message' => 'Could not stop billing for this container, so it was not deleted. Try again in a minute.'], 502);
-            }
+            return response()->json(['error' => 'paddle_error', 'message' => 'Could not stop billing for this container, so it was not deleted. Try again in a minute.'], 502);
         }
 
         $hosts = $container->domains()->pluck('host')->all();

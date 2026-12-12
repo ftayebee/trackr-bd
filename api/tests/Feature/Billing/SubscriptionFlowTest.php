@@ -322,4 +322,25 @@ class SubscriptionFlowTest extends TestCase
         $this->getJson("/api/v1/admin/customers/{$this->ws->id}")->assertJsonPath('data.subscriptions.0.paddle_id', 'sub_1');
         $this->getJson("/api/v1/admin/containers/{$this->container->id}")->assertJsonPath('data.subscription.paddle_id', 'sub_1');
     }
+
+    public function test_admin_delete_container_cancels_subscription_now(): void
+    {
+        $this->subscribed();
+
+        $this->actingAs($this->platformAdmin())->deleteJson("/api/v1/admin/containers/{$this->container->id}")->assertNoContent();
+
+        $this->assertSame('immediately', $this->paddle->sent('POST /subscriptions/sub_1/cancel')[0]['effective_from']);
+        $this->assertSame('canceled', Subscription::where('paddle_id', 'sub_1')->value('status'));
+        $this->assertNull(Container::find($this->container->id));
+    }
+
+    public function test_admin_delete_container_stops_when_paddle_cannot_cancel(): void
+    {
+        $this->subscribed();
+        $this->paddle->failNext(500, 'Paddle is down');
+
+        $this->actingAs($this->platformAdmin())->deleteJson("/api/v1/admin/containers/{$this->container->id}")->assertStatus(502);
+
+        $this->assertNotNull(Container::find($this->container->id));
+    }
 }

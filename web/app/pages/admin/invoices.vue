@@ -18,6 +18,7 @@ const form = reactive({
   kind: 'one_off' as 'one_off' | 'container_plan',
   billing_email: '',
   due_days: 14,
+  country_code: '',
   items: [{ description: '', amount: '', quantity: 1 }],
   container_id: '',
   plan: 'pro',
@@ -36,6 +37,7 @@ async function pickCustomer(c: AdminCustomer) {
   customers.value = []
   customerSearch.value = c.name
   form.billing_email ||= customer.value.billing?.email ?? customer.value.owner?.email ?? ''
+  form.country_code = customer.value.billing_country ?? ''
 }
 
 async function startNew() {
@@ -50,8 +52,8 @@ async function submit() {
   busy.value = true
   errors.value = {}
   const body = form.kind === 'one_off'
-    ? { kind: 'one_off', workspace_id: customer.value.id, billing_email: form.billing_email, due_days: form.due_days, items: form.items.map(i => ({ description: i.description, amount_cents: Math.round(Number(i.amount) * 100), quantity: i.quantity })) }
-    : { kind: 'container_plan', workspace_id: customer.value.id, billing_email: form.billing_email, due_days: form.due_days, container_id: form.container_id, plan: form.plan, interval: form.interval }
+    ? { kind: 'one_off', workspace_id: customer.value.id, billing_email: form.billing_email, due_days: form.due_days, country_code: form.country_code || null, items: form.items.map(i => ({ description: i.description, amount_cents: Math.round(Number(i.amount) * 100), quantity: i.quantity })) }
+    : { kind: 'container_plan', workspace_id: customer.value.id, billing_email: form.billing_email, due_days: form.due_days, country_code: form.country_code || null, container_id: form.container_id, plan: form.plan, interval: form.interval }
   try {
     result.value = await api<{ transaction_id: string, checkout_url: string | null }>('/api/v1/admin/invoices/manual', { method: 'POST', body })
     toast.ok('Invoice created; Paddle emails it to the client')
@@ -116,6 +118,9 @@ const err = (k: string) => errors.value[k]
             <select id="inv-due" v-model.number="form.due_days" class="input mt-1.5 w-full">
               <option :value="7">Net 7</option><option :value="14">Net 14</option><option :value="30">Net 30</option>
             </select>
+          </UiField>
+          <UiField id="inv-country" label="Client country" hint="Two letters, e.g. BD. Paddle needs it to bill; tax depends on it." :error="err('country_code')">
+            <input id="inv-country" v-model="form.country_code" class="input mt-1.5 w-full uppercase" maxlength="2" pattern="[A-Za-z]{2}" autocomplete="country" :placeholder="customer?.billing_country ?? 'BD'">
           </UiField>
         </div>
 

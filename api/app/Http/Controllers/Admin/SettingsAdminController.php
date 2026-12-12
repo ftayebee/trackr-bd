@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\TestEmail;
+use App\Support\AdminAudit;
 use App\Support\Settings;
 use App\Support\SettingsRegistry;
 use Illuminate\Http\Request;

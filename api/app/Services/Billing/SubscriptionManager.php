@@ -107,6 +107,14 @@ class SubscriptionManager
         $this->mapper->map($container, $sub->refresh());
     }
 
+    /** Before a container is deleted (by its owner or an admin): billing stops now, without a refund. Throws if Paddle fails. */
+    public function stopBillingForDeletion(Container $container): void
+    {
+        if ($sub = $container->liveSubscription()) {
+            $this->cancel($sub, $container, now: true);
+        }
+    }
+
     public function undoCancel(Subscription $sub): void
     {
         if (! $sub->ends_at || ! $sub->ends_at->isFuture()) {

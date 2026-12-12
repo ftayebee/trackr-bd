@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Support\PlatformEvents;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Paddle\Http\Middleware\VerifyWebhookSignature;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -20,10 +21,13 @@ class VerifyPaddleSignature extends VerifyWebhookSignature
         try {
             return parent::handle($request, $next);
         } catch (AccessDeniedHttpException $e) {
-            PlatformEvents::fire('webhook.signature_failed', [
-                'ip' => $request->ip(),
-                'summary' => 'A Paddle webhook from '.$request->ip().' failed its signature check.',
-            ]);
+            // Anyone can post here: alert once per 10 minutes, not once per request.
+            if (Cache::add('paddle:signature_failed:alerted', true, now()->addMinutes(10))) {
+                PlatformEvents::fire('webhook.signature_failed', [
+                    'ip' => $request->ip(),
+                    'summary' => 'A Paddle webhook from '.$request->ip().' failed its signature check. Further failures in the next 10 minutes are not alerted.',
+                ]);
+            }
             throw $e;
         }
     }

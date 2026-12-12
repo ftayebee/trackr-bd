@@ -130,7 +130,7 @@ const canResume = computed(() => ['paused', 'disabled'].includes(c.value?.status
     <AdminReasonModal v-model="disableOpen" title="Disable container" confirm-label="Disable" danger require-reason :busy="busy"
       description="Stops its sGTM. The gateway answers its hosts with 410, and the customer sees your reason." @confirm="disable" />
     <AdminReasonModal v-model="deleteOpen" title="Delete container" confirm-label="Delete" danger :busy="busy"
-      description="Deletes the container and its domains. Its sGTM stops at once." @confirm="remove" />
+      description="Deletes the container and its domains. Its sGTM stops at once. If it has a paid subscription, billing stops now and the rest of the period is not refunded." @confirm="remove" />
     <UiModal v-model="compOpen" title="Complimentary plan">
       <form class="space-y-4" @submit.prevent="saveComp">
         <p class="text-sm text-muted">Any plan at no charge. When the end date passes, the container returns to Free.</p>

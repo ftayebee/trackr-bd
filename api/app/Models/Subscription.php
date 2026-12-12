@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\PreciseDateTime;
 use App\Services\Billing\SubscriptionMapper;
 use Laravel\Paddle\Subscription as CashierSubscription;
 
@@ -11,7 +12,7 @@ class Subscription extends CashierSubscription
     protected function casts(): array
     {
         return [
-            'last_event_at' => 'datetime',
+            'last_event_at' => PreciseDateTime::class,
             'paused_by_suspension' => 'boolean',
             'next_billed_at' => 'datetime',
             'scheduled_for' => 'datetime',

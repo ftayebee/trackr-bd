@@ -13,6 +13,7 @@ use App\Models\Workspace;
 use App\Notifications\PaymentFailed;
 use App\Services\Admin\WorkspaceSuspension;
 use App\Services\Billing\BillingAccounts;
+use App\Services\Billing\SubscriptionMapper;
 use App\Support\PlatformEvents;
 use App\Support\Settings;
 use Illuminate\Http\Client\Request;
@@ -202,6 +203,8 @@ class WebhookTest extends TestCase
     {
         [, $second] = $this->userWithWorkspace();
         $accounts = app(BillingAccounts::class);
+        // The first workspace's owner is also in the second one, so their billing account may be shared.
+        $second->addMember($this->ws->owner, WorkspaceRole::Billing);
 
         $a = $accounts->setBillingEmail($second, strtoupper($this->account->email));
 
@@ -308,5 +311,88 @@ class WebhookTest extends TestCase
             ->assertJsonPath('data.billing.email', $this->account->email)
             ->assertJsonPath('data.billing.paddle_customer_id', 'ctm_1')
             ->assertJsonPath('data.billing.active_subscriptions', 1);
+    }
+
+    public function test_webhook_that_fails_midway_is_processed_on_retry(): void
+    {
+        $calls = 0;
+        SubscriptionMapper::$planChanged['test-throw'] = function () use (&$calls) {
+            if ($calls++ === 0) {
+                throw new \RuntimeException('Redis is down');
+            }
+        };
+        try {
+            $data = $this->paddleSubscription('sub_1', 'active', 'ctm_1', 'pri_pro_m', $this->custom());
+            $this->paddleWebhook('subscription.created', $data, eventId: 'evt_retry')->assertServerError();
+
+            $this->paddleWebhook('subscription.created', $data, eventId: 'evt_retry')->assertOk();
+        } finally {
+            unset(SubscriptionMapper::$planChanged['test-throw']);
+        }
+
+        $this->assertSame('pro', $this->container->fresh()->plan->code);
+        $this->assertSame(1, Subscription::where('paddle_id', 'sub_1')->count());
+        $this->assertNotNull(DB::table('webhook_events')->where('event_id', 'evt_retry')->value('processed_at'));
+    }
+
+    public function test_older_event_in_the_same_second_does_not_override_newer(): void
+    {
+        $this->subscribe(at: '2027-03-15T11:59:00.000000Z');
+        $this->paddleWebhook('subscription.updated', $this->paddleSubscription('sub_1', 'active', 'ctm_1', 'pri_biz_m', $this->custom()), occurredAt: '2027-03-15T12:00:00.900000Z')->assertOk();
+
+        $this->paddleWebhook('subscription.updated', $this->paddleSubscription('sub_1', 'active', 'ctm_1', 'pri_pro_m', $this->custom()), occurredAt: '2027-03-15T12:00:00.100000Z')->assertOk();
+
+        $this->assertSame('business', $this->container->fresh()->plan->code);
+    }
+
+    public function test_sync_of_an_ended_subscription_keeps_a_later_comp_and_does_not_alert_again(): void
+    {
+        $this->subscribe(at: now()->subMinutes(10)->toIso8601ZuluString('microsecond'));
+        $canceled = $this->paddleSubscription('sub_1', 'canceled', 'ctm_1', 'pri_pro_m', $this->custom(), ['canceled_at' => now()->toIso8601ZuluString(), 'updated_at' => now()->subMinutes(5)->toIso8601ZuluString()]);
+        $this->routeAllEventsToWebhook();
+        $this->paddleWebhook('subscription.canceled', $canceled, occurredAt: now()->subMinutes(5)->toIso8601ZuluString('microsecond'))->assertOk();
+        $this->assertSame(['subscription.canceled'], $this->events());
+
+        $this->actingAs($this->platformAdmin())->postJson("/api/v1/admin/containers/{$this->container->id}/comp", ['plan' => 'business'])->assertOk();
+        $this->paddle->on('GET /subscriptions*', fn () => ['data' => [$canceled], 'meta' => ['pagination' => ['next' => null, 'has_more' => false]]]);
+
+        $this->artisan('billing:sync')->assertSuccessful();
+
+        $c = $this->container->fresh();
+        $this->assertSame('business', $c->plan->code);
+        $this->assertNotNull($c->comped_plan_id);
+        $this->assertSame(['subscription.canceled'], $this->events());
+    }
+
+    public function test_foreign_subscription_is_not_trusted_as_the_victims(): void
+    {
+        [$victimOwner, $victimWs] = $this->userWithWorkspace();
+        $victim = $this->makeContainer($victimWs, 'eu', 'free');
+
+        // The attacker pays with their own customer but claims the victim's container.
+        $this->paddleWebhook('subscription.created', $this->paddleSubscription('sub_x', 'active', 'ctm_1', 'pri_pro_m', $this->custom($victim)))->assertOk();
+
+        $this->assertNull($victim->fresh()->liveSubscription());
+        $this->assertNotSame($victim->subscriptionType(), Subscription::where('paddle_id', 'sub_x')->value('type'));
+        $this->actingAs($victimOwner)->getJson("/api/v1/containers/{$victim->id}/billing")->assertOk()->assertJsonPath('status', null);
+    }
+
+    public function test_bad_signatures_alert_admins_once_per_window(): void
+    {
+        $this->routeAllEventsToWebhook();
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->paddleWebhook('subscription.created', ['id' => 'sub_z'], secret: 'wrong-secret')->assertForbidden();
+        }
+
+        $this->assertSame(['webhook.signature_failed'], $this->events());
+    }
+
+    public function test_admin_paddle_sync_now_succeeds(): void
+    {
+        $this->paddle->on('GET /subscriptions*', fn () => ['data' => [], 'meta' => ['pagination' => ['next' => null, 'has_more' => false]]]);
+        $this->paddle->on('GET /transactions*', fn () => ['data' => [], 'meta' => ['pagination' => ['next' => null, 'has_more' => false]]]);
+
+        $this->actingAs($this->platformAdmin())->postJson('/api/v1/admin/settings/paddle/sync')->assertOk();
     }
 }
