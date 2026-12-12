@@ -5,11 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TransactionResource;
 use App\Models\AuditLog;
+use App\Models\GatewayInvoice;
 use App\Models\Transaction;
 use App\Models\Workspace;
 use App\Services\Billing\BillingAccounts;
 use App\Services\Billing\PaddleClient;
 use App\Services\Billing\PaddleException;
+use App\Services\Payments\GatewayException;
+use App\Services\Payments\LocalBilling;
+use App\Services\Payments\Payer;
 use Illuminate\Http\Request;
 
 /** A workspace's invoices and billing email: Owner and Billing members. */
@@ -53,5 +57,46 @@ class InvoiceController extends Controller
         AuditLog::record('billing.email_changed', $workspace, $workspace, ['from' => $before, 'to' => $account->email]);
 
         return response()->json(['email' => $account->email, 'can_manage' => true]);
+    }
+
+    /** Invoices of every gateway except Paddle (taka renewals, Stripe payments), newest first. */
+    public function gatewayInvoices(Workspace $workspace)
+    {
+        $this->authorize('manageBilling', $workspace);
+        $invoices = GatewayInvoice::with(['container', 'plan'])->where('workspace_id', $workspace->id)
+            ->where('status', '!=', 'void')->latest('id')->limit(100)->get();
+
+        return response()->json(['data' => $invoices->map(fn (GatewayInvoice $i) => [
+            'id' => $i->id, 'number' => $i->number,
+            'container' => $i->container ? ['id' => $i->container->id, 'name' => $i->container->name, 'deleted' => $i->container->trashed()] : null,
+            'plan' => ['code' => $i->plan->code, 'name' => $i->plan->name], 'interval' => $i->interval,
+            'amount_minor' => $i->amount_minor, 'currency' => $i->currency, 'status' => $i->status,
+            'period_start' => $i->period_start, 'period_end' => $i->period_end, 'due_at' => $i->due_at,
+            'paid_at' => $i->paid_at, 'paid_gateway' => $i->paid_gateway, 'reference' => $i->reference,
+        ])]);
+    }
+
+    /** Pay an open invoice: returns where to send the customer. */
+    public function payGatewayInvoice(Request $request, GatewayInvoice $invoice, LocalBilling $billing)
+    {
+        $invoice->loadMissing('workspace.owner');
+        $this->authorize('manageBilling', $invoice->workspace);
+        $data = $request->validate([
+            'gateway' => ['required', 'string'],
+            'phone' => [$invoice->workspace->billing_phone ? 'nullable' : 'required', 'string', 'regex:/^\+?[0-9]{10,15}$/'],
+        ]);
+        $workspace = $invoice->workspace;
+        if (! empty($data['phone'])) {
+            $workspace->forceFill(['billing_phone' => $data['phone']])->save();
+        }
+        $payer = new Payer($request->user()->name, $workspace->billingEmail(), $workspace->billing_phone, $workspace->billing_country ?: 'BD');
+
+        try {
+            return response()->json(['redirect_url' => $billing->payInvoice($invoice, $data['gateway'], $payer)]);
+        } catch (GatewayException $e) {
+            report($e);
+
+            return response()->json(['error' => 'gateway_error', 'message' => $e->getMessage()], 502);
+        }
     }
 }

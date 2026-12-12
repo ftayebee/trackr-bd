@@ -6,6 +6,8 @@ use App\Models\Container;
 use App\Models\Plan;
 use App\Models\PlanPrice;
 use App\Models\Subscription;
+use App\Services\Payments\Gateways\StripeGateway;
+use App\Services\Payments\LocalBilling;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -112,6 +114,12 @@ class SubscriptionManager
     {
         if ($sub = $container->liveSubscription()) {
             $this->cancel($sub, $container, now: true);
+        }
+        foreach ($container->gatewaySubscriptions()->whereIn('status', ['pending', 'active', 'past_due'])->get() as $local) {
+            if ($local->gateway === 'stripe' && $local->external_id) {
+                app(StripeGateway::class)->cancelNow($local->external_id);
+            }
+            app(LocalBilling::class)->end($local, 'canceled', 'container deleted');
         }
     }
 
