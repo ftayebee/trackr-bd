@@ -94,7 +94,7 @@ async function remove() {
   }
 }
 
-/** "data" for data.shop.com: most DNS panels want the label, not the full name. */
+/** "data" for data.example.com: most DNS panels want the label, not the full name. */
 const recordLabel = (name: string) => name.split('.')[0] ?? name
 
 const verdictTone: Record<string, string> = { match: 'text-ok', mismatch: 'text-bad', proxied: 'text-bad', missing: 'text-faint', error: 'text-warn' }

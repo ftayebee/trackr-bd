@@ -86,7 +86,7 @@ const toneChip: Record<Tone, string> = {
                   </table>
                   <p class="mono mt-2 flex flex-wrap gap-x-3 border-t border-dashed border-line-2 pt-2.5 text-[12px]">
                     <span class="w-[8.5rem] text-muted">expected</span>
-                    <span class="text-server">CNAME → eu.trk.example.io</span>
+                    <span class="text-server">CNAME → eu.trk.example.com</span>
                   </p>
                 </div>
 

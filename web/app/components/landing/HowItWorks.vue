@@ -18,7 +18,7 @@
           </p>
           <div class="mono mt-auto pt-6 text-[12.5px]">
             <div class="rounded-lg border border-line bg-ink px-3 py-2.5">
-              <span class="text-muted">https://</span><span class="text-server">k7m2q9</span><span class="text-fg">.eu.trk.example.io</span>
+              <span class="text-muted">https://</span><span class="text-server">k7m2q9</span><span class="text-fg">.eu.trk.example.com</span>
             </div>
           </div>
         </li>
@@ -37,7 +37,7 @@
             <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-line bg-ink px-3 py-2.5">
               <span class="text-muted">host</span><span class="text-fg">data.example.com</span>
               <span class="text-muted">type</span><span class="text-fg">CNAME</span>
-              <span class="text-muted">value</span><span class="text-server">eu.trk.example.io</span>
+              <span class="text-muted">value</span><span class="text-server">eu.trk.example.com</span>
             </div>
             <ul data-testid="domain-states" aria-label="Domain states, in order" class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
               <li v-for="(state, i) in ['pending_dns', 'dns_ok', 'issuing', 'active']" :key="state" class="flex items-center gap-1.5">

@@ -5,8 +5,8 @@ const props = withDefaults(defineProps<{ idPrefix?: string }>(), { idPrefix: 'he
 
 const ERRORS = {
   empty: 'Enter your website\'s domain.',
-  email: 'That looks like an email address. Enter your website\'s domain, like yourstore.com.',
-  invalid: 'Enter a domain like yourstore.com.',
+  email: 'That looks like an email address. Enter your website\'s domain, like example.com.',
+  invalid: 'Enter a domain like example.com.',
 } as const
 
 const value = ref('')
@@ -38,7 +38,7 @@ async function onSubmit() {
         inputmode="url"
         autocomplete="url"
         required
-        placeholder="yourstore.com"
+        placeholder="example.com"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="errorId"
         class="mono h-12 w-full rounded-lg border border-line-2 bg-surface/60 px-4 text-[15px] text-fg placeholder:text-muted focus:border-signal focus:outline-none focus-visible:ring-2 focus-visible:ring-signal sm:w-72"

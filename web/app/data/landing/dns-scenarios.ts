@@ -10,10 +10,10 @@ export interface DnsScenario {
 const CF = { name: 'Cloudflare', ip: '1.1.1.1' } as const
 const GOOGLE = { name: 'Google', ip: '8.8.8.8' } as const
 const OLD = 'CNAME → usw.stape.io'
-const OURS = 'CNAME → eu.trk.example.io'
+const OURS = 'CNAME → eu.trk.example.com'
 const EDGE = 'A → 104.21.48.17, 172.67.190.4'
 
-// All hosts are reserved example domains. usw.stape.io is the "old target" of a migration.
+// Hosts are reserved example domains, except usw.stape.io: the deliberate "old target" of a migration.
 export const DNS_SCENARIOS: DnsScenario[] = [
   {
     id: 'wrong-target',
@@ -25,7 +25,7 @@ export const DNS_SCENARIOS: DnsScenario[] = [
     check: {
       label: 'CNAME target',
       tone: 'bad',
-      detail: 'Cloudflare sees usw.stape.io, expected eu.trk.example.io.',
+      detail: 'Cloudflare sees usw.stape.io, expected eu.trk.example.com.',
       fix: 'Already changed it? This is a cached answer; it expires in 212 s.',
     },
   },

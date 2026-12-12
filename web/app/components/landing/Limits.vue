@@ -46,8 +46,12 @@ const used = 84 // example data
                 :style="{ left: pct(m.value) }"
               >{{ m.label }}</span>
             </div>
+            <p class="mono mt-3 text-[11px] leading-relaxed text-muted">
+              <span class="text-warn">{{ LIMIT_POLICY.warnAt.join('%, ') }}% warn</span> ·
+              <span class="text-bad">{{ LIMIT_POLICY.blockAt }}% soft block</span>, paid plans get {{ LIMIT_POLICY.paidGraceDays }} days' grace first
+            </p>
           </div>
-          <p class="sr-only">Markers on the usage bar: warnings at {{ LIMIT_POLICY.warnAt.join('% and ') }}%, block at {{ LIMIT_POLICY.blockAt }}%.</p>
+          <p class="sr-only">Markers on the usage bar: warnings at {{ LIMIT_POLICY.warnAt.join('% and ') }}%, soft block at {{ LIMIT_POLICY.blockAt }}%, with {{ LIMIT_POLICY.paidGraceDays }} days' grace first on paid plans.</p>
         </article>
 
         <article class="card p-6 sm:p-8">
@@ -79,7 +83,7 @@ const used = 84 // example data
             Every container gets a built-in HTTPS endpoint when you create it, so you can test before any DNS change.
           </p>
           <p class="mono mt-6 break-all text-[12.5px]">
-            <span class="text-muted">https://</span><span class="text-server">{id}</span><span class="text-fg">.eu.trk.example.io</span>
+            <span class="text-muted">https://</span><span class="text-server">{id}</span><span class="text-fg">.eu.trk.example.com</span>
           </p>
         </article>
       </div>

@@ -43,7 +43,7 @@ interface SceneLabel {
 const VENDORS = ['GA4', 'Meta CAPI', 'TikTok Events', 'Google Ads', 'Any HTTP API']
 const labels: SceneLabel[] = [
   { id: 'src', kind: 'source', title: 'browsers', detail: 'first-party hits' },
-  { id: 'srv', kind: 'server', title: 'data.shop.com', detail: 'hosted sGTM container' },
+  { id: 'srv', kind: 'server', title: 'data.example.com', detail: 'hosted sGTM container' },
   ...VENDORS.map((v, i) => ({ id: `v${i}`, kind: 'vendor' as const, title: v })),
 ]
 const labelEls: (HTMLElement | null)[] = []
