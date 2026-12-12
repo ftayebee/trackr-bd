@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Billing;
 use App\Events\Billing\TransactionPaymentFailed;
 use App\Http\Middleware\VerifyPaddleSignature;
 use App\Models\Subscription;
+use App\Models\Transaction;
 use App\Models\WebhookEvent;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Laravel\Paddle\Events\TransactionCompleted;
 use Laravel\Paddle\Http\Controllers\WebhookController;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -72,6 +74,45 @@ class PaddleWebhookController extends WebhookController
     protected function handleSubscriptionActivated(array $payload)
     {
         $this->handleSubscriptionUpdated($payload);
+    }
+
+    /** Cashier ignores a completed event for a transaction it already has (an admin's manual invoice): update it instead. */
+    protected function handleTransactionCompleted(array $payload)
+    {
+        $data = $payload['data'];
+        $transaction = $this->findTransaction($data['id']);
+        if (! $transaction) {
+            parent::handleTransactionCompleted($payload);
+
+            return;
+        }
+
+        $transaction->update([
+            'invoice_number' => $data['invoice_number'] ?? $transaction->invoice_number,
+            'status' => $data['status'],
+            'total' => $data['details']['totals']['total'],
+            'tax' => $data['details']['totals']['tax'],
+            'billed_at' => ! empty($data['billed_at']) ? Carbon::parse($data['billed_at'], 'UTC') : $transaction->billed_at,
+        ]);
+        TransactionCompleted::dispatch($transaction->billable, $transaction, $payload);
+    }
+
+    // Refunds and credits: keep the transaction's refund status in step with Paddle's review.
+    protected function handleAdjustmentCreated(array $payload)
+    {
+        $this->applyAdjustment($payload['data']);
+    }
+
+    protected function handleAdjustmentUpdated(array $payload)
+    {
+        $this->applyAdjustment($payload['data']);
+    }
+
+    private function applyAdjustment(array $data): void
+    {
+        if (($data['action'] ?? null) === 'refund' && ! empty($data['transaction_id'])) {
+            Transaction::where('paddle_id', $data['transaction_id'])->update(['refund_status' => $data['status'] ?? null]);
+        }
     }
 
     protected function handleTransactionPaymentFailed(array $payload)

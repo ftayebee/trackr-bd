@@ -18,6 +18,12 @@ class WorkspacePolicy
         return (bool) $user->roleIn($workspace)?->canManageMembers();
     }
 
+    /** Invoices, the billing email and subscriptions: Owner and Billing members. */
+    public function manageBilling(User $user, Workspace $workspace): bool
+    {
+        return (bool) $user->roleIn($workspace)?->canManageBilling();
+    }
+
     public function manageMembers(User $user, Workspace $workspace): bool
     {
         return (bool) $user->roleIn($workspace)?->canManageMembers();

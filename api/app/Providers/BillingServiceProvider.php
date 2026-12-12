@@ -9,6 +9,7 @@ use App\Http\Resources\Admin\AdminContainerResource;
 use App\Http\Resources\Admin\AdminCustomerResource;
 use App\Models\Container;
 use App\Models\Subscription;
+use App\Models\Transaction;
 use App\Models\WebhookEvent;
 use App\Models\Workspace;
 use App\Services\Billing\PaddleClient;
@@ -26,6 +27,7 @@ class BillingServiceProvider extends ServiceProvider
         // Our own /paddle/webhook route (bootstrap/app.php) adds replay and ordering guards.
         Cashier::ignoreRoutes();
         Cashier::useSubscriptionModel(Subscription::class);
+        Cashier::useTransactionModel(Transaction::class);
     }
 
     public function boot(): void

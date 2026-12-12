@@ -49,7 +49,10 @@ export function useAdminList<T>(path: string | (() => string), filterKeys: strin
       else next[k] = v
     }
     if (!('page' in patch)) delete next.page
-    router.replace({ query: next })
+    // Keep query keys this list does not own (a page's ?tab=, for one).
+    const own = ['page', 'q', ...filterKeys]
+    const others = Object.fromEntries(Object.entries(route.query).filter(([k]) => !own.includes(k)))
+    router.replace({ query: { ...others, ...next } })
   }
 
   function setPage(page: number) {

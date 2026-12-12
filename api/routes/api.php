@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\ContainerController;
 use App\Http\Controllers\Api\DomainController;
 use App\Http\Controllers\Api\InvitationController;
+use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MemberController;
 use App\Http\Controllers\Api\PlatformController;
@@ -23,6 +24,13 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('workspaces', WorkspaceController::class);
         Route::post('workspaces/{workspace}/switch', [WorkspaceController::class, 'switch']);
         Route::get('workspaces/{workspace}/audit-logs', [WorkspaceController::class, 'auditLogs']);
+
+        Route::controller(InvoiceController::class)->group(function () {
+            Route::get('workspaces/{workspace}/transactions', 'index');
+            Route::get('workspaces/{workspace}/billing', 'account');
+            Route::patch('workspaces/{workspace}/billing-email', 'updateEmail')->middleware('throttle:10,1');
+            Route::get('transactions/{transaction}/invoice', 'pdf')->whereNumber('transaction')->middleware('throttle:30,1');
+        });
 
         Route::get('workspaces/{workspace}/members', [MemberController::class, 'index']);
         Route::patch('workspaces/{workspace}/members/{user}', [MemberController::class, 'update'])->middleware('not_suspended');

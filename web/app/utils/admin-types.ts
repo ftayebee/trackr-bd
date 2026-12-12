@@ -1,4 +1,4 @@
-import type { AuditEntry, Container, ContainerStatus, Domain, Plan, Region, Role } from './types'
+import type { AuditEntry, Container, ContainerStatus, Domain, Invoice, Plan, Region, Role } from './types'
 
 export interface AdminUser {
   id: number
@@ -101,4 +101,13 @@ export const PLAN_FEATURES: Record<string, string> = {
   alerts_slack: 'Slack alerts',
   alerts_webhook: 'Webhook alerts',
   multi_domain: 'Multiple domains',
+}
+
+export interface AdminInvoice extends Invoice {
+  checkout_url: string | null
+  billing_email?: string | null
+  customer?: { id: string, name: string } | null
+  paddle_subscription_id: string | null
+  paddle_url: string
+  items?: { id: string, description: string, quantity: number, total_cents: number }[]
 }

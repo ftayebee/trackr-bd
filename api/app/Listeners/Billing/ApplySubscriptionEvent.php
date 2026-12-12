@@ -9,6 +9,7 @@ use App\Models\Subscription;
 use App\Models\Workspace;
 use App\Notifications\PaymentFailed;
 use App\Services\Billing\SubscriptionMapper;
+use App\Services\Billing\TransactionLinker;
 use App\Support\PlatformEvents;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -18,6 +19,7 @@ use Laravel\Paddle\Events\SubscriptionCreated;
 use Laravel\Paddle\Events\SubscriptionPaused;
 use Laravel\Paddle\Events\SubscriptionUpdated;
 use Laravel\Paddle\Events\TransactionCompleted;
+use Laravel\Paddle\Events\TransactionUpdated;
 
 /** Discovered listener: each handle* method receives the event its parameter names. */
 class ApplySubscriptionEvent
@@ -40,6 +42,7 @@ class ApplySubscriptionEvent
     public function handleTransactionCompleted(TransactionCompleted $event): void
     {
         $t = $event->transaction;
+        app(TransactionLinker::class)->link($t, $event->payload['data'] ?? []);
         PlatformEvents::fire('transaction.completed', [
             'transaction' => $t->paddle_id,
             'email' => $event->billable->email ?? null,
@@ -47,6 +50,11 @@ class ApplySubscriptionEvent
             'currency' => $t->currency,
             'summary' => sprintf('%s paid %s %s', $event->billable->email ?? 'A customer', number_format(((int) $t->total) / 100, 2), $t->currency),
         ]);
+    }
+
+    public function handleTransactionUpdated(TransactionUpdated $event): void
+    {
+        app(TransactionLinker::class)->link($event->transaction, $event->payload['data'] ?? []);
     }
 
     public function handlePaymentFailed(TransactionPaymentFailed $event): void

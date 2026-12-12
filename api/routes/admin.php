@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
 use App\Http\Controllers\Admin\DomainAdminController;
+use App\Http\Controllers\Admin\InvoiceAdminController;
 use App\Http\Controllers\Admin\NotificationAdminController;
 use App\Http\Controllers\Admin\PlanAdminController;
 use App\Http\Controllers\Admin\SettingsAdminController;
@@ -86,4 +87,12 @@ Route::controller(SubscriptionAdminController::class)->prefix('subscriptions')->
     Route::post('{subscription}/cancel', 'cancel');
     Route::post('{subscription}/pause', 'pause');
     Route::post('{subscription}/resume', 'resume');
+});
+
+Route::controller(InvoiceAdminController::class)->prefix('invoices')->group(function () {
+    Route::get('/', 'index');
+    Route::post('manual', 'manual')->middleware('throttle:20,1');
+    Route::get('{transaction}', 'show')->whereNumber('transaction');
+    Route::get('{transaction}/pdf', 'pdf')->whereNumber('transaction');
+    Route::post('{transaction}/refund', 'refund')->whereNumber('transaction')->middleware('throttle:20,1');
 });

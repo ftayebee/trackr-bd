@@ -189,7 +189,9 @@ watch(tab, async (t) => {
           </li>
         </ul>
       </section>
-      <section v-else-if="tab === 'invoices'" class="card mt-6 p-6 text-sm text-muted">No invoices yet.</section>
+      <section v-else-if="tab === 'invoices'" class="mt-6">
+        <AdminInvoiceTable :workspace="customer.id" />
+      </section>
 
       <section v-else-if="tab === 'activity'" class="card mt-6 p-6">
         <div v-if="!activity" class="h-24 animate-pulse" />

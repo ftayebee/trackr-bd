@@ -4,15 +4,16 @@ namespace App\Console\Commands;
 
 use App\Models\BillingAccount;
 use App\Models\Subscription;
+use App\Models\Transaction;
 use App\Services\Billing\PaddleClient;
 use App\Services\Billing\SubscriptionMapper;
+use App\Services\Billing\TransactionLinker;
 use App\Support\Settings;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Laravel\Paddle\Cashier;
-use Laravel\Paddle\Transaction;
 
 #[Signature('billing:sync')]
 #[Description('Reconcile subscriptions and the last 90 days of transactions from Paddle (safe to re-run)')]
@@ -86,7 +87,7 @@ class BillingSync extends Command
             return false;
         }
 
-        Transaction::updateOrCreate(['paddle_id' => $data['id']], [
+        $t = Transaction::updateOrCreate(['paddle_id' => $data['id']], [
             'billable_type' => $billable->getMorphClass(),
             'billable_id' => $billable->getKey(),
             'paddle_subscription_id' => $data['subscription_id'] ?? null,
@@ -97,6 +98,7 @@ class BillingSync extends Command
             'currency' => $data['currency_code'] ?? 'USD',
             'billed_at' => Carbon::parse($data['billed_at'], 'UTC'),
         ]);
+        app(TransactionLinker::class)->link($t, $data);
 
         return true;
     }

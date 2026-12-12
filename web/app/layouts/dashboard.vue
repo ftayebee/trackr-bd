@@ -6,13 +6,15 @@ onMounted(() => platform.load())
 const mobileNav = ref(false)
 watch(() => route.fullPath, () => { mobileNav.value = false })
 
-const nav = [
+const allNav = [
   { to: '/app', label: 'Containers', icon: 'M4 6h16M4 12h16M4 18h10', exact: true },
   { to: '/app/team', label: 'Team', icon: 'M16 11a4 4 0 1 0-8 0m12 9a8 8 0 0 0-16 0' },
+  { to: '/app/billing', label: 'Billing', icon: 'M3 7h18v10H3zM3 11h18M7 15h3', billing: true },
   { to: '/app/activity', label: 'Activity', icon: 'M3 12h4l3 7 4-14 3 7h4' },
   { to: '/app/settings', label: 'Account', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2-1.2L14.5 2h-5l-.4 2.6a7.5 7.5 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7.5 7.5 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z' },
 ]
-function active(item: typeof nav[number]) {
+const nav = computed(() => allNav.filter(i => !i.billing || auth.canManageBilling))
+function active(item: typeof allNav[number]) {
   return item.exact ? route.path === item.to || route.path.startsWith('/app/containers') : route.path.startsWith(item.to)
 }
 </script>

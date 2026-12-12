@@ -103,3 +103,18 @@ export interface CheckoutParams {
   email: string
   custom_data: Record<string, string | number>
 }
+
+export interface Invoice {
+  id: number
+  paddle_id: string
+  invoice_number: string | null
+  status: string
+  total_cents: number
+  tax_cents: number
+  currency: string
+  billed_at: string
+  refund_status: string | null
+  kind: 'one_off' | 'container_plan' | null
+  pay_url: string | null
+  container?: { id: string, name: string } | null
+}
