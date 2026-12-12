@@ -28,6 +28,7 @@ test('every section has an id and a resolving aria-labelledby', async ({ page })
 
 test('dns showcase has five scenario tabs and CAA shows letsencrypt', async ({ page }) => {
   await page.goto('/')
+  await waitForHydration(page)
   await expect(page.locator('#dns [role=tab]')).toHaveCount(5)
   await page.locator('#dns [role=tab]', { hasText: 'CAA' }).click()
   await expect(page.locator('#dns [role=tabpanel]:visible')).toContainText('letsencrypt.org')
@@ -67,6 +68,7 @@ test('compare table has 4 data columns, 5 rows, a dated caption and external sou
   await expect(page.locator('#compare caption')).toContainText(COMPARE.checkedOn)
   expect(await page.locator('#compare a[href^="http"]').count()).toBeGreaterThanOrEqual(3)
   await expect(page.locator('#compare table tbody tr').nth(3)).toContainText('110%')
+  await expect(page.locator('#compare table tbody tr').nth(3)).toContainText('(at launch)')
 })
 
 test('migration has three steps', async ({ page }) => {

@@ -6,10 +6,6 @@ import { estimateMonthlyRequests, recommendPlan, sliderToVisitors } from '~/util
 const nf = new Intl.NumberFormat('en-US')
 const fmt = (n: number) => nf.format(n)
 
-const shared = [
-  'Built-in URL for every container',
-]
-
 const STEPS = 100
 const pos = ref(40) // fixed start so server and client render the same
 const visitors = computed(() => sliderToVisitors(pos.value, STEPS))
@@ -36,7 +32,6 @@ const recommended = computed(() => {
         >
           <div class="flex items-baseline justify-between gap-3">
             <h3 class="font-display text-2xl font-semibold text-fg">{{ p.name }}</h3>
-            <span v-if="p.featured" class="mono text-[11px] uppercase tracking-[0.1em] text-signal">with logs</span>
           </div>
           <p class="mt-1.5 text-sm text-muted">{{ p.blurb }}</p>
 
@@ -50,7 +45,10 @@ const recommended = computed(() => {
               <dd class="text-fg">{{ p.domains }}</dd>
             </div>
             <div class="flex items-baseline justify-between py-3">
-              <dt class="text-muted">request logs</dt>
+              <dt class="text-muted">
+                log retention
+                <span class="ml-1 inline-block rounded-full border border-server/40 bg-server/10 px-2 py-0.5 align-middle text-[11px] tracking-wide text-server">{{ LIMIT_POLICY.status }}</span>
+              </dt>
               <dd :class="p.logsDays ? 'text-fg' : 'text-muted'">{{ p.logsDays ? `${p.logsDays} ${p.logsDays === 1 ? 'day' : 'days'}` : 'none' }}</dd>
             </div>
           </dl>
@@ -105,14 +103,9 @@ const recommended = computed(() => {
         <p class="mono mt-1 text-xs text-muted">visitors × 3 pages × 2 requests</p>
       </div>
 
-      <div class="mt-8 flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-ink-2 px-6 py-5 md:flex-row md:items-center md:justify-between">
-        <p class="text-sm text-fg">On every plan</p>
-        <ul class="mono flex flex-wrap gap-x-6 gap-y-2 text-[12.5px] text-muted">
-          <li v-for="s in shared" :key="s" class="flex items-center gap-2">
-            <span class="text-signal" aria-hidden="true">✓</span>{{ s }}
-          </li>
-        </ul>
-      </div>
+      <p class="mono mt-8 flex items-center gap-2 text-[12.5px] text-muted">
+        <span class="text-signal" aria-hidden="true">✓</span>Every container gets a built-in URL, on every plan.
+      </p>
     </div>
   </section>
 </template>

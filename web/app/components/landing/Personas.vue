@@ -16,7 +16,7 @@ const panels: Record<string, { body: string, bullets: { text: string, atLaunch?:
     ],
   },
   agencies: {
-    body: 'Keep each client in their own workspace, with the right access for each person. Everything that changes is logged.',
+    body: 'Keep each client in their own workspace, with the right access for each person. Changes are recorded in an audit log.',
     bullets: [
       { text: 'One workspace per client' },
       { text: 'Roles: owner, admin, developer, billing and viewer, plus invitations' },
@@ -28,7 +28,7 @@ const panels: Record<string, { body: string, bullets: { text: string, atLaunch?:
     bullets: [
       { text: 'GTM-native: any tag or template that runs on server-side GTM' },
       { text: 'A container API key shown once, which you can rotate' },
-      { text: 'GTM config encrypted at rest, with 2FA on accounts' },
+      { text: 'GTM config encrypted at rest, and optional 2FA on accounts' },
     ],
   },
   leadgen: {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { REGIONS, regionLabel } from '~/data/landing/regions'
+
 const roles = [
   { name: 'owner', note: 'the workspace itself' },
   { name: 'admin', note: 'members and settings' },
@@ -8,14 +10,14 @@ const roles = [
 ]
 
 const items = [
-  { title: 'Two-factor sign-in', body: 'Protect every account with a second factor.' },
+  { title: 'Two-factor sign-in', body: 'Add a second factor to any account.' },
   { title: 'Audit log', body: 'See who changed what, and when.' },
   { title: 'GTM config encrypted at rest', body: 'Your container configuration is stored encrypted.' },
   { title: 'One isolated container per customer', body: 'Your traffic never shares a container with anyone else.' },
   { title: 'Automatic TLS', body: 'Certificates are issued and renewed for your domain.' },
 ]
 
-const regions = ['Europe (Falkenstein, DE)', 'US West', 'US East']
+const regions = REGIONS.map(regionLabel)
 </script>
 
 <template>

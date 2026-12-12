@@ -125,7 +125,7 @@ These are the points worth remembering for each, beyond the matrix.
   - Uses named-brand statistics ("+49% users in GA4: Vileda", "+28% ROAS: Playmobil").
   - Has an "Essential Mode" for traffic that hasn't consented.
   - Shows badges for ISO 27001, DORA and HIPAA.
-- **Zaraz:** at $5 per 1M events it is the price floor, but it only works on sites that run through Cloudflare. That gives us an objection to answer in our FAQ: "Why not Zaraz?"
+- **Zaraz:** at $5 per 1M events it is the price floor, but Cloudflare's docs ([developers.cloudflare.com/zaraz/get-started](https://developers.cloudflare.com/zaraz/get-started/)) recommend proxying the site through Cloudflare, rather than requiring it. That gives us an objection to answer in our FAQ: "Why not Zaraz?"
 - **Elevar/Audiense:**
   - Claims a "1-year" visitor identity and "20–25% more conversions".
   - Its FAQ rebuts claims about the price jump from free to paid.

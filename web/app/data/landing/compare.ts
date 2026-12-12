@@ -1,4 +1,4 @@
-import { COMPETITOR_LIMITS, limitPolicySentence } from '~/data/landing/limits'
+import { COMPETITOR_LIMITS, LIMIT_POLICY, limitPolicySentence } from '~/data/landing/limits'
 
 function overLimit(name: string): string {
   const entry = COMPETITOR_LIMITS.find(c => c.name === name)
@@ -31,7 +31,7 @@ export const COMPARE: {
     },
     {
       label: 'Over the limit',
-      cells: [limitPolicySentence(), overLimit('Stape'), overLimit('TAGGRS'), overLimit('PixelFly')],
+      cells: [`${limitPolicySentence()} (${LIMIT_POLICY.status})`, overLimit('Stape'), overLimit('TAGGRS'), overLimit('PixelFly')],
     },
     {
       label: 'DNS diagnostics per resolver',

@@ -31,7 +31,7 @@ async function submit() {
 <template>
   <div class="card p-7">
     <h1 class="font-display text-2xl font-semibold">Create your account</h1>
-    <p class="mt-1 text-sm text-muted">Free plan, no card. Auto-upgrade stays off unless you turn it on.</p>
+    <p class="mt-1 text-sm text-muted">Free plan, no card. No overage charges.</p>
     <form class="mt-6 space-y-4" @submit.prevent="submit">
       <UiField id="name" label="Name" :error="errors.name">
         <input id="name" v-model="form.name" class="input" autocomplete="name" required autofocus>

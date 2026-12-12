@@ -5,8 +5,8 @@ import { INTEGRATIONS, PLATFORMS } from '~/data/landing/integrations'
 <template>
   <section id="integrations" aria-labelledby="integrations-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="integrations-title" index="07" eyebrow="Integrations" title="Real GTM, so any tag works" />
-      <p class="mt-4 max-w-2xl text-muted">Use any tag in the GTM template gallery, or send to any HTTP endpoint. These are the common ones.</p>
+      <LandingSectionHeading id="integrations-title" index="07" eyebrow="Integrations" title="Real GTM, so the tags you know work" />
+      <p class="mt-4 max-w-2xl text-muted">Use server-side tag templates from the Community Template Gallery, or send to any HTTP endpoint. These are the common ones.</p>
 
       <ul class="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <li

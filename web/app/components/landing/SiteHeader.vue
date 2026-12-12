@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const links = [
-  { href: '#journey', label: 'How it works' },
+  { href: '#journey', label: 'How a hit travels' },
   { href: '#tour', label: 'Product' },
   { href: '#compare', label: 'Compare' },
   { href: '#plans', label: 'Plans' },

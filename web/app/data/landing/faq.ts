@@ -1,4 +1,8 @@
 import { limitPolicySentence } from '~/data/landing/limits'
+import { REGIONS, regionLabel } from '~/data/landing/regions'
+
+const REGION_LIST = REGIONS.map(regionLabel)
+const REGION_SENTENCE = `${REGION_LIST.slice(0, -1).join(', ')} or ${REGION_LIST[REGION_LIST.length - 1]}`
 
 export interface FaqItem { q: string, a: string }
 
@@ -30,7 +34,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: 'Where is my data processed?',
-    a: 'You pick a region per container: Europe (Falkenstein, DE), US West (Hillsboro, OR) or US East (Ashburn, VA). Regions are available at launch.',
+    a: `You pick a region per container: ${REGION_SENTENCE}. Regions are available at launch.`,
   },
   {
     q: 'Why not Cloudflare Zaraz or Meta\'s one-click Conversions API?',
