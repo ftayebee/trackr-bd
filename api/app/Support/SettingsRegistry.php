@@ -26,7 +26,7 @@ class SettingsRegistry
             'signup.allowed_domains' => ['type' => 'list', 'default' => [], 'lowercase' => true, 'rules' => ['array', 'max:100']],
 
             'defaults.region' => ['type' => 'string', 'default' => 'eu', 'rules' => ['required', 'string', Rule::exists('regions', 'code')]],
-            'defaults.plan' => ['type' => 'string', 'default' => 'free', 'rules' => ['required', 'string', Rule::exists('plans', 'code')]],
+            'defaults.plan' => ['type' => 'string', 'default' => 'free', 'rules' => ['required', 'string', Rule::exists('plans', 'code')->whereNull('retired_at')]],
 
             'limits.warn_percent' => ['type' => 'int', 'default' => 80, 'rules' => ['integer', 'between:1,100']],
             'limits.warn2_percent' => ['type' => 'int', 'default' => 100, 'rules' => ['integer', 'between:1,200']],

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
 use App\Http\Controllers\Admin\DomainAdminController;
 use App\Http\Controllers\Admin\NotificationAdminController;
+use App\Http\Controllers\Admin\PlanAdminController;
 use App\Http\Controllers\Admin\SettingsAdminController;
 use App\Http\Controllers\Admin\UserAdminController;
 use Illuminate\Support\Facades\Route;
@@ -62,4 +63,17 @@ Route::controller(NotificationAdminController::class)->prefix('notifications')->
     Route::put('routes', 'routes');
     Route::get('deliveries', 'deliveries');
     Route::post('deliveries/{delivery}/resend', 'resend');
+});
+
+Route::controller(PlanAdminController::class)->prefix('plans')->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'store');
+    Route::post('sync', 'syncAll');
+    Route::get('{plan}', 'show');
+    Route::patch('{plan}', 'update');
+    Route::delete('{plan}', 'destroy');
+    Route::put('{plan}/prices/{interval}', 'setPrice');
+    Route::post('{plan}/retire', 'retire');
+    Route::post('{plan}/unretire', 'unretire');
+    Route::post('{plan}/sync', 'sync');
 });

@@ -36,6 +36,10 @@
         <env name="PLATFORM_PROVISIONER" value="simulated"/>
         <env name="PLATFORM_CERT_ISSUER" value="simulated"/>
         <env name="DNS_RESOLVERS" value="cloudflare,google"/>
+        <env name="PADDLE_SANDBOX" value="true"/>
+        <env name="PADDLE_API_KEY" value="pdl_sdbx_apikey_test_only"/>
+        <env name="PADDLE_CLIENT_SIDE_TOKEN" value="test_client_token_only"/>
+        <env name="PADDLE_WEBHOOK_SECRET" value="pdl_ntfset_test_only_secret"/>
         <env name="GATEWAY_BUS" value="memory"/>
         <env name="GATEWAY_PUBLIC_SCHEME" value="https"/>
         <env name="GATEWAY_PUBLIC_PORT" value=""/>

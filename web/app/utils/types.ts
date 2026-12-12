@@ -22,7 +22,8 @@ export interface Workspace {
 }
 
 export interface Region { id: number, code: string, name: string, location: string, ingress_host: string }
-export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, log_retention_days: number, replicas: number, price_monthly_cents: number | null }
+export interface PlanPrice { amount_cents: number, price_id: string | null }
+export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, log_retention_days: number, replicas: number, features: string[], prices: { month: PlanPrice | null, year: PlanPrice | null } }
 
 export type ContainerStatus = 'awaiting_config' | 'provisioning' | 'running' | 'paused' | 'disabled' | 'error'
 export type DomainStatus = 'pending_dns' | 'dns_mismatch' | 'proxied_detected' | 'caa_blocked' | 'dns_ok' | 'issuing' | 'active' | 'acme_failed' | 'expired_unverified'

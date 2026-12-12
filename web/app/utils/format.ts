@@ -20,3 +20,9 @@ export function fmtNumber(n: number): string {
 export function fmtDate(iso: string | null | undefined): string {
   return iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—'
 }
+
+/** USD cents as "$20" or "$20.50". */
+export function fmtMoney(cents: number | null | undefined, currency = 'USD'): string {
+  if (cents === null || cents === undefined) return '—'
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100)
+}
