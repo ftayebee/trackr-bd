@@ -6,6 +6,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/json"
@@ -244,4 +245,68 @@ func readStatus(t *testing.T, f *fixture, host string) Status {
 		t.Fatalf("gw:certs[%s] = %q: %v", host, raw, err)
 	}
 	return st
+}
+
+// cacheTestCert puts a self-signed certificate for host into the live certmagic cache,
+// as certmagic holds one it is serving.
+func cacheTestCert(t *testing.T, f *fixture, host string, notAfter time.Time) {
+	t.Helper()
+	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	tmpl := &x509.Certificate{SerialNumber: big.NewInt(7), Subject: pkix.Name{CommonName: host}, DNSNames: []string{host}, NotBefore: notAfter.Add(-2 * time.Hour), NotAfter: notAfter}
+	der, _ := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	keyDER, _ := x509.MarshalECPrivateKey(key)
+	pair, err := tls.X509KeyPair(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.m.active.Load().config.CacheUnmanagedTLSCertificate(context.Background(), pair, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Review finding 1: certmagic calls the decision function before an on-demand renewal and
+// drops the cached certificate when it refuses. The failure throttle must therefore never
+// refuse a host that still has a valid certificate, or one failed renewal stops HTTPS.
+func TestThrottleNeverBlocksAHostWithAValidCertificate(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	const h = "track.shop.localhost"
+	cacheTestCert(t, f, h, f.clock.t.Add(30*time.Minute))
+	_ = f.m.OnEvent(ctx, "cert_failed", map[string]any{"identifier": h, "renewal": true, "error": errors.New("rateLimited")})
+
+	if err := f.m.Decide(ctx, "TRACK.shop.localhost."); err != nil {
+		t.Fatalf("a host serving a valid certificate was refused after a failed renewal: %v", err)
+	}
+}
+
+func TestThrottleStillBlocksAHostWhoseCertificateExpired(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	const h = "track.shop.localhost"
+	cacheTestCert(t, f, h, f.clock.t.Add(-time.Minute))
+	_ = f.m.OnEvent(ctx, "cert_failed", map[string]any{"identifier": h, "renewal": true, "error": errors.New("rateLimited")})
+
+	if f.m.Decide(ctx, h) == nil {
+		t.Fatal("an expired certificate must not lift the throttle")
+	}
+}
+
+// Review finding 2: after the customer fixes the cause and the API re-approves the host
+// (a new route version), the throttle from the old attempt must not refuse the new one.
+func TestReapprovedHostIsNotHeldByAnOldThrottle(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	const h = "track.shop.localhost"
+	f.table.m[h] = routes.Route{Container: "c", TLS: "allow", DomainState: "issuing", V: 10}
+	for i := 0; i < 3; i++ { // throttle is now 8 minutes, longer than the API's warm-up window
+		_ = f.m.OnEvent(ctx, "cert_failed", map[string]any{"identifier": h, "renewal": false, "error": errors.New("caa")})
+	}
+	if f.m.Decide(ctx, h) == nil {
+		t.Fatal("allowed right after failures on the same route version")
+	}
+
+	f.table.m[h] = routes.Route{Container: "c", TLS: "allow", DomainState: "issuing", V: 12}
+	if err := f.m.Decide(ctx, h); err != nil {
+		t.Fatalf("a re-approved host was still throttled: %v", err)
+	}
 }

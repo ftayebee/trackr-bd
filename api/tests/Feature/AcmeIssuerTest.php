@@ -6,6 +6,7 @@ use App\Enums\DomainStatus;
 use App\Jobs\WarmUpCertificateJob;
 use App\Models\Container;
 use App\Models\Domain;
+use App\Notifications\DomainStatusChanged;
 use App\Services\Dns\ResolverPool;
 use App\Services\Gateway\GatewayCerts;
 use App\Services\Gateway\InMemoryGatewayCerts;
@@ -13,6 +14,7 @@ use App\Services\Gateway\InMemoryRouteBus;
 use App\Services\Gateway\RouteBus;
 use App\Services\Gateway\TlsProbe;
 use App\Services\Runtime\CertificateIssuer;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use RuntimeException;
 use Tests\TestCase;
@@ -258,6 +260,19 @@ class AcmeIssuerTest extends TestCase
         $this->assertSame(DomainStatus::AcmeFailed, $domain->status);
         $this->assertStringContainsString('expired', $domain->status_reason);
         $this->assertArrayNotHasKey(self::HOST, $this->bus()->routes);
+    }
+
+    public function test_expired_certificate_notifies_the_workspace(): void
+    {
+        // Review finding 3: the expiry stops tracking (the route is removed), so the
+        // workspace must hear about it, as with a failed first issuance.
+        Notification::fake();
+        $domain = $this->domain('active');
+        $this->certs()->entries[self::HOST] = $this->valid(now()->subMinute()->utc()->format('Y-m-d\TH:i:s\Z'), ['ok' => false, 'renewal' => true, 'error' => 'boom']);
+
+        $this->artisan('certificates:check')->assertSuccessful();
+
+        Notification::assertSentTo($domain->container->workspace->owner, DomainStatusChanged::class);
     }
 
     public function test_reset_rewarms_without_changing_status(): void

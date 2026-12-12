@@ -78,6 +78,7 @@ type Status struct {
 type throttle struct {
 	failures int
 	until    time.Time
+	routeV   int64 // the route version the failures happened under
 }
 
 type Manager struct {
@@ -145,6 +146,7 @@ func (m *Manager) newInstance() *instance {
 
 // Decide is the on-demand gate: a certificate only for a host in the loaded map with
 // tls=allow that is not throttled after a failure. IP addresses never qualify.
+// Failures keep counting across route versions, so automatic retries back off further.
 func (m *Manager) Decide(_ context.Context, name string) error {
 	host := routes.NormalizeHost(name)
 	if net.ParseIP(host) != nil || net.ParseIP(strings.Trim(name, "[]")) != nil {
@@ -160,10 +162,26 @@ func (m *Manager) Decide(_ context.Context, name string) error {
 	m.mu.Lock()
 	t, isThrottled := m.throttled[host]
 	m.mu.Unlock()
-	if isThrottled && m.cfg.Now().Before(t.until) {
+	// The throttle only holds back new orders. certmagic also asks before an on-demand
+	// renewal and drops the cached certificate if refused, so a host that still has a
+	// valid certificate is always allowed: it keeps being served while certmagic retries.
+	// A newer route version means the API re-approved the host (for example after the
+	// customer fixed DNS and pressed "Check now"), so the old attempt's throttle lapses.
+	if isThrottled && t.routeV == route.V && m.cfg.Now().Before(t.until) && !m.hasValidCertificate(host) {
 		return fmt.Errorf("%s is throttled until %s after a failed attempt", host, t.until.Format(time.RFC3339))
 	}
 	return nil
+}
+
+// hasValidCertificate reports whether certmagic's cache holds an unexpired certificate for host.
+func (m *Manager) hasValidCertificate(host string) bool {
+	now := m.cfg.Now()
+	for _, c := range m.active.Load().cache.AllMatchingCertificates(host) {
+		if c.Leaf != nil && now.Before(c.Leaf.NotAfter) {
+			return true
+		}
+	}
+	return false
 }
 
 // OnEvent records certmagic's issuance results in gw:certs and drives the throttle.
@@ -253,6 +271,9 @@ func (m *Manager) throttle(host string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	t := m.throttled[host]
+	if route, ok := m.cfg.Table.Lookup(host); ok {
+		t.routeV = route.V
+	}
 	t.failures++
 	wait := throttleBase
 	for i := 1; i < t.failures && wait < throttleMax; i++ {

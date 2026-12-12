@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\DomainStatus;
 use App\Jobs\WarmUpCertificateJob;
 use App\Models\Domain;
+use App\Services\DomainVerifier;
 use App\Services\Gateway\GatewayCerts;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -21,11 +22,11 @@ use Illuminate\Support\Facades\Log;
 #[Description('Refresh certificate expiry and renewal status for active custom domains')]
 class CheckCertificates extends Command
 {
-    public function handle(GatewayCerts $certs): int
+    public function handle(GatewayCerts $certs, DomainVerifier $verifier): int
     {
         $updated = 0;
         Domain::query()->where('kind', 'custom')->where('status', DomainStatus::Active)
-            ->each(function (Domain $domain) use ($certs, &$updated) {
+            ->each(function (Domain $domain) use ($certs, $verifier, &$updated) {
                 $result = $certs->get($domain->host);
                 if (empty($result['current']['not_after'])) {
                     return;
@@ -40,6 +41,7 @@ class CheckCertificates extends Command
                         'status_reason' => 'The certificate expired on '.$notAfter->toDayDateTimeString().' UTC and could not be renewed: '
                             .WarmUpCertificateJob::scrub((string) ($result['last_attempt']['error'] ?? 'unknown error')),
                     ])->save();
+                    $verifier->notifyStatusChange($domain); // tracking on this host has stopped
                     $this->warn("{$domain->host}: certificate expired");
                     $updated++;
 
