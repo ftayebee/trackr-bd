@@ -36,7 +36,7 @@ export interface Domain {
   expected_target: string
   status: DomainStatus
   status_reason: string | null
-  observed: { resolvers?: Record<string, { verdict: string, cname?: string[], a?: string[], error?: string }>, caa?: any, certificate?: { issuer: string, note?: string } } | null
+  observed: { resolvers?: Record<string, { verdict: string, cname?: string[], a?: string[], error?: string }>, caa?: any, certificate?: { issuer: string, not_after?: string, renewal_error?: string, note?: string } } | null
   records?: DnsRecord[]
   check_attempts: number
   last_checked_at: string | null
@@ -44,6 +44,8 @@ export interface Domain {
   verified_at: string | null
   cert_expires_at: string | null
   warnings: string[]
+  /** Local dev only: the API answers DNS from its own table, so the panel can play the DNS provider. */
+  dns_simulated: boolean
 }
 
 export interface Container {

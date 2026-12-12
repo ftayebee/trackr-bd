@@ -13,6 +13,54 @@ const d = computed(() => props.domain)
 const checking = computed(() => ['pending_dns', 'dns_mismatch', 'proxied_detected', 'caa_blocked'].includes(d.value.status))
 const failed = computed(() => ['dns_mismatch', 'proxied_detected', 'caa_blocked', 'acme_failed', 'expired_unverified'].includes(d.value.status))
 const resolvers = computed(() => Object.entries(d.value.observed?.resolvers ?? {}))
+const certificate = computed(() => {
+  const c = d.value.observed?.certificate
+  return c && c.issuer !== 'simulated' ? c : null
+})
+
+const simulateActions = [
+  { action: 'correct_cname', label: 'Create the correct CNAME' },
+  { action: 'wrong_cname', label: 'Create a wrong CNAME' },
+  { action: 'cloudflare_proxy', label: 'Proxy it through Cloudflare' },
+  { action: 'blocking_caa', label: 'Add a blocking CAA record' },
+  { action: 'clear', label: 'Remove all records' },
+] as const
+const simulating = ref<string | null>(null)
+
+async function simulate(action: string) {
+  simulating.value = action
+  try {
+    const res = await api<{ data: Domain }>(`/api/v1/domains/${d.value.id}/simulate-dns`, { method: 'POST', body: { action } })
+    emit('updated', res.data)
+  } catch (e) {
+    toast.bad(toApiError(e).message)
+  } finally {
+    simulating.value = null
+  }
+}
+
+// While the certificate is being issued the result arrives in the background: poll briefly.
+let poll: ReturnType<typeof setInterval> | null = null
+function stopPolling() {
+  if (poll) clearInterval(poll)
+  poll = null
+}
+watch(() => d.value.status, (status) => {
+  stopPolling()
+  if (status !== 'issuing') return
+  poll = setInterval(async () => {
+    try {
+      const res = await api<{ data: Domain }>(`/api/v1/domains/${d.value.id}`)
+      if (res.data.status !== 'issuing') {
+        emit('updated', res.data)
+        if (res.data.status === 'active') toast.ok(`${res.data.host} is active`)
+      }
+    } catch { /* keep polling */ }
+  }, 3000)
+}, { immediate: true })
+onBeforeUnmount(stopPolling)
+
+const formatDate = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 async function verify() {
   busy.value = true
@@ -108,6 +156,35 @@ const verdictLabel: Record<string, string> = { match: 'matches', mismatch: 'wron
         </p>
       </div>
 
+      <!-- Certificate -->
+      <div v-if="d.status === 'issuing'" class="flex items-center gap-2 border-t border-line px-5 py-3 text-sm text-muted">
+        <UiSpinner /> Getting a certificate for {{ d.host }}…
+      </div>
+      <div v-else-if="d.status === 'active' && certificate" class="border-t border-line px-5 py-3 text-sm">
+        <span class="text-muted">Certificate:</span> {{ certificate.issuer }}
+        <template v-if="certificate.not_after"> · <span class="text-muted">expires</span> {{ formatDate(certificate.not_after) }}</template>
+        <p v-if="certificate.renewal_error" class="mt-1 text-xs text-warn">
+          The last renewal failed; the current certificate is still served. {{ certificate.renewal_error }}
+        </p>
+      </div>
+
+      <!-- Local development: play the customer's DNS provider -->
+      <div v-if="d.dns_simulated && canManage" class="border-t border-dashed border-line-2 bg-ink-2/40 px-5 py-4">
+        <p class="label">Simulate DNS (local only)</p>
+        <p class="mb-3 text-xs text-faint">Stands in for the customer's DNS provider. Each button replaces this host's records, then checks again.</p>
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="s in simulateActions"
+            :key="s.action"
+            class="btn-ghost px-3 py-1.5 text-xs"
+            :disabled="simulating !== null"
+            @click="simulate(s.action)"
+          >
+            <UiSpinner v-if="simulating === s.action" /> {{ s.label }}
+          </button>
+        </div>
+      </div>
+
       <div class="flex flex-wrap items-center gap-2 border-t border-line bg-ink-2/50 px-5 py-3 text-xs text-faint">
         <span v-if="d.status === 'active'">Verified {{ timeAgo(d.verified_at) }}</span>
         <span v-else-if="checking && d.next_check_at">Checked {{ timeAgo(d.last_checked_at) }} · next automatic check {{ timeAgo(d.next_check_at) }}</span>
@@ -115,7 +192,7 @@ const verdictLabel: Record<string, string> = { match: 'matches', mismatch: 'wron
         <span class="flex-1" />
         <button class="rounded-md px-2 py-1 hover:bg-surface-2 hover:text-fg" @click="openChecks">History</button>
         <template v-if="canManage">
-          <button v-if="d.status !== 'active'" class="btn-ghost px-3 py-1.5 text-xs" :disabled="busy" @click="verify">
+          <button v-if="d.status !== 'active' && d.status !== 'issuing'" class="btn-ghost px-3 py-1.5 text-xs" :disabled="busy" @click="verify">
             <UiSpinner v-if="busy" /> Check now
           </button>
           <button class="rounded-md px-2 py-1 text-bad/80 hover:bg-bad/10 hover:text-bad" @click="confirmRemove = true">Remove</button>
