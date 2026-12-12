@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
+use App\Http\Controllers\Admin\PlanAdminController;
 use App\Http\Controllers\Admin\SettingsAdminController;
 use App\Http\Resources\Admin\AdminContainerResource;
 use App\Http\Resources\Admin\AdminCustomerResource;
@@ -15,6 +16,7 @@ use App\Models\Workspace;
 use App\Services\Billing\PaddleClient;
 use App\Services\Billing\SubscriptionMapper;
 use App\Services\Billing\SubscriptionPresenter;
+use App\Services\Usage\LimitEvaluator;
 use App\Support\Settings;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Paddle\Cashier;
@@ -32,6 +34,11 @@ class BillingServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // A plan change (subscription, plan limit edit) re-checks usage limits at once: an upgrade unblocks.
+        $reevaluate = fn (Container $c) => app(LimitEvaluator::class)->evaluate($c->fresh());
+        SubscriptionMapper::$planChanged['limits'] = $reevaluate;
+        PlanAdminController::$limitsChanged['limits'] = $reevaluate;
+
         CustomerAdminController::$deleteGuards['billing'] = fn (Workspace $w) => self::liveSubscriptions($w) > 0
             ? 'This customer has live subscriptions. Cancel them first (Admin → Subscriptions).'
             : null;

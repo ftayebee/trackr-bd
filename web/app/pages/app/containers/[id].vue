@@ -193,7 +193,7 @@ const steps = computed(() => {
 
         <!-- Side: config + keys -->
         <aside class="space-y-4">
-          <AppPlanPanel :container-id="id" @changed="load" />
+          <AppPlanPanel :container-id="id" :usage="container.usage" @changed="load" />
 
           <div class="card p-5">
             <h2 class="font-display font-semibold">GTM server container</h2>

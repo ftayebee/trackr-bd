@@ -6,6 +6,7 @@ use App\Enums\DomainStatus;
 use App\Models\Container;
 use App\Services\Runtime\CertificateIssuer;
 use App\Services\Runtime\ContainerProvisioner;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,6 +23,7 @@ class ContainerResource extends JsonResource
             'status' => $this->status,
             'status_reason' => $this->status_reason,
             'limit_state' => $this->limit_state,
+            'usage' => $this->whenLoaded('plan', fn () => self::usage($this->resource)),
             'has_config' => $this->gtm_container_id !== null,
             'gtm_container_id' => $this->gtm_container_id,
             'builtin_url' => self::publicUrl($this->builtinHost()),
@@ -48,5 +50,23 @@ class ContainerResource extends JsonResource
         $port = config('platform.gateway.public_port');
 
         return config('platform.gateway.public_scheme', 'https').'://'.$host.($port ? ':'.$port : '');
+    }
+
+    /** This window's requests against the plan limit, for the usage meter. */
+    public static function usage(Container $c): array
+    {
+        $limit = (int) ($c->plan?->request_limit ?? 0);
+        $requests = (int) $c->period_requests;
+        $graceDays = (int) Settings::get('limits.grace_days');
+
+        return [
+            'requests' => $requests,
+            'limit' => $limit,
+            'percent' => $limit > 0 ? (int) floor($requests / $limit * 100) : 0,
+            'state' => $c->limit_state,
+            'window_started_at' => $c->period_started_at,
+            'window_ends_at' => $c->period_ends_at,
+            'grace_ends_at' => $c->grace_started_at && $c->limit_state === 'grace' ? $c->grace_started_at->copy()->addDays($graceDays) : null,
+        ];
     }
 }

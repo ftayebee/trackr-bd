@@ -52,6 +52,7 @@ export interface Domain {
 }
 
 export interface Container {
+  usage?: Usage
   id: string
   public_id: string
   workspace_id: string
@@ -117,4 +118,15 @@ export interface Invoice {
   kind: 'one_off' | 'container_plan' | null
   pay_url: string | null
   container?: { id: string, name: string } | null
+}
+
+export type LimitState = 'ok' | 'warn_80' | 'warn_100' | 'grace' | 'blocked'
+export interface Usage {
+  requests: number
+  limit: number
+  percent: number
+  state: LimitState
+  window_started_at: string | null
+  window_ends_at: string | null
+  grace_ends_at: string | null
 }

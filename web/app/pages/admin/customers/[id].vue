@@ -148,7 +148,7 @@ watch(tab, async (t) => {
               <td class="px-4 py-3"><p class="font-medium">{{ c.name }}</p><p class="mono text-xs text-muted">{{ c.public_id }} · {{ c.region.code }}</p></td>
               <td class="px-4 py-3"><UiStatusBadge :status="c.status" /></td>
               <td class="px-4 py-3">{{ c.plan.name }}</td>
-              <td class="px-4 py-3">{{ fmtNumber(c.period_requests) }} / {{ fmtNumber(c.plan.request_limit) }}</td>
+              <td class="min-w-48 px-4 py-3"><AppUsageMeter v-if="c.usage" :usage="c.usage" compact /><template v-else>{{ fmtNumber(c.period_requests) }} / {{ fmtNumber(c.plan.request_limit) }}</template></td>
             </tr>
           </tbody>
         </table>

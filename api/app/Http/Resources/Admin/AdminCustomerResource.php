@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Admin;
 
+use App\Http\Resources\ContainerResource;
 use App\Http\Resources\DomainResource;
 use App\Http\Resources\PlanResource;
 use App\Http\Resources\RegionResource;
@@ -62,6 +63,7 @@ class AdminCustomerResource extends JsonResource
                 'region' => new RegionResource($c->region),
                 'plan' => new PlanResource($c->plan),
                 'period_requests' => (int) ($c->period_requests ?? 0),
+                'usage' => ContainerResource::usage($c),
                 'created_at' => $c->created_at,
             ])->values()),
             'domains' => $this->when($this->detail(), fn () => DomainResource::collection(

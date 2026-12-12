@@ -95,7 +95,8 @@ const canResume = computed(() => ['paused', 'disabled'].includes(c.value?.status
         <section class="card p-6 text-sm">
           <h2 class="font-display text-lg font-semibold">Plan</h2>
           <p class="mt-4 text-2xl font-semibold">{{ c.plan?.name }}</p>
-          <p class="text-muted">{{ fmtNumber(c.period_requests) }} of {{ fmtNumber(c.plan?.request_limit ?? 0) }} requests this period</p>
+          <AppUsageMeter v-if="c.usage" class="mt-3" :usage="c.usage" />
+          <p v-else class="text-muted">{{ fmtNumber(c.period_requests) }} of {{ fmtNumber(c.plan?.request_limit ?? 0) }} requests this period</p>
           <p v-if="c.comp" class="mt-3 rounded-lg bg-server/10 px-3 py-2 text-server">
             Complimentary {{ c.comp.plan }}{{ c.comp.until ? ` until ${fmtDate(c.comp.until)}` : ', no end date' }}
           </p>

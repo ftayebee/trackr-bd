@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { BillingPlanOption, CheckoutParams, ContainerBilling } from '~/utils/types'
+import type { BillingPlanOption, CheckoutParams, ContainerBilling, Usage } from '~/utils/types'
 
-const props = defineProps<{ containerId: string }>()
+const props = defineProps<{ containerId: string, usage?: Usage }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const toast = useToast()
@@ -106,6 +106,7 @@ function openPicker() {
     <div v-if="!billing" class="mt-3 h-10 animate-pulse rounded bg-surface-2" />
     <template v-else>
       <p class="mt-2 text-lg font-semibold text-signal">{{ billing.plan.name }}</p>
+      <AppUsageMeter v-if="usage" class="mt-3" :usage="usage" />
 
       <p v-if="billing.past_due" class="mt-3 rounded-lg bg-bad/10 px-3 py-2 text-xs text-bad">
         Your last payment failed. Update your card to keep this plan.

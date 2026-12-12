@@ -39,6 +39,10 @@ class Container extends Model
             'runtime' => 'array',
             'host_port' => 'integer',
             'comped_until' => 'datetime',
+            'period_started_at' => 'datetime',
+            'period_ends_at' => 'datetime',
+            'period_requests' => 'integer',
+            'grace_started_at' => 'datetime',
         ];
     }
 

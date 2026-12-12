@@ -1,4 +1,4 @@
-import type { AuditEntry, Container, ContainerStatus, Domain, Invoice, Plan, Region, Role } from './types'
+import type { AuditEntry, Container, ContainerStatus, Domain, Invoice, Plan, Region, Role, Usage } from './types'
 
 export interface AdminUser {
   id: number
@@ -23,6 +23,7 @@ export interface AdminCustomerContainer {
   region: Region
   plan: Plan
   period_requests: number
+  usage?: Usage
   created_at: string
 }
 

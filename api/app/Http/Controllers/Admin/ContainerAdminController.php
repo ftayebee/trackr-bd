@@ -8,6 +8,7 @@ use App\Http\Resources\Admin\AdminContainerResource;
 use App\Jobs\DeprovisionContainerJob;
 use App\Models\Container;
 use App\Models\Plan;
+use App\Services\Usage\LimitEvaluator;
 use App\Support\AdminAudit;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -109,6 +110,7 @@ class ContainerAdminController extends Controller
             'comped_plan_id' => $plan->id,
             'comped_until' => isset($data['until']) ? now()->parse($data['until'])->endOfDay() : null,
         ])->save();
+        app(LimitEvaluator::class)->evaluate($container->fresh());
         AdminAudit::record('container.comped', $container, $container->workspace, [
             'plan' => $plan->code, 'until' => $data['until'] ?? null,
         ]);
@@ -124,6 +126,7 @@ class ContainerAdminController extends Controller
                 'comped_plan_id' => null,
                 'comped_until' => null,
             ])->save();
+            app(LimitEvaluator::class)->evaluate($container->fresh());
             AdminAudit::record('container.comp_removed', $container, $container->workspace);
         }
 
