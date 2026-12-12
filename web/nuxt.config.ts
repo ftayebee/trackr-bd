@@ -6,7 +6,11 @@ export default defineNuxtConfig({
   modules: ['@pinia/nuxt', '@nuxt/image', '@nuxtjs/seo'],
 
   site: { url: 'https://trackr.bd', name: 'Trackr' },
-  schemaOrg: { identity: { type: 'Organization', name: 'Trackr', url: 'https://trackr.bd' } },
+  schemaOrg: { reactive: false, identity: { type: 'Organization', name: 'Trackr', url: 'https://trackr.bd' } },
+  // @nuxtjs/seo bundles modules the landing page does not need; skew protection ships a service worker.
+  skewProtection: false,
+  linkChecker: { enabled: false },
+  aiReady: { enabled: false },
   ogImage: { defaults: { width: 1200, height: 630 } },
   robots: { disallow: ['/app', '/login', '/register', '/forgot-password', '/reset-password', '/two-factor', '/invitations', '/__tabs-fixture'] },
   sitemap: { exclude: ['/app/**', '/login', '/register', '/forgot-password', '/reset-password', '/two-factor', '/invitations/**', '/__tabs-fixture'] },
