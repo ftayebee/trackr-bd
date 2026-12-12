@@ -16,6 +16,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
+	"trackr/gateway/internal/ask"
 	"trackr/gateway/internal/logx"
 	"trackr/gateway/internal/proxy"
 	"trackr/gateway/internal/routes"
@@ -80,7 +81,7 @@ func run(log *slog.Logger) error {
 	handler := proxy.NewWithCounter(table, log, meter)
 	httpHandler := handler
 	var servers []*http.Server
-	errc := make(chan error, 2)
+	errc := make(chan error, 3) // http, tls and ask servers
 
 	// TLS is on when an ACME directory is configured; otherwise this is the Phase 2 gateway.
 	if dir := os.Getenv("GW_ACME_DIRECTORY"); dir != "" {
@@ -109,6 +110,19 @@ func run(log *slog.Logger) error {
 		log.Info("gateway listening (tls)", "addr", tlsListen, "acme", dir)
 	}
 	go syncer.Run(ctx)
+
+	// Behind a TLS-terminating edge (production: a shared Caddy), the edge asks here
+	// before it orders a certificate. Keep this listener off the public network.
+	if askListen := os.Getenv("GW_ASK_LISTEN"); askListen != "" {
+		askSrv := &http.Server{
+			Addr:              askListen,
+			Handler:           ask.Handler(table),
+			ReadHeaderTimeout: 5 * time.Second,
+		}
+		servers = append(servers, askSrv)
+		go func() { errc <- askSrv.ListenAndServe() }()
+		log.Info("gateway listening (tls ask)", "addr", askListen)
+	}
 
 	srv := &http.Server{
 		Addr:              listen,

@@ -1,0 +1,14 @@
+# Adds what PLATFORM_PROVISIONER=docker needs: the host's Docker socket, so the API,
+# queue and scheduler can start, check and remove customers' sGTM containers.
+# The socket is root on the host: anyone who takes over the API container can control
+# every container on the machine. Prefer a host that runs nothing but Trackr.
+services:
+  trackr-api:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+  trackr-queue:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+  trackr-scheduler:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

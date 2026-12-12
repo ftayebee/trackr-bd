@@ -35,6 +35,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(ForceJsonResponse::class);
         $middleware->statefulApi();
+        // The API is only ever reached through a proxy (the Nuxt app's api-proxy, and in
+        // production the edge Caddy), never straight from the internet, so trust its
+        // X-Forwarded-* headers: HTTPS URLs, secure cookies and the client's IP depend on them.
+        $middleware->trustProxies(at: '*');
         $middleware->alias([
             'admin' => EnsurePlatformAdmin::class,
             'not_suspended' => EnsureWorkspaceNotSuspended::class,

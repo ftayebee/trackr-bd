@@ -1,0 +1,24 @@
+# Build context is the repo root (deploy/docker-compose.yml). Keep it small and secret-free.
+.git
+.claude
+.superpowers
+docs
+**/node_modules
+**/.output
+**/.nuxt
+**/.env
+**/.env.*
+!**/.env.example
+api/vendor
+api/storage/logs/*
+api/storage/framework/cache/*
+api/storage/framework/sessions/*
+api/storage/framework/views/*
+api/storage/app/private/*
+api/storage/*.pem
+api/public/css
+api/public/fonts
+api/public/js
+web/test-results
+web/playwright-report
+web/.lighthouseci

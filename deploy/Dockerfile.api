@@ -1,0 +1,28 @@
+# Laravel control plane: one image for the HTTP API, the queue worker and the scheduler
+# (deploy/api-entrypoint.sh picks the role). FrankenPHP serves public/ on :80.
+FROM dunglas/frankenphp:1-php8.4-bookworm
+
+RUN install-php-extensions pdo_mysql intl zip bcmath pcntl opcache exif gd
+
+# The Docker provisioner starts each customer's sGTM container with the docker CLI,
+# talking to the host's daemon through the mounted socket.
+COPY --from=docker:29-cli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+ENV SERVER_NAME=:80 \
+    COMPOSER_ALLOW_SUPERUSER=1
+
+WORKDIR /app
+COPY api/composer.json api/composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction --no-progress
+
+COPY api/ ./
+RUN composer dump-autoload --optimize --no-dev --no-interaction \
+ && php artisan package:discover --ansi \
+ && mkdir -p storage/app/private/sgtm-env storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+
+COPY deploy/api-entrypoint.sh /usr/local/bin/api-entrypoint
+RUN chmod +x /usr/local/bin/api-entrypoint
+
+ENTRYPOINT ["api-entrypoint"]
+CMD ["web"]
