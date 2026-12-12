@@ -28,6 +28,8 @@ class User extends Authenticatable
             'two_factor_confirmed_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'disabled_at' => 'datetime',
+            'last_login_at' => 'datetime',
         ];
     }
 

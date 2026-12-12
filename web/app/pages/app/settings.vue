@@ -4,6 +4,8 @@ useSeoMeta({ title: 'Account · Trackr' })
 
 const auth = useAuth()
 const toast = useToast()
+const route = useRoute()
+const adminNeeds2fa = computed(() => route.query.setup2fa === '1' && auth.user?.is_admin && !auth.user?.two_factor_enabled)
 
 // --- profile
 const profile = reactive({ name: auth.user?.name ?? '', email: auth.user?.email ?? '' })
@@ -119,7 +121,10 @@ const showCodes = () => withConfirmedPassword(async () => {
       </form>
     </section>
 
-    <section class="card mt-6 p-6">
+    <section id="two-factor" class="card mt-6 p-6" :class="adminNeeds2fa ? 'ring-1 ring-warn/40' : ''">
+      <p v-if="adminNeeds2fa" class="mb-4 rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
+        The admin area needs two-factor sign-in. Set it up here, then open the admin again.
+      </p>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-display text-lg font-semibold">Two-factor authentication</h2>

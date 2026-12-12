@@ -32,7 +32,7 @@ class AuditLog extends Model
 
         return self::create([
             'workspace_id' => $workspace?->id,
-            'actor_id' => $request?->user()?->id,
+            'actor_id' => $request?->user()?->id ?? auth()->id(),
             'action' => $action,
             'subject_type' => $subject ? $subject->getMorphClass() : null,
             'subject_id' => $subject?->getKey(),

@@ -40,6 +40,12 @@ function active(item: typeof nav[number]) {
           <span v-if="active(item)" class="ml-auto h-1.5 w-1.5 rounded-full bg-signal" />
         </NuxtLink>
       </nav>
+      <div v-if="auth.user?.is_admin" class="px-3 pb-2">
+        <NuxtLink to="/admin" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition hover:bg-surface hover:text-fg">
+          <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7l8-4Z" /></svg>
+          Admin
+        </NuxtLink>
+      </div>
       <div class="border-t border-line p-3">
         <div class="flex items-center gap-3 rounded-lg px-2 py-2">
           <div class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-semibold text-signal">
