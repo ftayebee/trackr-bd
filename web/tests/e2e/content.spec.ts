@@ -71,3 +71,15 @@ test('migration has three steps', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('#migrate ol > li')).toHaveCount(3)
 })
+
+test('plans sizing slider recommends Free at the minimum and a custom plan at the maximum', async ({ page }) => {
+  await page.goto('/')
+  const slider = page.getByLabel(/Monthly visitors/)
+  const output = page.locator('#plans output')
+  await slider.fill('0')
+  await expect(output).toContainText('Free')
+  await expect(slider).toHaveAttribute('aria-valuetext', '1,000 visitors per month')
+  await slider.fill('100')
+  await expect(output).toContainText('Custom plan at launch')
+  await expect(page.locator('#plans details')).toContainText('counts as one request')
+})
