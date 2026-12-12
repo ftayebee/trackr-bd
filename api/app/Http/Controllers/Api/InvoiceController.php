@@ -12,6 +12,7 @@ use App\Services\Billing\BillingAccounts;
 use App\Services\Billing\PaddleClient;
 use App\Services\Billing\PaddleException;
 use App\Services\Payments\GatewayException;
+use App\Services\Payments\GatewayRegistry;
 use App\Services\Payments\LocalBilling;
 use App\Services\Payments\Payer;
 use Illuminate\Http\Request;
@@ -60,7 +61,7 @@ class InvoiceController extends Controller
     }
 
     /** Invoices of every gateway except Paddle (taka renewals, Stripe payments), newest first. */
-    public function gatewayInvoices(Workspace $workspace)
+    public function gatewayInvoices(Workspace $workspace, GatewayRegistry $gateways)
     {
         $this->authorize('manageBilling', $workspace);
         $invoices = GatewayInvoice::with(['container', 'plan'])->where('workspace_id', $workspace->id)
@@ -73,7 +74,13 @@ class InvoiceController extends Controller
             'amount_minor' => $i->amount_minor, 'currency' => $i->currency, 'status' => $i->status,
             'period_start' => $i->period_start, 'period_end' => $i->period_end, 'due_at' => $i->due_at,
             'paid_at' => $i->paid_at, 'paid_gateway' => $i->paid_gateway, 'reference' => $i->reference,
-        ])]);
+        ]),
+            // Ways an open invoice can be paid now, and the phone number taka gateways already have.
+            'gateways' => array_map(fn (string $key) => [
+                'key' => $key, 'label' => $gateways->get($key)->label(), 'currency' => $gateways->get($key)->currency(), 'renews' => $gateways->get($key)->renews(),
+            ], [...$gateways->enabledFor('USD'), ...$gateways->enabledFor('BDT')]),
+            'billing_phone' => $workspace->billing_phone,
+        ]);
     }
 
     /** Pay an open invoice: returns where to send the customer. */

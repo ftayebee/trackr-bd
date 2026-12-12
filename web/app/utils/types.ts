@@ -81,7 +81,42 @@ export interface Invitation { id: string, email: string, role: Role, workspace: 
 export interface AuditEntry { id: number, action: string, actor: { id: number, name: string } | null, subject_type: string | null, subject_id: string | null, properties: Record<string, any> | null, created_at: string }
 
 export interface PlanRef { code: string, name: string }
-export interface BillingPlanOption { code: string, name: string, request_limit: number, domain_limit: number, features: string[], prices: Plan['prices'] }
+export interface BillingPlanOption {
+  code: string, name: string, request_limit: number, domain_limit: number, features: string[], prices: Plan['prices']
+  bdt: { month: number | null, year: number | null }
+}
+export interface GatewayOption { key: string, label: string, currency: 'USD' | 'BDT', renews: 'auto' | 'invoice' }
+export interface OpenInvoice { id: number, number: string, amount_minor: number, currency: string, due_at: string | null }
+export interface LocalSubscription {
+  status: 'pending' | 'active' | 'past_due' | 'canceled' | 'ended'
+  gateway: string
+  currency: 'USD' | 'BDT'
+  amount_minor: number
+  plan: PlanRef
+  interval: 'month' | 'year'
+  renews: 'auto' | 'invoice'
+  period_end: string | null
+  cancel_at_period_end: boolean
+  grace_ends_at: string | null
+  scheduled: { plan: PlanRef, interval: 'month' | 'year' } | null
+  open_invoice: OpenInvoice | null
+}
+export interface GatewayInvoiceRow {
+  id: number
+  number: string
+  container: { id: string, name: string, deleted: boolean } | null
+  plan: PlanRef
+  interval: 'month' | 'year'
+  amount_minor: number
+  currency: string
+  status: 'open' | 'paid' | 'void' | 'paid_late'
+  period_start: string | null
+  period_end: string | null
+  due_at: string | null
+  paid_at: string | null
+  paid_gateway: string | null
+  reference: string | null
+}
 export interface ContainerBilling {
   plan: PlanRef
   interval: 'month' | 'year' | null
@@ -96,6 +131,10 @@ export interface ContainerBilling {
   comped_until: string | null
   can_manage: boolean
   available: BillingPlanOption[]
+  gateway: string | null
+  gateways: GatewayOption[]
+  local: LocalSubscription | null
+  billing_phone: string | null
 }
 export interface CheckoutParams {
   client_token: string

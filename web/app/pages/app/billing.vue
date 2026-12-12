@@ -98,6 +98,7 @@ const pdfUrl = (i: Invoice) => `/api/v1/transactions/${i.id}/invoice`
           <button class="btn-ghost px-2 py-1" :disabled="page >= meta.last_page" @click="page++">Next</button>
         </div>
       </section>
+      <AppGatewayInvoices v-if="ws" :workspace-id="ws.id" />
     </template>
   </div>
 </template>

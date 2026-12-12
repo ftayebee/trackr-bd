@@ -148,7 +148,9 @@ class CustomerBillingTest extends TestCase
             ->assertJsonPath('data.0.number', $invoice->number)
             ->assertJsonPath('data.0.container.name', 'Main site')
             ->assertJsonPath('data.0.plan.code', 'pro')
-            ->assertJsonMissingPath('data.0.pay_token');
+            ->assertJsonMissingPath('data.0.pay_token')
+            ->assertJsonPath('gateways.1.key', 'bkash')
+            ->assertJsonPath('billing_phone', null);
         $this->actingAs($dev)->getJson("/api/v1/workspaces/{$this->ws->id}/gateway-invoices")->assertForbidden();
         $this->actingAs($dev)->postJson("/api/v1/gateway-invoices/{$invoice->id}/pay", ['gateway' => 'bkash'])->assertForbidden();
     }
