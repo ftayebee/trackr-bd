@@ -1,0 +1,541 @@
+{
+  "meta": {
+    "title": "Trackr: server-side GTM hosting on your own domain",
+    "description": "Managed server-side Google Tag Manager on a first-party subdomain. Honest limits that never delete your data, DNS diagnostics that show what each resolver sees, and a built-in URL from the moment you create a container.",
+    "ogImageAlt": "Trackr: your tags, on your domain, delivered server-side.",
+    "skipToContent": "Skip to content"
+  },
+  "common": {
+    "step": "step {n}",
+    "exampleData": "example data",
+    "atLaunch": "at launch",
+    "comingSoon": "coming soon",
+    "opensInNewTab": "(opens in a new tab)",
+    "listOr": "{head} or {last}",
+    "anyHttpApi": "Any HTTP API",
+    "startFree": "Start free",
+    "signIn": "Sign in",
+    "sentence": "{text}."
+  },
+  "lang": {
+    "switchLabel": "বাংলা",
+    "switchAria": "বাংলা: এই পেজটি বাংলায় পড়ুন",
+    "navLabel": "Language"
+  },
+  "header": {
+    "home": "Trackr home",
+    "sections": "Sections",
+    "nav": {
+      "journey": "How a hit travels",
+      "tour": "Product",
+      "compare": "Compare",
+      "plans": "Plans"
+    }
+  },
+  "footer": {
+    "blurb": "Managed server-side Google Tag Manager hosting on your own first-party domain. Pre-launch. Plans and limits are final at launch.",
+    "product": "Product",
+    "compare": "Compare",
+    "account": "Account",
+    "links": {
+      "journey": "How a hit travels",
+      "tour": "Product tour",
+      "integrations": "Integrations",
+      "plans": "Plans",
+      "compare": "How Trackr compares",
+      "migrate": "Migrate"
+    },
+    "copyright": "© {year} Trackr (working name)",
+    "trademark": "Google Tag Manager is a trademark of Google LLC. Trackr is not affiliated with Google."
+  },
+  "hero": {
+    "badge": "Server-side GTM hosting · pre-launch",
+    "titleLead": "Your tags, on your domain.",
+    "titleTail": "Delivered server-side.",
+    "lede": "Hosted server-side Google Tag Manager on your own subdomain. Fewer sales lost to ad blockers and Safari, cleaner signals for Meta, Google and TikTok, and limits that never surprise you.",
+    "seeHow": "See how it works",
+    "fine": "Free {requests} requests/mo · No card · No overage charges",
+    "pause": "Pause animation",
+    "record": {
+      "host": "Host",
+      "type": "Type",
+      "target": "Target",
+      "result": "Result",
+      "resultValue": "first-party cookies"
+    },
+    "scene": {
+      "aria": "Diagram: tracking hits from many browsers flow into one first-party server container on your own subdomain, which forwards them to GA4, Meta Conversions API, TikTok, Google Ads and other HTTP APIs.",
+      "browsers": "browsers",
+      "firstPartyHits": "first-party hits",
+      "container": "hosted sGTM container",
+      "otherApi": "Any HTTP API"
+    }
+  },
+  "domainForm": {
+    "label": "Your website",
+    "errors": {
+      "empty": "Enter your website's domain.",
+      "email": "That looks like an email address. Enter your website's domain, like example.com.",
+      "invalid": "Enter a domain like example.com."
+    }
+  },
+  "proof": {
+    "title": "What Trackr runs and forwards to",
+    "officialImage": "Runs Google's official server-side GTM image"
+  },
+  "problem": {
+    "eyebrow": "The problem",
+    "title": "Why browser tracking misses sales",
+    "sourceAria": "Source {n}: {label} (opens in a new tab)",
+    "cards": {
+      "easyprivacy": {
+        "title": "Ad blockers",
+        "body": "Ad blockers can use lists like EasyPrivacy, which remove tracking scripts, web bugs and information collectors. Hits from those can be missing from your analytics."
+      },
+      "itp": {
+        "title": "Safari cookie limits",
+        "body": "Safari caps cookies set by JavaScript at {days} days. A returning buyer can look like a new visitor."
+      },
+      "thirdPartyJs": {
+        "title": "Page weight",
+        "body": "Every client-side tag adds JavaScript the page has to load. More tags mean a slower page."
+      }
+    }
+  },
+  "journey": {
+    "eyebrow": "The path",
+    "title": "Where a hit goes",
+    "steps": {
+      "browser": {
+        "name": "Browser",
+        "body": "A page view is sent to {host}, your own subdomain."
+      },
+      "domain": {
+        "name": "Your domain",
+        "body": "Your CNAME points at Trackr, and the TLS certificate is issued automatically."
+      },
+      "gateway": {
+        "name": "Gateway",
+        "body": "Routes each request by host to your container."
+      },
+      "container": {
+        "name": "Your sGTM container",
+        "body": "Google's server-side GTM, isolated per customer, runs your clients and tags."
+      },
+      "vendors": {
+        "name": "Vendors",
+        "body": "Your tags forward the event to GA4, Meta CAPI, TikTok, Google Ads or any HTTP API."
+      }
+    }
+  },
+  "how": {
+    "eyebrow": "How it works",
+    "title": "Three steps. The first one already gives you a URL.",
+    "lede": "No servers to size and no Cloud Run to babysit. Steps 2 and 3 do not depend on each other, so DNS can propagate while you set up GTM.",
+    "record": {
+      "host": "host",
+      "type": "type",
+      "value": "value"
+    },
+    "statesAria": "Domain states, in order",
+    "states": {
+      "pending_dns": "Waiting for DNS",
+      "dns_ok": "DNS verified",
+      "issuing": "Issuing certificate",
+      "active": "Active"
+    },
+    "running": "running",
+    "steps": {
+      "create": {
+        "time": "about 1 min",
+        "title": "Create a container",
+        "body": "Pick a region and name it. It gets a working built-in URL straight away, before you touch DNS."
+      },
+      "cname": {
+        "time": "about 2 min + DNS propagation",
+        "title": "Point a CNAME",
+        "body": "Add one record on a subdomain you own. We verify it and issue the certificate, even if your GTM config doesn't exist yet."
+      },
+      "config": {
+        "time": "about 2 min",
+        "title": "Paste your GTM config",
+        "body": "Copy the container config string from your server container in Google Tag Manager. We run the tagging server for you."
+      }
+    },
+    "shotAlt": "Container page for Example Store (web) after all three steps: container created with its built-in URL, the first-party domain data.example.com active, and the GTM config GTM-WEB12345 running, with the server container URL to paste into GTM.",
+    "shotCaption": "All three steps done: the container page ticks each one off."
+  },
+  "dns": {
+    "eyebrow": "DNS diagnostics",
+    "title": "Not “Verifying”. Here's what's wrong.",
+    "lede": "We query public resolvers directly and compare what each one sees with what we expect. When they disagree, you see which one, what it returned, and the record to change.",
+    "points": {
+      "resolvers": "Per-resolver answers, so you can tell propagation lag from a wrong record.",
+      "proxy": "Cloudflare proxying detected from the answer, before it breaks the certificate.",
+      "caa": "CAA records checked up front, with the exact line to add."
+    },
+    "note": "Example panel. Illustrative data.",
+    "chrome": "app / containers / k7m2q9 / domains · example data",
+    "tabsLabel": "DNS scenarios",
+    "lastChecked": "last checked {ago} s ago · next check in {next} s",
+    "issues": "1 issue",
+    "resolversSee": "What resolvers see",
+    "tableCaption": "Answers from public DNS resolvers for {host}",
+    "resolver": "Resolver",
+    "answer": "Answer",
+    "expected": "expected",
+    "fix": "fix",
+    "configNote": "Container config: not added yet. That's fine.",
+    "recheck": "Re-check now",
+    "figcaption": "Example data: mock of the Trackr domain panel. Pick a scenario to see what each public resolver returns and the fix.",
+    "scenarios": {
+      "wrong-target": {
+        "label": "Wrong target",
+        "check": "CNAME target",
+        "detail": "Cloudflare sees {found}, expected {expected}.",
+        "fix": "Already changed it? This is a cached answer; it expires in {ttl} s."
+      },
+      "proxied": {
+        "label": "Proxied",
+        "check": "Proxy",
+        "detail": "Google sees Cloudflare edge IPs instead of a CNAME (orange cloud).",
+        "fix": "Set the record to \"DNS only\" so traffic and the certificate reach us."
+      },
+      "caa": {
+        "label": "CAA",
+        "check": "CAA",
+        "detail": "{record}",
+        "fix": "Add  {add}  next to it."
+      },
+      "propagation": {
+        "label": "Propagation",
+        "check": "Propagation",
+        "detail": "Cloudflare sees the new target; Google still returns the old one.",
+        "fix": "Nothing to change. Wait; we re-check every minute."
+      },
+      "blocked-name": {
+        "label": "Blocked name",
+        "check": "Hostname",
+        "detail": "{host} resolves correctly, but names like \"{word}\" are commonly blocked by filter lists.",
+        "fix": "Pick a neutral name such as  {suggested}  instead."
+      }
+    }
+  },
+  "limits": {
+    "eyebrow": "Limits",
+    "title": "Honest by default",
+    "policy": "Warnings at {first}% and {second}% of your monthly requests. At {block}%, Free is soft-blocked and paid plans get {days} days' grace first. Nothing is deleted, tracking resumes when you upgrade or the month resets, and you're never billed for overage.",
+    "linesTitle": "Where the lines are",
+    "usage": "requests this month · example data",
+    "ofPlan": "{pct}% of plan",
+    "legendWarn": "{list}% warn",
+    "legendBlock": "{pct}% soft block",
+    "legendGrace": "paid plans get {days} days' grace first",
+    "markersSr": "Markers on the usage bar: warnings at {first}% and {second}%, soft block at {block}%, with {days} days' grace first on paid plans.",
+    "othersTitle": "What others do when you go over",
+    "source": "Source",
+    "sourceFor": "for {name}",
+    "competitors": {
+      "Stape": "Pro pauses at {pct}% of the limit, with no grace period",
+      "TAGGRS": "Data stops being forwarded unless auto-upgrade is on",
+      "PixelFly": "Tracking pauses until the monthly reset",
+      "Addingwell": "Overage is billed automatically"
+    },
+    "verify": {
+      "title": "Verify your domain first",
+      "body": "Add and verify your subdomain before your GTM config exists. DNS can propagate while you build tags, not after.",
+      "status": "· verified · config pending · example data"
+    },
+    "builtIn": {
+      "title": "A working URL from the start",
+      "body": "Every container gets a built-in HTTPS endpoint when you create it, so you can test before any DNS change."
+    }
+  },
+  "tour": {
+    "eyebrow": "Product tour",
+    "title": "Look inside",
+    "tabsLabel": "Dashboard screens",
+    "tabs": {
+      "containers": "Containers",
+      "domains": "Domains and DNS",
+      "team": "Team and roles",
+      "activity": "Activity log",
+      "logs": "Request logs"
+    },
+    "shots": {
+      "containers": {
+        "alt": "Trackr dashboard listing two containers, Example Store (web) and Example Store (landing), with their regions and status.",
+        "caption": "Every container, its region and its state in one list."
+      },
+      "domains": {
+        "alt": "Container page for Example Store (landing). The domain track.example.org is flagged Cloudflare proxy on, with the message to switch the record to DNS only, the CNAME record to add, and a Check now button.",
+        "caption": "When a domain is not ready, it says what is wrong and which record to add."
+      },
+      "team": {
+        "alt": "Team page listing five members with the roles owner, admin, developer, billing and viewer.",
+        "caption": "Five roles, from owner to read-only viewer."
+      },
+      "activity": {
+        "alt": "Activity log listing who created the workspace, containers and domains, and when.",
+        "caption": "Who changed what, and when."
+      }
+    },
+    "logs": {
+      "title": "Request logs",
+      "body": "A searchable log of the requests your tagging server receives, so you can see what reached it. We will show it here when it ships."
+    }
+  },
+  "integrations": {
+    "eyebrow": "Integrations",
+    "title": "Real GTM, so the tags you know work",
+    "lede": "Use server-side tag templates from the Community Template Gallery, or send to any HTTP endpoint. These are the common ones.",
+    "worksOn": "Works on",
+    "customSites": "Custom sites",
+    "trademarks": "Product names and logos are trademarks of their owners."
+  },
+  "personas": {
+    "eyebrow": "Audience",
+    "title": "Who it's for",
+    "tabsLabel": "Who it's for",
+    "panels": {
+      "ecommerce": {
+        "label": "E-commerce",
+        "body": "Ad blockers and browser limits hide purchases from your pixels. Send them from a server on your own domain instead.",
+        "b1": "Meta Conversions API and GA4 purchase events through real GTM",
+        "b2": "For a Facebook-ad store with cash-on-delivery orders, send the purchase event from your backend when the order is confirmed.",
+        "b3": "A custom subdomain with automatic TLS and DNS checks"
+      },
+      "agencies": {
+        "label": "Agencies",
+        "body": "Keep each client in their own workspace, with the right access for each person. Changes are recorded in an audit log.",
+        "b1": "One workspace per client",
+        "b2": "Roles: owner, admin, developer, billing and viewer, plus invitations",
+        "b3": "An audit log of who changed what, and when"
+      },
+      "developers": {
+        "label": "Developers",
+        "body": "It is Google's official gtm-cloud-image, so your containers and templates work as they do anywhere else. Configuration stays encrypted.",
+        "b1": "GTM-native: any tag or template that runs on server-side GTM",
+        "b2": "A container API key shown once, which you can rotate",
+        "b3": "GTM config encrypted at rest, and optional 2FA on accounts"
+      },
+      "leadgen": {
+        "label": "Lead gen and SaaS",
+        "body": "Form and sign-up conversions are lost when the browser drops the request. Send them server-side so the ad platforms still see them.",
+        "b1": "Form and sign-up conversions to GA4, Meta and Google Ads",
+        "b2": "First-party endpoint on your own subdomain",
+        "b3": "A built-in URL ready the moment you create a container"
+      }
+    }
+  },
+  "compare": {
+    "eyebrow": "Compare",
+    "title": "How Trackr compares",
+    "caption": "Checked on {date}. Prices and limits change; follow the links to check.",
+    "feature": "Feature",
+    "sources": "Sources:",
+    "rows": {
+      "realSgtm": "Real server-side GTM",
+      "freeTier": "Free tier",
+      "around500k": "Around 500k/mo",
+      "overLimit": "Over the limit",
+      "dnsDiagnostics": "DNS diagnostics per resolver"
+    },
+    "cells": {
+      "yesGoogleImage": "Yes, Google's image",
+      "yes": "Yes",
+      "requestsPerMonth": "{n} requests/mo",
+      "eventsPerMonth": "{n} events/mo",
+      "proPriceAtLaunch": "Pro, price at launch",
+      "billedYearly": "{price}/mo billed yearly",
+      "tierBilledYearly": "{tier}: {price}/mo billed yearly",
+      "approxUsd": "{price}/mo (about {usd})",
+      "withStatus": "{text} ({status})",
+      "notShownPublicly": "Not shown publicly"
+    },
+    "sourceNames": {
+      "pricing": "{name} pricing",
+      "requestLimits": "{name} request limits"
+    }
+  },
+  "migrate": {
+    "eyebrow": "Migrate",
+    "title": "Already on Stape, TAGGRS or PixelFly?",
+    "steps": {
+      "create": "Create a container and paste the same GTM server config",
+      "cname": "Point your existing tracking subdomain's CNAME to Trackr",
+      "check": "Check in GTM Preview. Your tracking URL doesn't change."
+    },
+    "diagram": {
+      "aria": "Diagram: the CNAME record for {host} changes its value from {old}, the old host, to {new}, a Trackr target under {wildcard}. The subdomain itself stays the same.",
+      "before": "before",
+      "oldHost": "old host",
+      "record": "your DNS record",
+      "host": "host",
+      "type": "type",
+      "value": "value",
+      "unchanged": "unchanged",
+      "after": "after"
+    }
+  },
+  "plans": {
+    "eyebrow": "Plans",
+    "title": "Limits first. Pricing announced at launch.",
+    "lede": "These are the planned limits. Prices aren't set yet; we'll announce them at launch.",
+    "blurbs": {
+      "free": "One site, getting started.",
+      "pro": "Production traffic and debugging.",
+      "business": "Many sites, one workspace."
+    },
+    "requestsPerMonth": "requests / month",
+    "customDomains": "custom domains",
+    "logRetention": "log retention",
+    "dayOne": "{n} day",
+    "dayMany": "{n} days",
+    "none": "none",
+    "startFreeAria": "Start free on the {plan} plan",
+    "pricingAtLaunch": "Pricing announced at launch",
+    "requestQuestion": "What's a request?",
+    "requestAnswer": "Every hit your website sends to your server container counts as one request: a GA4 event, a Meta event, or a script loaded through your tracking domain. A typical page view sends {perPage} or more, so the estimate below assumes {perPage} per page.",
+    "visitors": "Monthly visitors",
+    "visitorsValue": "{n} visitors per month",
+    "estimate": "≈ {requests} requests/month → {plan}",
+    "customPlan": "Custom plan at launch",
+    "formula": "visitors × {pages} pages × {perPage} requests",
+    "builtIn": "Every container gets a built-in URL, on every plan."
+  },
+  "security": {
+    "eyebrow": "Security",
+    "title": "Security you can check",
+    "items": {
+      "twoFactor": {
+        "title": "Two-factor sign-in",
+        "body": "Add a second factor to any account."
+      },
+      "audit": {
+        "title": "Audit log",
+        "body": "See who changed what, and when."
+      },
+      "encrypted": {
+        "title": "GTM config encrypted at rest",
+        "body": "Your container configuration is stored encrypted."
+      },
+      "isolated": {
+        "title": "One isolated container per customer",
+        "body": "Your traffic never shares a container with anyone else."
+      },
+      "tls": {
+        "title": "Automatic TLS",
+        "body": "Certificates are issued and renewed for your domain."
+      }
+    },
+    "roles": {
+      "title": "Five roles",
+      "body": "Give your agency developer access without giving them your invoices.",
+      "notes": {
+        "owner": "the workspace itself",
+        "admin": "members and settings",
+        "developer": "containers and domains",
+        "billing": "plans and invoices",
+        "viewer": "read-only"
+      }
+    },
+    "regionsTitle": "Region chosen per container",
+    "mapLabel": "Map of the hosting regions: {regions}."
+  },
+  "regions": {
+    "eu": "Europe",
+    "usw": "US West",
+    "use": "US East"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Questions people ask first",
+    "items": {
+      "whatIs": {
+        "q": "What is server-side GTM, and do I still need my web GTM container?",
+        "a": "Server-side GTM runs your tags on a server container on your own subdomain instead of in each visitor's browser. Yes, you keep your web container: it sends events to your server container, which forwards them to your vendors. Trackr hosts that server container using Google's official gtm-cloud-image."
+      },
+      "request": {
+        "q": "What counts as a request?",
+        "a": "Every hit your website sends to your server container counts as one request: a GA4 event, a Meta event, or a script loaded through your tracking domain. A typical page view sends {perPage} or more."
+      },
+      "limit": {
+        "q": "What happens when I reach my limit?",
+        "a": "{policy} This applies from launch."
+      },
+      "cloudflare": {
+        "q": "Can I keep Cloudflare's orange cloud on my tracking subdomain?",
+        "a": "No, the record needs to be set to \"DNS only\". Trackr's DNS check detects Cloudflare proxying and tells you so, because the proxy stops the certificate and traffic from reaching your container. It shows what Cloudflare's and Google's resolvers each see, so you can confirm the change."
+      },
+      "consent": {
+        "q": "Does it work with Google Consent Mode?",
+        "a": "Trackr runs Google's standard server container, so Consent Mode works as it does on any GTM server container: you set it up in your GTM web and server containers. Trackr does not add or change consent logic."
+      },
+      "migrate": {
+        "q": "How do I move from Stape or another host?",
+        "a": "Create a container and paste the same GTM server config, then point your existing tracking subdomain's CNAME to Trackr. Your tracking URL does not change, and you can check it in GTM Preview."
+      },
+      "region": {
+        "q": "Where is my data processed?",
+        "a": "You pick a region per container: {regions}. Regions are available at launch."
+      },
+      "zaraz": {
+        "q": "Why not Cloudflare Zaraz or Meta's one-click Conversions API?",
+        "a": "Cloudflare's docs recommend proxying your site through Cloudflare before you use Zaraz. Trackr hosts a standard Google server-side GTM container on your own subdomain, so it works whatever your site runs on. Instead of a separate one-click integration, your Meta Conversions API tag runs in your GTM server container next to GA4 and your other server-side tags."
+      }
+    }
+  },
+  "cta": {
+    "browser": "browser",
+    "vendors": "vendors",
+    "titleLead": "Your first container is free.",
+    "titleTail": "Your data stays yours.",
+    "body": "Create a container on Free and get a working URL right away. Add your domain whenever you're ready."
+  },
+  "art": {
+    "adblockHit": "GET /collect",
+    "cookieMaxAge": "max age, set by script",
+    "cookieDays": "{days} days",
+    "weightLoad": "page load",
+    "weightTags": {
+      "ads": "Ads tag",
+      "tiktok": "TikTok pixel",
+      "meta": "Meta pixel",
+      "ga4": "GA4 tag"
+    },
+    "store": {
+      "checkout": "Checkout",
+      "total": "Total",
+      "placeOrder": "Place order"
+    },
+    "agency": {
+      "yourAgency": "your agency",
+      "ownWorkspace": "own workspace",
+      "auditLog": "audit log"
+    },
+    "developer": {
+      "window": "container",
+      "image": "# Google's official image",
+      "encrypted": "# encrypted at rest",
+      "shownOnce": "# shown once, rotate any time",
+      "optional": "optional",
+      "lock": "encrypted"
+    },
+    "leadgen": {
+      "title": "Book a demo",
+      "submit": "Submit",
+      "dropped": "browser: dropped",
+      "fields": {
+        "name": "Name",
+        "email": "Work email",
+        "company": "Company"
+      }
+    }
+  },
+  "sources": {
+    "itp": "WebKit, Intelligent Tracking Prevention 2.1",
+    "easyprivacy": "EasyPrivacy filter list",
+    "thirdPartyJs": "web.dev, Loading third-party JavaScript"
+  }
+}

@@ -3,27 +3,61 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
-  modules: ['@pinia/nuxt', '@nuxt/image', '@nuxtjs/seo'],
+  modules: ['@pinia/nuxt', '@nuxt/image', '@nuxtjs/i18n', '@nuxtjs/seo'],
 
   site: { url: 'https://trackr.bd', name: 'Trackr' },
   schemaOrg: { reactive: false, identity: { type: 'Organization', name: 'Trackr', url: 'https://trackr.bd' } },
   // @nuxtjs/seo bundles modules the landing page does not need; skew protection ships a service worker.
   skewProtection: false,
   linkChecker: { enabled: false },
+  // app.head pins lang="en" on purpose (see app.head); the landing page overrides it per locale.
+  seo: { validateAppHead: false },
   aiReady: { enabled: false },
   // The OG PNG is prerendered at build time; zeroRuntime drops the runtime renderer (satori, sharp) from the server bundle.
   ogImage: { zeroRuntime: true, defaults: { width: 1200, height: 630 } },
   // Auth screens are kept out of the index with noindex (routeRules) and the sitemap, not Disallow: a blocked URL cannot show its noindex.
-  robots: { disallow: ['/app', '/__tabs-fixture'] },
-  sitemap: { exclude: ['/app/**', '/login', '/register', '/forgot-password', '/reset-password', '/two-factor', '/invitations/**', '/__tabs-fixture'] },
+  // autoI18n off: only the landing page is localised, so there is no /bn/app to disallow.
+  robots: { disallow: ['/app', '/__tabs-fixture'], autoI18n: false },
+  // One sitemap (not one per locale) listing / and /bn, each with its hreflang alternates.
+  sitemap: { sitemaps: false, exclude: ['/app/**', '/login', '/register', '/forgot-password', '/reset-password', '/two-factor', '/invitations/**', '/__tabs-fixture'] },
   // Images are prerendered into /_ipx at build time. ipxStatic serves only those files and registers no runtime image
   // transformer, so arbitrary resize/format requests cannot reach the server.
   image: { provider: 'ipxStatic' },
+  // The landing page is in English (/) and Bangla (/bn). Everything else stays English-only at its current URL: see the
+  // pages:extend hook below. No browser-language redirect, so each URL always serves the same language (SEO, prerender).
+  i18n: {
+    baseUrl: 'https://trackr.bd',
+    defaultLocale: 'en',
+    strategy: 'prefix_except_default',
+    detectBrowserLanguage: false,
+    // Each locale's messages load lazily, so a page only ever downloads its own language.
+    locales: [
+      { code: 'en', language: 'en', name: 'English', file: 'en.json' },
+      { code: 'bn', language: 'bn', name: 'বাংলা', file: 'bn.json' },
+    ],
+    // No global <i18n-t> component or v-t directive: the landing page only calls t().
+    bundle: { fullInstall: false },
+    experimental: { prerenderMessages: true },
+  },
+  hooks: {
+    // Only the landing page is localised. Marking every other page `i18n: false` keeps /login, /register, /app/**
+    // and the rest at their English-only URLs, with no /bn/... copies.
+    'pages:extend'(pages) {
+      const optOut = (list: typeof pages) => {
+        for (const page of list) {
+          if (page.path !== '/') page.meta = { ...page.meta, i18n: false }
+          if (page.children?.length) optOut(page.children)
+        }
+      }
+      optOut(pages)
+    },
+  },
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
 
   app: {
     head: {
+      // Every page but the landing page is English-only; the landing page sets lang per locale (pages/index.vue).
       htmlAttrs: { lang: 'en' },
       title: 'Trackr — server-side tracking, hosted',
       meta: [
@@ -42,6 +76,7 @@ export default defineNuxtConfig({
   routeRules: {
     // Marketing pages render on the server; the dashboard and auth screens are client-only.
     '/': { prerender: true },
+    '/bn': { prerender: true },
     '/app/**': { ssr: false, robots: false },
     '/login': { ssr: false, robots: false },
     '/register': { ssr: false, robots: false },

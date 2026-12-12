@@ -1,0 +1,541 @@
+{
+  "meta": {
+    "title": "Trackr: নিজের ডোমেইনে server-side GTM হোস্টিং",
+    "description": "নিজের subdomain-এ managed server-side Google Tag Manager হোস্টিং। Meta CAPI, GA4 ও TikTok-এ ইভেন্ট যায় আপনার নিজের ডোমেইন থেকে। লিমিট পেরোলেও ডেটা মুছে যায় না, আর DNS চেক দেখায় প্রতিটি resolver কী দেখছে।",
+    "ogImageAlt": "Trackr: আপনার ট্যাগ, আপনার ডোমেইনে, পৌঁছায় সার্ভার থেকে।",
+    "skipToContent": "মূল কনটেন্টে যান"
+  },
+  "common": {
+    "step": "ধাপ {n}",
+    "exampleData": "উদাহরণ ডেটা",
+    "atLaunch": "লঞ্চ থেকে চালু",
+    "comingSoon": "শীঘ্রই আসছে",
+    "opensInNewTab": "(নতুন ট্যাবে খুলবে)",
+    "listOr": "{head} অথবা {last}",
+    "anyHttpApi": "যেকোনো HTTP API",
+    "startFree": "ফ্রিতে শুরু করুন",
+    "signIn": "সাইন ইন",
+    "sentence": "{text}।"
+  },
+  "lang": {
+    "switchLabel": "English",
+    "switchAria": "English: read this page in English",
+    "navLabel": "ভাষা"
+  },
+  "header": {
+    "home": "Trackr হোম",
+    "sections": "সেকশন",
+    "nav": {
+      "journey": "হিট কীভাবে যায়",
+      "tour": "প্রোডাক্ট",
+      "compare": "তুলনা",
+      "plans": "প্ল্যান"
+    }
+  },
+  "footer": {
+    "blurb": "নিজের first-party ডোমেইনে managed server-side Google Tag Manager হোস্টিং। এখনো প্রি-লঞ্চ পর্যায়ে; প্ল্যান ও লিমিট লঞ্চের সময় চূড়ান্ত হবে।",
+    "product": "প্রোডাক্ট",
+    "compare": "তুলনা",
+    "account": "অ্যাকাউন্ট",
+    "links": {
+      "journey": "হিট কীভাবে যায়",
+      "tour": "প্রোডাক্ট ট্যুর",
+      "integrations": "ইন্টিগ্রেশন",
+      "plans": "প্ল্যান",
+      "compare": "অন্যদের সঙ্গে তুলনা",
+      "migrate": "মাইগ্রেশন"
+    },
+    "copyright": "© {year} Trackr (অস্থায়ী নাম)",
+    "trademark": "Google Tag Manager হলো Google LLC-এর ট্রেডমার্ক। Google-এর সঙ্গে Trackr-এর কোনো সংশ্লিষ্টতা নেই।"
+  },
+  "hero": {
+    "badge": "Server-side GTM হোস্টিং · প্রি-লঞ্চ",
+    "titleLead": "আপনার ট্যাগ, আপনার ডোমেইনে।",
+    "titleTail": "পৌঁছায় সার্ভার থেকে।",
+    "lede": "নিজের subdomain-এ হোস্ট করা server-side Google Tag Manager। Ad blocker আর Safari-র কারণে কম সেল হারাবেন, Meta, Google ও TikTok পাবে আরও পরিষ্কার সিগন্যাল, আর লিমিট নিয়ে কখনো কোনো চমক থাকবে না।",
+    "seeHow": "কীভাবে কাজ করে দেখুন",
+    "fine": "Free প্ল্যানে মাসে {requests} request · কার্ড লাগবে না · কোনো অতিরিক্ত চার্জ নেই",
+    "pause": "অ্যানিমেশন থামান",
+    "record": {
+      "host": "Host",
+      "type": "Type",
+      "target": "Target",
+      "result": "ফলাফল",
+      "resultValue": "first-party cookie"
+    },
+    "scene": {
+      "aria": "ডায়াগ্রাম: অনেক ব্রাউজারের ট্র্যাকিং হিট এসে জমা হয় আপনার নিজের subdomain-এর একটি first-party সার্ভার container-এ, যা সেগুলো GA4, Meta Conversions API, TikTok, Google Ads আর অন্যান্য HTTP API-তে পাঠিয়ে দেয়।",
+      "browsers": "ব্রাউজার",
+      "firstPartyHits": "first-party হিট",
+      "container": "হোস্ট করা sGTM container",
+      "otherApi": "অন্য HTTP API"
+    }
+  },
+  "domainForm": {
+    "label": "আপনার ওয়েবসাইট",
+    "errors": {
+      "empty": "আপনার ওয়েবসাইটের ডোমেইন লিখুন।",
+      "email": "এটি একটি ইমেইল ঠিকানা মনে হচ্ছে। আপনার ওয়েবসাইটের ডোমেইন লিখুন, যেমন example.com",
+      "invalid": "example.com-এর মতো একটি ডোমেইন লিখুন।"
+    }
+  },
+  "proof": {
+    "title": "Trackr কী চালায় আর কোথায় পাঠায়",
+    "officialImage": "চলে Google-এর অফিশিয়াল server-side GTM image-এ"
+  },
+  "problem": {
+    "eyebrow": "সমস্যা",
+    "title": "ব্রাউজার ট্র্যাকিং কেন সেল মিস করে",
+    "sourceAria": "সূত্র {n}: {label} (নতুন ট্যাবে খুলবে)",
+    "cards": {
+      "easyprivacy": {
+        "title": "Ad blocker",
+        "body": "Ad blocker অনেক সময় EasyPrivacy-র মতো লিস্ট ব্যবহার করে, যা ট্র্যাকিং স্ক্রিপ্ট, web bug আর তথ্য সংগ্রহকারী স্ক্রিপ্ট সরিয়ে দেয়। ফলে সেসব থেকে আসা হিট আপনার অ্যানালিটিক্সে না-ও পৌঁছাতে পারে।"
+      },
+      "itp": {
+        "title": "Safari-র cookie লিমিট",
+        "body": "JavaScript দিয়ে সেট করা cookie-র মেয়াদ Safari {days} দিনে বেঁধে দেয়। ফলে ফিরে আসা ক্রেতাকেও নতুন ভিজিটর মনে হতে পারে।"
+      },
+      "thirdPartyJs": {
+        "title": "পেজের ওজন",
+        "body": "প্রতিটি client-side ট্যাগ পেজে বাড়তি JavaScript যোগ করে, যা লোড হতে সময় নেয়। ট্যাগ যত বেশি, পেজ তত ধীর।"
+      }
+    }
+  },
+  "journey": {
+    "eyebrow": "পথ",
+    "title": "একটি হিট কোথায় যায়",
+    "steps": {
+      "browser": {
+        "name": "ব্রাউজার",
+        "body": "একটি page view যায় {host}-এ, আপনার নিজের subdomain-এ।"
+      },
+      "domain": {
+        "name": "আপনার ডোমেইন",
+        "body": "আপনার CNAME পয়েন্ট করা থাকে Trackr-এর দিকে, আর TLS সার্টিফিকেট ইস্যু হয় স্বয়ংক্রিয়ভাবে।"
+      },
+      "gateway": {
+        "name": "গেটওয়ে",
+        "body": "প্রতিটি request-কে host দেখে আপনার container-এ পাঠায়।"
+      },
+      "container": {
+        "name": "আপনার sGTM container",
+        "body": "প্রতিটি গ্রাহকের জন্য আলাদা করা Google-এর server-side GTM আপনার client আর ট্যাগগুলো চালায়।"
+      },
+      "vendors": {
+        "name": "ভেন্ডর",
+        "body": "আপনার ট্যাগ ইভেন্টটি পাঠিয়ে দেয় GA4, Meta CAPI, TikTok, Google Ads বা যেকোনো HTTP API-তে।"
+      }
+    }
+  },
+  "how": {
+    "eyebrow": "কীভাবে কাজ করে",
+    "title": "তিনটি ধাপ। প্রথম ধাপেই পেয়ে যান একটি URL।",
+    "lede": "সার্ভারের সাইজ ঠিক করার ঝামেলা নেই, Cloud Run দেখভালেরও দরকার নেই। ধাপ 2 আর 3 একে অপরের ওপর নির্ভর করে না, তাই GTM সেটআপ করতে করতেই DNS propagate হয়ে যেতে পারে।",
+    "record": {
+      "host": "host",
+      "type": "type",
+      "value": "value"
+    },
+    "statesAria": "ডোমেইনের অবস্থাগুলো, ক্রমানুসারে",
+    "states": {
+      "pending_dns": "DNS-এর অপেক্ষায়",
+      "dns_ok": "DNS যাচাই হয়েছে",
+      "issuing": "সার্টিফিকেট ইস্যু হচ্ছে",
+      "active": "চালু"
+    },
+    "running": "চলছে",
+    "steps": {
+      "create": {
+        "time": "প্রায় 1 মিনিট",
+        "title": "একটি container তৈরি করুন",
+        "body": "একটি রিজিয়ন বেছে নিয়ে নাম দিন। DNS-এ হাত দেওয়ার আগেই এটি সঙ্গে সঙ্গে একটি সচল built-in URL পেয়ে যায়।"
+      },
+      "cname": {
+        "time": "প্রায় 2 মিনিট + DNS propagation",
+        "title": "একটি CNAME যোগ করুন",
+        "body": "আপনার নিজের একটি subdomain-এ একটি রেকর্ড যোগ করুন। GTM config তৈরি না থাকলেও আমরা রেকর্ডটি যাচাই করে সার্টিফিকেট ইস্যু করে দিই।"
+      },
+      "config": {
+        "time": "প্রায় 2 মিনিট",
+        "title": "আপনার GTM config পেস্ট করুন",
+        "body": "Google Tag Manager-এ আপনার server container থেকে container config string কপি করুন। Tagging server চালানোর দায়িত্ব আমাদের।"
+      }
+    },
+    "shotAlt": "তিনটি ধাপ শেষ হওয়ার পর Example Store (web)-এর container পেজ: built-in URL সহ container তৈরি হয়েছে, first-party ডোমেইন data.example.com চালু, আর GTM config GTM-WEB12345 চলছে, সঙ্গে GTM-এ পেস্ট করার server container URL।",
+    "shotCaption": "তিনটি ধাপই শেষ: container পেজ প্রতিটি ধাপে টিক দিয়ে দেখায়।"
+  },
+  "dns": {
+    "eyebrow": "DNS ডায়াগনস্টিকস",
+    "title": "শুধু “যাচাই হচ্ছে” নয়। সমস্যাটা কী, সরাসরি দেখুন।",
+    "lede": "আমরা সরাসরি পাবলিক resolver-গুলোতে query করি, আর প্রত্যেকটি যা দেখছে তা আমাদের প্রত্যাশার সঙ্গে মিলিয়ে দেখি। না মিললে দেখতে পাবেন কোন resolver, সে কী ফেরত দিয়েছে, আর কোন রেকর্ডটি বদলাতে হবে।",
+    "points": {
+      "resolvers": "প্রতিটি resolver-এর আলাদা উত্তর, যাতে বুঝতে পারেন সমস্যাটা propagation-এর দেরি, নাকি রেকর্ডই ভুল।",
+      "proxy": "উত্তর দেখেই Cloudflare proxy ধরা পড়ে, সার্টিফিকেট আটকে যাওয়ার আগেই।",
+      "caa": "CAA রেকর্ড শুরুতেই চেক করা হয়, সঙ্গে যোগ করার হুবহু লাইনটি।"
+    },
+    "note": "উদাহরণ প্যানেল, ডেটাও উদাহরণ।",
+    "chrome": "app / containers / k7m2q9 / domains · উদাহরণ ডেটা",
+    "tabsLabel": "DNS-এর বিভিন্ন পরিস্থিতি",
+    "lastChecked": "শেষ চেক {ago} সেকেন্ড আগে · পরের চেক {next} সেকেন্ড পরে",
+    "issues": "1টি সমস্যা",
+    "resolversSee": "Resolver-রা কী দেখছে",
+    "tableCaption": "{host}-এর জন্য পাবলিক DNS resolver-গুলোর উত্তর",
+    "resolver": "Resolver",
+    "answer": "উত্তর",
+    "expected": "প্রত্যাশিত",
+    "fix": "সমাধান",
+    "configNote": "Container config: এখনো যোগ করা হয়নি। তাতে সমস্যা নেই।",
+    "recheck": "এখনই আবার চেক করুন",
+    "figcaption": "উদাহরণ ডেটা: Trackr ডোমেইন প্যানেলের একটি নমুনা। একটি পরিস্থিতি বেছে নিন, দেখুন প্রতিটি পাবলিক resolver কী ফেরত দিচ্ছে আর সমাধান কী।",
+    "scenarios": {
+      "wrong-target": {
+        "label": "ভুল টার্গেট",
+        "check": "CNAME টার্গেট",
+        "detail": "Cloudflare দেখছে {found}, প্রত্যাশিত {expected}।",
+        "fix": "আগেই বদলে ফেলেছেন? এটা ক্যাশ করা উত্তর; {ttl} সেকেন্ডে মেয়াদ শেষ হবে।"
+      },
+      "proxied": {
+        "label": "Proxy চালু",
+        "check": "Proxy",
+        "detail": "Google একটি CNAME-এর বদলে Cloudflare-এর edge IP দেখছে (কমলা মেঘ)।",
+        "fix": "রেকর্ডটি \"DNS only\" করে দিন, যাতে ট্রাফিক আর সার্টিফিকেট আমাদের কাছে পৌঁছায়।"
+      },
+      "caa": {
+        "label": "CAA",
+        "check": "CAA",
+        "detail": "{record}",
+        "fix": "পাশে যোগ করুন:  {add}"
+      },
+      "propagation": {
+        "label": "Propagation",
+        "check": "Propagation",
+        "detail": "Cloudflare নতুন টার্গেট দেখছে; Google এখনো পুরোনোটাই ফেরত দিচ্ছে।",
+        "fix": "কিছু বদলাতে হবে না। একটু অপেক্ষা করুন; আমরা প্রতি মিনিটে আবার চেক করি।"
+      },
+      "blocked-name": {
+        "label": "ব্লক হওয়া নাম",
+        "check": "Hostname",
+        "detail": "{host} ঠিকঠাক resolve হচ্ছে, কিন্তু \"{word}\"-এর মতো নাম প্রায়ই filter list-এ ব্লক হয়।",
+        "fix": "এর বদলে  {suggested}-এর মতো একটি নিরপেক্ষ নাম বেছে নিন।"
+      }
+    }
+  },
+  "limits": {
+    "eyebrow": "লিমিট",
+    "title": "লিমিটে কোনো লুকোছাপা নেই",
+    "policy": "মাসিক request-এর {first}% ও {second}%-এ সতর্কবার্তা পাবেন। {block}%-এ পৌঁছালে Free প্ল্যান সফট-ব্লক হয়, আর পেইড প্ল্যান তার আগে {days} দিনের গ্রেস পিরিয়ড পায়। কিছুই মুছে ফেলা হয় না, আপগ্রেড করলে বা নতুন মাস শুরু হলে ট্র্যাকিং আবার চালু হয়, আর অতিরিক্ত ব্যবহারের জন্য কখনো বিল করা হয় না।",
+    "linesTitle": "সীমারেখা কোথায়",
+    "usage": "এই মাসের request · উদাহরণ ডেটা",
+    "ofPlan": "প্ল্যানের {pct}%",
+    "legendWarn": "{list}%-এ সতর্কবার্তা",
+    "legendBlock": "{pct}%-এ সফট ব্লক",
+    "legendGrace": "পেইড প্ল্যান তার আগে {days} দিনের গ্রেস পায়",
+    "markersSr": "ব্যবহারের বারে চিহ্নগুলো: {first}% ও {second}%-এ সতর্কবার্তা, {block}%-এ সফট ব্লক, পেইড প্ল্যানে তার আগে {days} দিনের গ্রেস।",
+    "othersTitle": "লিমিট পেরোলে অন্যরা কী করে",
+    "source": "সূত্র",
+    "sourceFor": "({name})",
+    "competitors": {
+      "Stape": "Pro প্ল্যান লিমিটের {pct}%-এ পৌঁছালে বন্ধ হয়ে যায়, কোনো গ্রেস পিরিয়ড ছাড়াই",
+      "TAGGRS": "auto-upgrade চালু না থাকলে ডেটা ফরোয়ার্ড হওয়া বন্ধ হয়ে যায়",
+      "PixelFly": "মাসিক রিসেট পর্যন্ত ট্র্যাকিং বন্ধ থাকে",
+      "Addingwell": "অতিরিক্ত ব্যবহারের বিল স্বয়ংক্রিয়ভাবে করা হয়"
+    },
+    "verify": {
+      "title": "আগে ডোমেইন যাচাই করুন",
+      "body": "GTM config তৈরির আগেই subdomain যোগ করে যাচাই করে নিন। ট্যাগ বানাতে বানাতেই DNS propagate হয়ে যাবে, পরে বসে থাকতে হবে না।",
+      "status": "· যাচাই হয়েছে · config বাকি · উদাহরণ ডেটা"
+    },
+    "builtIn": {
+      "title": "শুরু থেকেই একটি সচল URL",
+      "body": "প্রতিটি container তৈরির সময়ই একটি built-in HTTPS endpoint পায়, তাই DNS-এ কোনো পরিবর্তনের আগেই টেস্ট করতে পারবেন।"
+    }
+  },
+  "tour": {
+    "eyebrow": "প্রোডাক্ট ট্যুর",
+    "title": "ভেতরে একবার দেখুন",
+    "tabsLabel": "ড্যাশবোর্ডের স্ক্রিন",
+    "tabs": {
+      "containers": "Container",
+      "domains": "ডোমেইন ও DNS",
+      "team": "টিম ও রোল",
+      "activity": "অ্যাক্টিভিটি লগ",
+      "logs": "Request লগ"
+    },
+    "shots": {
+      "containers": {
+        "alt": "Trackr ড্যাশবোর্ডে দুটি container-এর তালিকা, Example Store (web) ও Example Store (landing), সঙ্গে তাদের রিজিয়ন ও স্ট্যাটাস।",
+        "caption": "সব container, তাদের রিজিয়ন আর অবস্থা, এক তালিকায়।"
+      },
+      "domains": {
+        "alt": "Example Store (landing)-এর container পেজ। track.example.org ডোমেইনে Cloudflare proxy চালু বলে চিহ্নিত, সঙ্গে রেকর্ডটি DNS only করার বার্তা, যোগ করার CNAME রেকর্ড আর একটি Check now বাটন।",
+        "caption": "ডোমেইন তৈরি না থাকলে কী ভুল আর কোন রেকর্ড যোগ করতে হবে, তা স্পষ্ট বলে দেয়।"
+      },
+      "team": {
+        "alt": "টিম পেজে পাঁচজন সদস্যের তালিকা, যাদের রোল owner, admin, developer, billing ও viewer।",
+        "caption": "owner থেকে শুধু-দেখার viewer পর্যন্ত পাঁচটি রোল।"
+      },
+      "activity": {
+        "alt": "অ্যাক্টিভিটি লগে কে কখন workspace, container আর ডোমেইন তৈরি করেছে তার তালিকা।",
+        "caption": "কে কী বদলেছে, কখন।"
+      }
+    },
+    "logs": {
+      "title": "Request লগ",
+      "body": "আপনার tagging server-এ আসা request-গুলোর সার্চ করা যায় এমন লগ, যাতে দেখতে পারেন কী পৌঁছেছে। চালু হলে এখানেই দেখাব।"
+    }
+  },
+  "integrations": {
+    "eyebrow": "ইন্টিগ্রেশন",
+    "title": "আসল GTM, তাই চেনা ট্যাগগুলোই কাজ করে",
+    "lede": "Community Template Gallery থেকে server-side ট্যাগ টেমপ্লেট ব্যবহার করুন, অথবা যেকোনো HTTP endpoint-এ ডেটা পাঠান। নিচে প্রচলিতগুলো দেওয়া হলো।",
+    "worksOn": "যেখানে কাজ করে",
+    "customSites": "কাস্টম সাইট",
+    "trademarks": "প্রোডাক্টের নাম ও লোগো তাদের নিজ নিজ মালিকের ট্রেডমার্ক।"
+  },
+  "personas": {
+    "eyebrow": "কাদের জন্য",
+    "title": "Trackr কাদের জন্য",
+    "tabsLabel": "Trackr কাদের জন্য",
+    "panels": {
+      "ecommerce": {
+        "label": "ই-কমার্স ও f-commerce",
+        "body": "Ad blocker আর ব্রাউজারের সীমাবদ্ধতায় অনেক purchase আপনার pixel পর্যন্ত পৌঁছায় না, Facebook বিজ্ঞাপনে চলা f-commerce স্টোরেও। তাই purchase পাঠান নিজের ডোমেইনের সার্ভার থেকে।",
+        "b1": "আসল GTM দিয়ে Meta Conversions API আর GA4-এ purchase ইভেন্ট",
+        "b2": "Facebook বিজ্ঞাপনে চলা ক্যাশ অন ডেলিভারি (COD) স্টোরে অর্ডার কনফার্ম হলে purchase ইভেন্ট পাঠান আপনার ব্যাকএন্ড থেকে, ব্রাউজারে কখনো ফায়ার না হলেও।",
+        "b3": "স্বয়ংক্রিয় TLS আর DNS চেকসহ নিজস্ব subdomain"
+      },
+      "agencies": {
+        "label": "এজেন্সি",
+        "body": "প্রতিটি ক্লায়েন্টকে রাখুন আলাদা workspace-এ, প্রত্যেককে দিন ঠিক যতটুকু অ্যাক্সেস দরকার। প্রতিটি পরিবর্তন অডিট লগে রেকর্ড থাকে।",
+        "b1": "প্রতি ক্লায়েন্টের জন্য একটি workspace",
+        "b2": "রোল: owner, admin, developer, billing ও viewer, সঙ্গে ইনভাইটেশন",
+        "b3": "কে কী বদলেছে, কখন, তার অডিট লগ"
+      },
+      "developers": {
+        "label": "ডেভেলপার",
+        "body": "এটি Google-এর অফিশিয়াল gtm-cloud-image, তাই আপনার container আর টেমপ্লেট অন্য যেকোনো জায়গার মতোই কাজ করে। কনফিগারেশন থাকে এনক্রিপ্টেড।",
+        "b1": "GTM-native: server-side GTM-এ চলে এমন যেকোনো ট্যাগ বা টেমপ্লেট",
+        "b2": "Container API key একবারই দেখানো হয়, যখন খুশি rotate করা যায়",
+        "b3": "GTM config সংরক্ষিত অবস্থায় এনক্রিপ্টেড, আর অ্যাকাউন্টে ঐচ্ছিক 2FA"
+      },
+      "leadgen": {
+        "label": "লিড জেন ও SaaS",
+        "body": "ব্রাউজার request ফেলে দিলে ফর্ম আর সাইন-আপ কনভার্শন হারিয়ে যায়। সেগুলো server-side পাঠান, যাতে বিজ্ঞাপন প্ল্যাটফর্মগুলো ঠিকই দেখতে পায়।",
+        "b1": "GA4, Meta আর Google Ads-এ ফর্ম ও সাইন-আপ কনভার্শন",
+        "b2": "নিজের subdomain-এ first-party endpoint",
+        "b3": "Container তৈরির মুহূর্তেই একটি built-in URL"
+      }
+    }
+  },
+  "compare": {
+    "eyebrow": "তুলনা",
+    "title": "অন্যদের তুলনায় Trackr",
+    "caption": "{date} তারিখে যাচাই করা। দাম ও লিমিট বদলায়; নিশ্চিত হতে লিংকগুলো দেখুন।",
+    "feature": "ফিচার",
+    "sources": "সূত্র:",
+    "rows": {
+      "realSgtm": "আসল server-side GTM",
+      "freeTier": "ফ্রি টিয়ার",
+      "around500k": "মাসে প্রায় 500k",
+      "overLimit": "লিমিট পেরোলে",
+      "dnsDiagnostics": "প্রতি resolver-এ DNS ডায়াগনস্টিকস"
+    },
+    "cells": {
+      "yesGoogleImage": "হ্যাঁ, Google-এর image",
+      "yes": "হ্যাঁ",
+      "requestsPerMonth": "মাসে {n} request",
+      "eventsPerMonth": "মাসে {n} ইভেন্ট",
+      "proPriceAtLaunch": "Pro, দাম জানানো হবে লঞ্চে",
+      "billedYearly": "{price}/মাস, বার্ষিক বিলিংয়ে",
+      "tierBilledYearly": "{tier}: {price}/মাস, বার্ষিক বিলিংয়ে",
+      "approxUsd": "{price}/মাস (প্রায় {usd})",
+      "withStatus": "{text} ({status})",
+      "notShownPublicly": "প্রকাশ্যে দেখানো হয় না"
+    },
+    "sourceNames": {
+      "pricing": "{name}-এর দাম",
+      "requestLimits": "{name}-এর request লিমিট"
+    }
+  },
+  "migrate": {
+    "eyebrow": "মাইগ্রেশন",
+    "title": "এখন Stape, TAGGRS বা PixelFly ব্যবহার করছেন?",
+    "steps": {
+      "create": "একটি container তৈরি করে একই GTM server config পেস্ট করুন",
+      "cname": "বর্তমান tracking subdomain-এর CNAME Trackr-এর দিকে পয়েন্ট করুন",
+      "check": "GTM Preview-তে যাচাই করুন। আপনার tracking URL বদলায় না।"
+    },
+    "diagram": {
+      "aria": "ডায়াগ্রাম: {host}-এর CNAME রেকর্ডের মান পুরোনো হোস্ট {old} থেকে বদলে হয় {new}, যা {wildcard}-এর অধীনে একটি Trackr টার্গেট। Subdomain নিজে একই থাকে।",
+      "before": "আগে",
+      "oldHost": "পুরোনো হোস্ট",
+      "record": "আপনার DNS রেকর্ড",
+      "host": "host",
+      "type": "type",
+      "value": "value",
+      "unchanged": "অপরিবর্তিত",
+      "after": "পরে"
+    }
+  },
+  "plans": {
+    "eyebrow": "প্ল্যান",
+    "title": "আগে লিমিট। দাম জানানো হবে লঞ্চে।",
+    "lede": "এগুলো পরিকল্পিত লিমিট। দাম এখনো ঠিক হয়নি; লঞ্চের সময় জানিয়ে দেব।",
+    "blurbs": {
+      "free": "একটি সাইট, শুরু করার জন্য।",
+      "pro": "প্রোডাকশন ট্রাফিক আর ডিবাগিং।",
+      "business": "অনেক সাইট, এক workspace।"
+    },
+    "requestsPerMonth": "request / মাস",
+    "customDomains": "কাস্টম ডোমেইন",
+    "logRetention": "লগ সংরক্ষণ",
+    "dayOne": "{n} দিন",
+    "dayMany": "{n} দিন",
+    "none": "নেই",
+    "startFreeAria": "{plan} প্ল্যানে ফ্রিতে শুরু করুন",
+    "pricingAtLaunch": "দাম জানানো হবে লঞ্চে",
+    "requestQuestion": "Request কী?",
+    "requestAnswer": "আপনার ওয়েবসাইট থেকে server container-এ যাওয়া প্রতিটি হিট একটি request হিসেবে গণ্য হয়: একটি GA4 ইভেন্ট, একটি Meta ইভেন্ট, বা আপনার tracking ডোমেইন দিয়ে লোড হওয়া একটি স্ক্রিপ্ট। সাধারণত একটি page view-এ {perPage} বা তার বেশি request যায়, তাই নিচের হিসাবে প্রতি পেজে {perPage}টি ধরা হয়েছে।",
+    "visitors": "মাসিক ভিজিটর",
+    "visitorsValue": "প্রতি মাসে {n} জন ভিজিটর",
+    "estimate": "≈ মাসে {requests} request → {plan}",
+    "customPlan": "কাস্টম প্ল্যান, লঞ্চে",
+    "formula": "ভিজিটর × {pages} পেজ × {perPage} request",
+    "builtIn": "প্রতিটি প্ল্যানে প্রতিটি container পায় একটি built-in URL।"
+  },
+  "security": {
+    "eyebrow": "নিরাপত্তা",
+    "title": "যে নিরাপত্তা নিজেই যাচাই করতে পারেন",
+    "items": {
+      "twoFactor": {
+        "title": "টু-ফ্যাক্টর সাইন-ইন",
+        "body": "যেকোনো অ্যাকাউন্টে দ্বিতীয় একটি ফ্যাক্টর যোগ করুন।"
+      },
+      "audit": {
+        "title": "অডিট লগ",
+        "body": "কে কী বদলেছে, কখন, দেখে নিন।"
+      },
+      "encrypted": {
+        "title": "GTM config সংরক্ষিত অবস্থায় এনক্রিপ্টেড",
+        "body": "আপনার container কনফিগারেশন এনক্রিপ্ট করে রাখা হয়।"
+      },
+      "isolated": {
+        "title": "প্রতি গ্রাহকের জন্য আলাদা container",
+        "body": "আপনার ট্রাফিক কখনো অন্য কারো সঙ্গে একই container শেয়ার করে না।"
+      },
+      "tls": {
+        "title": "স্বয়ংক্রিয় TLS",
+        "body": "আপনার ডোমেইনের সার্টিফিকেট নিজে থেকেই ইস্যু ও রিনিউ হয়।"
+      }
+    },
+    "roles": {
+      "title": "পাঁচটি রোল",
+      "body": "আপনার এজেন্সিকে developer অ্যাক্সেস দিন, ইনভয়েস না দেখিয়েই।",
+      "notes": {
+        "owner": "পুরো workspace",
+        "admin": "সদস্য ও সেটিংস",
+        "developer": "container ও ডোমেইন",
+        "billing": "প্ল্যান ও ইনভয়েস",
+        "viewer": "শুধু দেখা"
+      }
+    },
+    "regionsTitle": "প্রতি container-এ পছন্দের রিজিয়ন",
+    "mapLabel": "হোস্টিং রিজিয়নের মানচিত্র: {regions}।"
+  },
+  "regions": {
+    "eu": "ইউরোপ",
+    "usw": "পশ্চিম যুক্তরাষ্ট্র",
+    "use": "পূর্ব যুক্তরাষ্ট্র"
+  },
+  "faq": {
+    "eyebrow": "প্রশ্নোত্তর",
+    "title": "সবাই প্রথমে যা জানতে চান",
+    "items": {
+      "whatIs": {
+        "q": "Server-side GTM কী, আর আমার web GTM container কি এখনো লাগবে?",
+        "a": "Server-side GTM আপনার ট্যাগগুলো প্রতিটি ভিজিটরের ব্রাউজারে না চালিয়ে চালায় আপনার নিজের subdomain-এর একটি server container-এ। হ্যাঁ, web container থাকছে: সেটি ইভেন্ট পাঠায় আপনার server container-এ, যা সেগুলো আপনার ভেন্ডরদের কাছে ফরোয়ার্ড করে। Trackr সেই server container হোস্ট করে Google-এর অফিশিয়াল gtm-cloud-image দিয়ে।"
+      },
+      "request": {
+        "q": "Request হিসেবে কী গণ্য হয়?",
+        "a": "আপনার ওয়েবসাইট থেকে server container-এ যাওয়া প্রতিটি হিট একটি request হিসেবে গণ্য হয়: একটি GA4 ইভেন্ট, একটি Meta ইভেন্ট, বা আপনার tracking ডোমেইন দিয়ে লোড হওয়া একটি স্ক্রিপ্ট। সাধারণত একটি page view-এ {perPage} বা তার বেশি request যায়।"
+      },
+      "limit": {
+        "q": "লিমিটে পৌঁছালে কী হয়?",
+        "a": "{policy} এই নিয়ম লঞ্চ থেকে প্রযোজ্য।"
+      },
+      "cloudflare": {
+        "q": "Tracking subdomain-এ কি Cloudflare-এর কমলা মেঘ (proxy) চালু রাখা যাবে?",
+        "a": "না, রেকর্ডটি \"DNS only\" রাখতে হবে। Proxy চালু থাকলে সার্টিফিকেট আর ট্রাফিক আপনার container-এ পৌঁছাতে পারে না, তাই Trackr-এর DNS চেক Cloudflare proxy ধরতে পারলেই জানিয়ে দেয়। Cloudflare আর Google-এর resolver আলাদাভাবে কী দেখছে তা-ও দেখায়, যাতে পরিবর্তনটা নিশ্চিত হতে পারেন।"
+      },
+      "consent": {
+        "q": "Google Consent Mode-এর সঙ্গে কি কাজ করে?",
+        "a": "Trackr Google-এর স্ট্যান্ডার্ড server container চালায়, তাই অন্য যেকোনো GTM server container-এর মতোই Consent Mode কাজ করে: সেটআপ করবেন আপনার GTM web ও server container-এ। Trackr নিজে কোনো consent লজিক যোগ বা পরিবর্তন করে না।"
+      },
+      "migrate": {
+        "q": "Stape বা অন্য হোস্ট থেকে কীভাবে সরে আসব?",
+        "a": "একটি container তৈরি করে একই GTM server config পেস্ট করুন, তারপর বর্তমান tracking subdomain-এর CNAME Trackr-এর দিকে পয়েন্ট করুন। আপনার tracking URL বদলায় না, আর GTM Preview-তে সেটা যাচাই করে নিতে পারবেন।"
+      },
+      "region": {
+        "q": "আমার ডেটা কোথায় প্রসেস হয়?",
+        "a": "প্রতিটি container-এর রিজিয়ন আপনি নিজেই বেছে নেবেন: {regions}। রিজিয়ন বাছাইয়ের সুবিধা লঞ্চ থেকে চালু হবে।"
+      },
+      "zaraz": {
+        "q": "Cloudflare Zaraz বা Meta-র one-click Conversions API কেন নয়?",
+        "a": "Cloudflare-এর ডকুমেন্টেশন Zaraz ব্যবহারের আগে সাইটটি Cloudflare দিয়ে proxy করার পরামর্শ দেয়। Trackr আপনার নিজের subdomain-এ একটি স্ট্যান্ডার্ড Google server-side GTM container হোস্ট করে, তাই আপনার সাইট যেখানেই চলুক, কাজ করে। আলাদা one-click ইন্টিগ্রেশনের বদলে আপনার Meta Conversions API ট্যাগ চলে GTM server container-এ, GA4 আর অন্যান্য server-side ট্যাগের পাশাপাশি।"
+      }
+    }
+  },
+  "cta": {
+    "browser": "ব্রাউজার",
+    "vendors": "ভেন্ডর",
+    "titleLead": "প্রথম container ফ্রি।",
+    "titleTail": "আপনার ডেটা থাকে আপনারই।",
+    "body": "Free প্ল্যানে container তৈরি করুন, সঙ্গে সঙ্গেই পেয়ে যান একটি সচল URL। ডোমেইন যোগ করুন যখন আপনি প্রস্তুত।"
+  },
+  "art": {
+    "adblockHit": "GET /collect",
+    "cookieMaxAge": "স্ক্রিপ্টে সেট করা সর্বোচ্চ মেয়াদ",
+    "cookieDays": "{days} দিন",
+    "weightLoad": "পেজ লোড",
+    "weightTags": {
+      "ads": "Ads ট্যাগ",
+      "tiktok": "TikTok pixel",
+      "meta": "Meta pixel",
+      "ga4": "GA4 ট্যাগ"
+    },
+    "store": {
+      "checkout": "চেকআউট",
+      "total": "মোট",
+      "placeOrder": "অর্ডার করুন"
+    },
+    "agency": {
+      "yourAgency": "আপনার এজেন্সি",
+      "ownWorkspace": "নিজস্ব workspace",
+      "auditLog": "অডিট লগ"
+    },
+    "developer": {
+      "window": "container",
+      "image": "# Google-এর অফিশিয়াল image",
+      "encrypted": "# সংরক্ষিত অবস্থায় এনক্রিপ্টেড",
+      "shownOnce": "# একবারই দেখায়, যখন খুশি rotate করুন",
+      "optional": "optional",
+      "lock": "এনক্রিপ্টেড"
+    },
+    "leadgen": {
+      "title": "ডেমো বুক করুন",
+      "submit": "সাবমিট",
+      "dropped": "ব্রাউজার: বাদ পড়েছে",
+      "fields": {
+        "name": "নাম",
+        "email": "অফিসের ইমেইল",
+        "company": "কোম্পানি"
+      }
+    }
+  },
+  "sources": {
+    "itp": "WebKit, Intelligent Tracking Prevention 2.1",
+    "easyprivacy": "EasyPrivacy ফিল্টার লিস্ট",
+    "thirdPartyJs": "web.dev, Loading third-party JavaScript"
+  }
+}

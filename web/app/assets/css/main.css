@@ -3,6 +3,18 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
 
+/* Bangla (the /bn landing page). Only the Bengali subset, and the face is named only in the :lang(bn) font stacks
+   below, so pages in English never download it, even when they show a stray Bengali glyph such as ৳. */
+@font-face {
+  font-family: "Noto Sans Bengali Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../../../node_modules/@fontsource-variable/noto-sans-bengali/files/noto-sans-bengali-bengali-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED,
+    U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1;
+}
+
 /* Design tokens: a dark "signal" palette. Lime = live signal, cyan = server, ink = background. */
 @theme {
   --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
@@ -35,6 +47,21 @@
   ::selection { background: color-mix(in oklab, var(--color-signal) 35%, transparent); }
   :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; border-radius: 6px; }
 }
+
+/* Bangla: Latin runs keep the brand fonts; Bengali runs fall through to Noto Sans Bengali (mono labels included).
+   Bengali vowel signs and conjuncts sit above and below the Latin line box, so tight display leading and negative
+   tracking, fine for Latin, would make lines collide. Unlayered, so these win over the Tailwind utilities. */
+html:lang(bn) {
+  --font-display: "Space Grotesk Variable", "Noto Sans Bengali Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Noto Sans Bengali Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "Noto Sans Bengali Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+html:lang(bn) h1 { line-height: 1.3; letter-spacing: 0; }
+html:lang(bn) :is(h2, h3) { line-height: 1.4; letter-spacing: 0; }
+/* Bengali has no case, and letter-spacing pulls its clusters apart: label styling stays Latin-only. */
+html:lang(bn) [class*="tracking-"] { letter-spacing: normal; }
+html:lang(bn) .uppercase { text-transform: none; }
+html:lang(bn) [class*="leading-tight"], html:lang(bn) [class*="leading-snug"] { line-height: 1.45; }
 
 @layer components {
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
