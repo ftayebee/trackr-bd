@@ -1,7 +1,7 @@
 <template>
   <section id="how" aria-labelledby="how-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="how-title" index="01" eyebrow="How it works" title="Three steps. The first one already gives you a URL.">
+      <LandingSectionHeading id="how-title" index="03" eyebrow="How it works" title="Three steps. The first one already gives you a URL.">
         No servers to size and no Cloud Run to babysit. Steps 2 and 3 do not depend on each other, so DNS can propagate while you set up GTM.
       </LandingSectionHeading>
 

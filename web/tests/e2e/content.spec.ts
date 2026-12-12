@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { SOURCES } from '../../app/data/landing/sources'
 import { COMPARE } from '../../app/data/landing/compare'
+import { FAQ } from '../../app/data/landing/faq'
 
 test('problem section links to its three sources', async ({ page }) => {
   await page.goto('/')
@@ -82,4 +83,62 @@ test('plans sizing slider recommends Free at the minimum and a custom plan at th
   await slider.fill('100')
   await expect(output).toContainText('Custom plan at launch')
   await expect(page.locator('#plans details')).toContainText('counts as one request')
+})
+
+const SECTION_ORDER = ['top', 'proof', 'problem', 'journey', 'how', 'dns', 'limits', 'tour', 'integrations', 'who', 'compare', 'migrate', 'plans', 'security', 'faq', 'start']
+
+test('sections appear in the agreed order', async ({ page }) => {
+  await page.goto('/')
+  const ids = await page.locator('main section[id]').evaluateAll(els => els.map(e => e.id))
+  expect(ids).toEqual(SECTION_ORDER)
+})
+
+test('section heading indexes run 01 to 13 in page order', async ({ page }) => {
+  await page.goto('/')
+  const indexes = await page.locator('main section:not(#top, #proof, #start) h2').evaluateAll(els =>
+    els.map(h => h.parentElement?.querySelector('p.mono > span.text-signal')?.textContent?.trim() ?? ''),
+  )
+  expect(indexes).toEqual(Array.from({ length: 13 }, (_, i) => String(i + 1).padStart(2, '0')))
+})
+
+test('faq has one details per item and opens on click', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#faq details')).toHaveCount(FAQ.length)
+  await expect(page.locator('#faq details summary h3')).toHaveCount(FAQ.length)
+  const first = page.locator('#faq details').first()
+  await first.locator('summary').click()
+  await expect(first.locator('p')).toBeVisible()
+  await expect(first.locator('p')).toContainText(FAQ[0]!.a.split('.')[0]!)
+})
+
+test('faq limit answer uses the limit policy sentence', async ({ page }) => {
+  await page.goto('/')
+  const item = page.locator('#faq details', { hasText: 'What happens when I reach my limit?' })
+  await item.locator('summary').click()
+  await expect(item).toContainText('110%')
+  await expect(item).toContainText('This applies from launch.')
+})
+
+test('hero and final CTA each have a domain form with distinct ids', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('main form')).toHaveCount(2)
+  await expect(page.locator('#top-site, #hero-site')).toHaveCount(1)
+  await expect(page.locator('#final-site')).toHaveCount(1)
+  const dupes = await page.evaluate(() => {
+    const seen = new Set<string>()
+    const d: string[] = []
+    document.querySelectorAll('[id]').forEach((e) => { seen.has(e.id) ? d.push(e.id) : seen.add(e.id) })
+    return d
+  })
+  expect(dupes).toEqual([])
+})
+
+test('final CTA links and footer anchors resolve', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#start a[href="/login"]')).toHaveText('Sign in')
+  await expect(page.locator('#start')).not.toContainText('shop.com')
+  const hrefs = await page.locator('footer a[href^="#"]').evaluateAll(els => els.map(e => e.getAttribute('href')!))
+  expect(hrefs).toEqual(['#journey', '#tour', '#integrations', '#plans', '#compare', '#migrate'])
+  for (const h of hrefs) await expect(page.locator(h)).toHaveCount(1)
+  await expect(page.locator('footer')).toContainText('Pre-launch. Plans and limits are final at launch.')
 })

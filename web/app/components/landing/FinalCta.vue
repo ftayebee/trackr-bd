@@ -9,20 +9,20 @@
         <p class="mono text-xs text-muted">
           <span class="text-signal">browser</span>
           <span aria-hidden="true"> ─── </span>
-          <span class="text-fg">data.shop.com</span>
+          <span class="text-fg">data.example.com</span>
           <span aria-hidden="true"> ─── </span>
           <span class="text-server">vendors</span>
         </p>
         <h2 id="cta-title" class="mt-5 max-w-3xl font-display text-4xl font-semibold leading-[1.05] tracking-[-0.025em] text-fg sm:text-6xl">
-          Point one CNAME.<br>
-          <span class="text-muted">Keep your signal first-party.</span>
+          Your first container is free.<br>
+          <span class="text-muted">Your data stays yours.</span>
         </h2>
         <p class="mt-5 max-w-xl text-base text-muted">
           Create a container on Free and get a working URL right away. Add your domain whenever you're ready.
         </p>
-        <div class="mt-8 flex flex-wrap gap-3">
-          <NuxtLink to="/register" class="btn-primary px-5 py-3 text-[15px]">Start free</NuxtLink>
-          <NuxtLink to="/login" class="btn-ghost px-5 py-3 text-[15px]">Sign in</NuxtLink>
+        <div class="mt-8 flex flex-col gap-x-3 sm:flex-row sm:items-start">
+          <LandingDomainForm id-prefix="final" />
+          <NuxtLink to="/login" class="btn-ghost px-5 py-3 text-[15px] self-start">Sign in</NuxtLink>
         </div>
       </div>
     </div>

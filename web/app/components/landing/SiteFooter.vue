@@ -8,18 +8,25 @@ const year = new Date().getFullYear()
       <div class="max-w-sm">
         <LandingLogo />
         <p class="mt-4 text-sm leading-relaxed text-muted">
-          Managed server-side Google Tag Manager hosting on your own first-party domain. Pre-launch.
+          Managed server-side Google Tag Manager hosting on your own first-party domain. Pre-launch. Plans and limits are final at launch.
         </p>
       </div>
 
-      <div class="grid grid-cols-2 gap-10 text-sm sm:gap-16">
+      <div class="grid grid-cols-2 gap-10 text-sm sm:grid-cols-3 sm:gap-16">
         <nav aria-labelledby="footer-product">
           <h2 id="footer-product" class="mono text-[11px] uppercase tracking-[0.14em] text-muted">Product</h2>
           <ul class="mt-4 space-y-2.5">
-            <li><a href="#how" class="text-fg/90 hover:text-fg">How it works</a></li>
-            <li><a href="#limits" class="text-fg/90 hover:text-fg">Limits</a></li>
-            <li><a href="#dns" class="text-fg/90 hover:text-fg">DNS diagnostics</a></li>
+            <li><a href="#journey" class="text-fg/90 hover:text-fg">How a hit travels</a></li>
+            <li><a href="#tour" class="text-fg/90 hover:text-fg">Product tour</a></li>
+            <li><a href="#integrations" class="text-fg/90 hover:text-fg">Integrations</a></li>
             <li><a href="#plans" class="text-fg/90 hover:text-fg">Plans</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="footer-compare">
+          <h2 id="footer-compare" class="mono text-[11px] uppercase tracking-[0.14em] text-muted">Compare</h2>
+          <ul class="mt-4 space-y-2.5">
+            <li><a href="#compare" class="text-fg/90 hover:text-fg">How Trackr compares</a></li>
+            <li><a href="#migrate" class="text-fg/90 hover:text-fg">Migrate</a></li>
           </ul>
         </nav>
         <nav aria-labelledby="footer-account">

@@ -19,7 +19,7 @@ const toneChip: Record<Tone, string> = {
   <section id="dns" aria-labelledby="dns-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto grid max-w-6xl gap-12 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-14">
       <div class="lg:sticky lg:top-28">
-        <LandingSectionHeading id="dns-title" index="03" eyebrow="DNS diagnostics" title="Not &ldquo;Verifying&rdquo;. Here's what's wrong.">
+        <LandingSectionHeading id="dns-title" index="04" eyebrow="DNS diagnostics" title="Not &ldquo;Verifying&rdquo;. Here's what's wrong.">
           We query public resolvers directly and compare what each one sees with what we expect. When they disagree,
           you see which one, what it returned, and the record to change.
         </LandingSectionHeading>

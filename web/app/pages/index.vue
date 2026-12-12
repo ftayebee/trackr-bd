@@ -41,6 +41,7 @@ useSeoMeta({
       <LandingMigration />
       <LandingPlans />
       <LandingSecurity />
+      <LandingFaq />
       <LandingFinalCta />
     </main>
     <LandingSiteFooter />
