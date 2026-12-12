@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { HERO_H1 } from '~/data/landing/hero'
+
+const { paused, reducedMotion, initMotion, toggleMotion } = useHeroMotion()
+onMounted(initMotion)
 </script>
 
 <template>
@@ -14,7 +17,7 @@ import { HERO_H1 } from '~/data/landing/hero'
     <div class="mx-auto max-w-6xl px-5 pt-14 sm:px-8 sm:pt-20 lg:pt-24">
       <p class="mono inline-flex items-center gap-2 rounded-full border border-line-2 bg-surface/60 px-3 py-1 text-xs text-muted">
         <span class="relative flex size-2" aria-hidden="true">
-          <span class="absolute inline-flex size-full rounded-full bg-signal opacity-60 motion-safe:animate-ping" />
+          <span v-if="!paused" class="absolute inline-flex size-full rounded-full bg-signal opacity-60 motion-safe:animate-ping" />
           <span class="relative inline-flex size-2 rounded-full bg-signal" />
         </span>
         Server-side GTM hosting · pre-launch
@@ -39,7 +42,23 @@ import { HERO_H1 } from '~/data/landing/hero'
       <p class="mono mt-1 text-xs text-muted">Free 10k requests/mo · No card · No overage charges</p>
     </div>
 
-    <LandingHeroScene class="-mt-2 h-[340px] w-full sm:mt-0 sm:h-[420px] lg:h-[500px]" />
+    <div class="relative">
+      <LandingHeroScene class="-mt-2 h-[340px] w-full sm:mt-0 sm:h-[420px] lg:h-[500px]" />
+      <!-- WCAG 2.2.2: moving content that starts on its own needs a pause control. Not shown for reduced motion, where nothing moves. -->
+      <button
+        v-if="!reducedMotion"
+        type="button"
+        class="mono absolute bottom-6 right-5 z-10 inline-flex items-center gap-2 rounded-full border border-line-2 bg-surface/80 px-3 py-1.5 text-[11px] text-muted transition hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal sm:right-8"
+        :aria-pressed="paused"
+        @click="toggleMotion"
+      >
+        <svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor" aria-hidden="true">
+          <path v-if="paused" d="M2 1.5v9l8-4.5z" />
+          <path v-else d="M2.5 1.5h2.6v9H2.5zM6.9 1.5h2.6v9H6.9z" />
+        </svg>
+        Pause animation
+      </button>
+    </div>
 
     <!-- the DNS record the whole thing hinges on -->
     <div class="mx-auto -mt-6 max-w-6xl px-5 pb-16 sm:px-8 sm:pb-24">
@@ -54,7 +73,7 @@ import { HERO_H1 } from '~/data/landing/hero'
         </div>
         <div class="bg-ink-2 px-4 py-3">
           <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">Target</dt>
-          <dd class="mt-1 text-server">eu.trk.example.io</dd>
+          <dd class="mt-1 text-server">eu.trk.example.com</dd>
         </div>
         <div class="bg-ink-2 px-4 py-3">
           <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">Result</dt>

@@ -17,6 +17,7 @@ const tabId = (id: string) => `${uid}-tab-${id}`
 const panelId = (id: string) => `${uid}-panel-${id}`
 
 function onKeydown(event: KeyboardEvent, index: number) {
+  if (event.altKey || event.ctrlKey || event.metaKey) return // browser shortcuts such as Alt+Left (back)
   const next = nextTabIndex(index, event.key, props.tabs.length)
   if (next === null) return
   event.preventDefault()

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { waitForHydration } from './helpers'
 
 test('tour has five tabs and every image has alt and width', async ({ page }) => {
   await page.goto('/')
@@ -12,6 +13,7 @@ test('tour has five tabs and every image has alt and width', async ({ page }) =>
 test('request logs tab says coming soon', async ({ page }) => {
   await page.goto('/')
   await page.waitForLoadState('networkidle')
+  await waitForHydration(page)
   await page.locator('#tour').getByRole('tab', { name: 'Request logs' }).click()
   await expect(page.locator('#tour').getByText('coming soon')).toBeVisible()
 })

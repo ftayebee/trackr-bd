@@ -26,6 +26,7 @@ test('keyboard reaches both domain forms and every tab list', async ({ page }, t
   test.skip(testInfo.project.name !== 'desktop', 'tab order is the same in every project')
   await page.goto('/')
   await page.waitForLoadState('networkidle')
+  await waitForHydration(page)
   const targets = ['#hero-site', '#dns [role=tab][tabindex="0"]', '#tour [role=tab][tabindex="0"]', '#who [role=tab][tabindex="0"]', '#final-site']
   const reached = new Set<string>()
   for (let i = 0; i < 250 && reached.size < targets.length; i++) {
@@ -74,8 +75,14 @@ test('reduced-motion: the scene never starts, even after interaction', async ({ 
   await page.mouse.move(300, 300)
   await page.mouse.move(500, 350)
   await page.mouse.wheel(0, 400)
-  await page.waitForTimeout(1500)
-  await expect(page.locator('#top [data-scene]')).toHaveAttribute('data-scene', 'pending')
+  // Poll past the 3.5 s idle start: the scene must never go live.
+  const states = new Set<string>()
+  for (let i = 0; i < 25; i++) {
+    states.add((await page.locator('#top [data-scene]').getAttribute('data-scene')) ?? '')
+    await page.waitForTimeout(200)
+  }
+  expect([...states]).toEqual(['pending'])
+  await expect(page.getByRole('button', { name: 'Pause animation' })).toHaveCount(0)
   await expect(page.locator('#top canvas')).toHaveCount(0)
   await expect(page.locator('#top svg.signal-fallback')).toBeVisible()
 })
@@ -107,4 +114,42 @@ test('desktop: the scene also starts on its own after load, without interaction'
   test.skip(testInfo.project.name !== 'desktop', 'needs WebGL and normal motion')
   await page.goto('/')
   await expect(page.locator('#top [data-scene]')).toHaveAttribute('data-scene', 'live', { timeout: 20_000 })
+})
+
+const heroAnimations = (page: import('@playwright/test').Page) =>
+  page.evaluate(() =>
+    document.querySelector('#top')!.getAnimations({ subtree: true }).map(a => a.playState),
+  )
+
+test('pause animation: stops the SVG animations, the ping and the canvas, and is remembered', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'reduced-motion', 'reduced motion is already paused and has no toggle')
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await waitForHydration(page)
+  const button = page.getByRole('button', { name: 'Pause animation' })
+  await expect(button).toHaveAttribute('aria-pressed', 'false')
+  if (testInfo.project.name === 'desktop') {
+    await expect(page.locator('#top [data-scene]')).toHaveAttribute('data-scene', 'live', { timeout: 20_000 })
+    await expect(page.locator('#top canvas')).toBeVisible()
+  }
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#top canvas')).toHaveCount(0)
+  await expect(page.locator('#top [data-scene]')).toHaveAttribute('data-scene', 'pending')
+  expect((await heroAnimations(page)).length).toBeGreaterThan(0) // the paused SVG animations still exist
+  // Poll: the fade back to the SVG is a 0.7 s transition, which finishes on its own.
+  await expect.poll(async () => (await heroAnimations(page)).filter(s => s !== 'paused')).toEqual([])
+  expect(await page.evaluate(() => localStorage.getItem('trackr:motion'))).toBe('paused')
+
+  // The choice survives a reload, and the scene stays off.
+  await page.reload()
+  await page.waitForLoadState('networkidle')
+  await waitForHydration(page)
+  await expect(page.getByRole('button', { name: 'Pause animation' })).toHaveAttribute('aria-pressed', 'true')
+  await page.mouse.move(300, 300)
+  await page.mouse.move(500, 350)
+  await page.waitForTimeout(4500)
+  await expect(page.locator('#top canvas')).toHaveCount(0)
+  expect((await heroAnimations(page)).filter(s => s !== 'paused')).toEqual([])
 })

@@ -23,8 +23,12 @@ function sceneAllowed(): boolean {
   return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-onMounted(() => {
-  if (!sceneAllowed()) return
+const { paused } = useHeroMotion()
+let allowed = false
+let teardown: (() => void) | undefined
+
+/** Listens for the first interaction (or idle time) and starts the scene. Returns a cleanup. */
+function begin(): () => void {
   const events = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'] as const
   let timer: ReturnType<typeof setTimeout> | undefined
   let idle: number | undefined
@@ -34,21 +38,44 @@ onMounted(() => {
     clearTimeout(timer)
     if (idle !== undefined && 'cancelIdleCallback' in window) window.cancelIdleCallback(idle)
   }
-  const go = () => {
+  const go = (event?: Event) => {
+    // Typing in or pressing a form control must not also pay for the scene (INP).
+    if ((event?.type === 'pointerdown' || event?.type === 'keydown') && (event.target as Element | null)?.closest?.('form')) return
     stop()
     start.value = true
   }
   const arm = () => {
     timer = setTimeout(() => {
-      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(go, { timeout: IDLE_TIMEOUT_MS })
-      else timer = setTimeout(go, 200)
+      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(() => go(), { timeout: IDLE_TIMEOUT_MS })
+      else timer = setTimeout(() => go(), 200)
     }, IDLE_START_DELAY_MS)
   }
   for (const e of events) window.addEventListener(e, go, { passive: true })
   if (document.readyState === 'complete') arm()
   else window.addEventListener('load', arm, { once: true })
-  onBeforeUnmount(stop)
+  return stop
+}
+
+onMounted(() => {
+  allowed = sceneAllowed()
+  if (allowed && !paused.value) teardown = begin()
 })
+
+// Pausing unmounts the scene and returns to the (paused) SVG; playing again re-arms the start.
+watch(paused, (isPaused) => {
+  if (!allowed) return
+  teardown?.()
+  teardown = undefined
+  if (isPaused) {
+    start.value = false
+    state.value = 'pending'
+  }
+  else {
+    teardown = begin()
+  }
+})
+
+onBeforeUnmount(() => teardown?.())
 </script>
 
 <template>
@@ -62,13 +89,14 @@ onMounted(() => {
       class="absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none"
       :class="state === 'live' ? 'opacity-0' : 'opacity-100'"
       :animate="state !== 'live'"
+      :paused="paused"
     />
     <!-- ClientOnly rather than a .client.vue file: with the latter, onMounted runs during
          hydration before the template refs exist, and the scene never starts. -->
     <ClientOnly>
       <!-- Lazy: three.js is a separate chunk, fetched only once `start` is true. -->
       <LazyLandingSignalField
-        v-if="start && state !== 'fallback'"
+        v-if="start && !paused && state !== 'fallback'"
         class="absolute inset-0 transition-opacity duration-1000 motion-reduce:transition-none"
         :class="state === 'live' ? 'opacity-100' : 'opacity-0'"
         @ready="state = 'live'"

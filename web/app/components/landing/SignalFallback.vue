@@ -4,7 +4,7 @@
  * it shows before the WebGL canvas is ready and stays if WebGL is unavailable.
  * Dashes drift along the paths with CSS only, and stop for prefers-reduced-motion.
  */
-withDefaults(defineProps<{ animate?: boolean }>(), { animate: true })
+withDefaults(defineProps<{ animate?: boolean, paused?: boolean }>(), { animate: true, paused: false })
 
 const SERVER = { x: 500, y: 215 }
 const sourceYs = [52, 88, 124, 160, 196, 232, 268, 304, 340, 376]
@@ -25,7 +25,7 @@ const outbound = vendors.map(v => `M ${SERVER.x + 58} ${SERVER.y} C 690 ${SERVER
 <template>
   <svg
     class="signal-fallback h-full w-full"
-    :class="{ 'is-animated': animate }"
+    :class="{ 'is-animated': animate, 'is-paused': paused }"
     viewBox="0 0 1000 430"
     preserveAspectRatio="xMidYMid meet"
     aria-hidden="true"
@@ -80,7 +80,7 @@ const outbound = vendors.map(v => `M ${SERVER.x + 58} ${SERVER.y} C 690 ${SERVER
     <circle :cx="SERVER.x" :cy="SERVER.y" r="92" fill="url(#sf-core)" />
     <circle :cx="SERVER.x" :cy="SERVER.y" r="46" fill="none" stroke="#4fd8ff" stroke-opacity="0.55" stroke-dasharray="4 5" class="ring" />
     <circle :cx="SERVER.x" :cy="SERVER.y" r="66" fill="none" stroke="#4fd8ff" stroke-opacity="0.22" stroke-dasharray="28 14" class="ring ring-rev" />
-    <text :x="SERVER.x" :y="SERVER.y + 112" text-anchor="middle" class="sf-label" fill="#e9eef6">data.shop.com</text>
+    <text :x="SERVER.x" :y="SERVER.y + 112" text-anchor="middle" class="sf-label" fill="#e9eef6">data.example.com</text>
     <text :x="SERVER.x" :y="SERVER.y + 130" text-anchor="middle" class="sf-label sf-label--sm" fill="#8a96aa">hosted sGTM container</text>
 
     <!-- vendors -->
@@ -109,6 +109,7 @@ const outbound = vendors.map(v => `M ${SERVER.x + 58} ${SERVER.y} C 690 ${SERVER
   .is-animated .flow-out { animation: sf-flow 1.6s linear infinite; }
   .is-animated .ring { animation: sf-spin 24s linear infinite; }
   .is-animated .ring-rev { animation-direction: reverse; animation-duration: 40s; }
+  .is-paused .flow, .is-paused .ring { animation-play-state: paused; }
 }
 @keyframes sf-flow {
   to { stroke-dashoffset: -29; }
