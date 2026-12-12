@@ -11,6 +11,7 @@ class GatewayRegistry
     public const DRIVERS = [
         'paddle' => Gateways\PaddleGateway::class,
         'bkash' => Gateways\BkashGateway::class,
+        'sslcommerz' => Gateways\SslcommerzGateway::class,
     ];
 
     /** @var array<string, PaymentGateway> */
