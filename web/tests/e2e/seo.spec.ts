@@ -90,6 +90,12 @@ test.describe('SEO on the built landing page', () => {
     await expect(page).toHaveTitle('Trackr: server-side GTM hosting on your own domain')
   })
 
+  test('console pages keep their own title, with no doubled brand', async ({ page }) => {
+    await page.goto('/register')
+    await expect(page).toHaveTitle(/· Trackr$/)
+    await expect(page).not.toHaveTitle(/\| Trackr/)
+  })
+
   test('auth screens are noindex and out of the sitemap', async ({ request }, info) => {
     test.skip(info.project.name !== 'desktop', 'server header, checked once')
     for (const path of ['/login', '/register', '/forgot-password', '/reset-password', '/two-factor']) {
