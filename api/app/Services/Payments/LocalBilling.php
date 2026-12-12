@@ -7,6 +7,8 @@ use App\Models\GatewayInvoice;
 use App\Models\GatewayPaymentAttempt;
 use App\Models\GatewaySubscription;
 use App\Models\Plan;
+use App\Notifications\InvoiceIssued;
+use App\Notifications\InvoiceOverdue;
 use App\Notifications\PaymentReceived;
 use App\Services\Billing\ContainerPlans;
 use App\Support\Money;
@@ -115,16 +117,19 @@ class LocalBilling
             'current_period_end' => $invoice->period_end,
             'grace_ends_at' => null,
         ])->save();
-        $this->syncPlan($sub);
+        $this->syncPlan($sub, replaceComp: true);
     }
 
-    /** Put the container on the plan of the paid invoice covering now, once that period has started. */
-    public function syncPlan(GatewaySubscription $sub): void
+    /**
+     * Put the container on the plan of the paid invoice covering now, once that period has started.
+     * A payment replaces a comp; the hourly renewal run leaves a comp alone.
+     */
+    public function syncPlan(GatewaySubscription $sub, bool $replaceComp = false): void
     {
         $current = $sub->invoices()->whereIn('status', ['paid'])->where('period_start', '<=', now())
             ->latest('period_start')->first();
         $container = $sub->container;
-        if (! $current || ! $container || $container->trashed()) {
+        if (! $current || ! $container || $container->trashed() || ($container->comped_plan_id && ! $replaceComp)) {
             return;
         }
         if ($current->period_start->lte(now()) && $sub->current_period_start?->lt($current->period_start)) {
@@ -133,6 +138,116 @@ class LocalBilling
         $this->plans->assign($container, $current->plan, [
             'billing_state' => null, 'comped_plan_id' => null, 'comped_until' => null,
         ]);
+    }
+
+    /** Issue the invoice for the next period, with any scheduled plan change. Null when there is nothing to bill. */
+    public function issueRenewal(GatewaySubscription $sub): ?GatewayInvoice
+    {
+        $start = $sub->current_period_end;
+        if ($sub->cancel_at_period_end || ! $start
+            || $sub->invoices()->where('status', '!=', 'void')->where('period_start', '>=', $start)->exists()) {
+            return null;
+        }
+        $plan = $sub->scheduledPlan ?? $sub->plan;
+        $interval = $sub->scheduled_interval ?? $sub->interval;
+        $amount = $plan->bdtPrice($interval);
+        if (! $amount) {
+            // The plan lost its taka price (or became free): end the subscription with this period.
+            Log::warning('Taka renewal has no price; ending at period end', ['subscription' => $sub->id, 'plan' => $plan->code]);
+            $sub->update(['cancel_at_period_end' => true, 'scheduled_plan_id' => null, 'scheduled_interval' => null]);
+
+            return null;
+        }
+
+        $invoice = DB::transaction(function () use ($sub, $plan, $interval, $amount, $start) {
+            $invoice = $this->invoiceFor($sub, $plan, $interval, $amount, $start, $start);
+            $sub->update(['scheduled_plan_id' => null, 'scheduled_interval' => null]);
+
+            return $invoice;
+        });
+        $invoice->loadMissing('workspace');
+        Notification::send($this->billingContacts($invoice), new InvoiceIssued($invoice));
+
+        return $invoice;
+    }
+
+    /** A taka plan change takes effect at the next renewal; the free plan means ending at period end. */
+    public function scheduleChange(GatewaySubscription $sub, Plan $plan, ?string $interval): void
+    {
+        if ($plan->isFree()) {
+            $this->cancelAtPeriodEnd($sub, true);
+
+            return;
+        }
+        $interval ??= $sub->interval;
+        if (! $plan->bdtPrice($interval)) {
+            throw ValidationException::withMessages(['plan' => "{$plan->name} has no taka price for this interval."]);
+        }
+        $same = $plan->id === $sub->plan_id && $interval === $sub->interval;
+        $sub->update([
+            'scheduled_plan_id' => $same ? null : $plan->id,
+            'scheduled_interval' => $same ? null : $interval,
+            'cancel_at_period_end' => false,
+        ]);
+        // An invoice already issued for the next period is replaced by one on the new plan.
+        $next = $sub->invoices()->where('status', 'open')->where('period_start', '>=', $sub->current_period_end)->first();
+        if ($next) {
+            $next->update(['status' => 'void']);
+            $this->issueRenewal($sub->refresh());
+        }
+    }
+
+    public function cancelAtPeriodEnd(GatewaySubscription $sub, bool $cancel): void
+    {
+        $sub->update(['cancel_at_period_end' => $cancel, 'scheduled_plan_id' => null, 'scheduled_interval' => null]);
+        if ($cancel) {
+            $sub->invoices()->where('status', 'open')->where('period_start', '>=', $sub->current_period_end)->update(['status' => 'void']);
+        }
+    }
+
+    /** The period ended unpaid: keep the plan through the grace days, then end. */
+    public function markPastDue(GatewaySubscription $sub): void
+    {
+        $sub->update(['status' => 'past_due', 'grace_ends_at' => $sub->current_period_end->copy()->addDays((int) config('payments.grace_days', 7))]);
+        $container = $sub->container;
+        if ($container && ! $container->trashed()) {
+            $container->forceFill(['billing_state' => 'past_due'])->save();
+        }
+        $invoice = $sub->invoices()->where('status', 'open')->latest('id')->first();
+        if ($invoice) {
+            $invoice->loadMissing('workspace');
+            Notification::send($this->billingContacts($invoice), new InvoiceOverdue($invoice, $sub->grace_ends_at));
+        }
+        PlatformEvents::fire('subscription.past_due', $this->summary($sub, 'taka renewal unpaid'));
+    }
+
+    /** Stop billing: void open invoices and return the container to the default plan (unless comped). */
+    public function end(GatewaySubscription $sub, string $status, string $why): void
+    {
+        $wasLive = $sub->isLive();
+        DB::transaction(function () use ($sub, $status, $wasLive) {
+            $sub->update(['status' => $status, 'ended_at' => now(), 'grace_ends_at' => null]);
+            $sub->invoices()->where('status', 'open')->update(['status' => 'void']);
+            $container = $sub->container;
+            // Only a subscription that was paying for the container decides its plan; an unpaid checkout never did.
+            if ($wasLive && $container && ! $container->trashed() && ! $container->comped_plan_id) {
+                $this->plans->assign($container, Plan::default(), ['billing_state' => null]);
+            }
+        });
+        if ($wasLive) {
+            PlatformEvents::fire('subscription.canceled', $this->summary($sub, $why));
+        }
+    }
+
+    private function summary(GatewaySubscription $sub, string $what): array
+    {
+        $sub->loadMissing('workspace', 'container');
+        $name = $sub->container?->name ?? 'deleted container';
+
+        return [
+            'workspace' => $sub->workspace->name, 'container' => $name, 'gateway' => $sub->gateway,
+            'summary' => "{$sub->workspace->name} / {$name}: {$what} ({$sub->gateway})",
+        ];
     }
 
     public function returnUrl(GatewayPaymentAttempt $attempt): string

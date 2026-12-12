@@ -12,6 +12,7 @@ Schedule::command('containers:reconcile')->everyMinute()->withoutOverlapping()
 
 Schedule::command('billing:expire-comps')->hourly()->withoutOverlapping();
 Schedule::command('notifications:prune')->daily()->withoutOverlapping();
+Schedule::command('payments:renew')->hourly()->withoutOverlapping();
 Schedule::command('billing:apply-scheduled')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('billing:sync')->dailyAt('03:30')->withoutOverlapping()
     ->when(fn () => PaddleClient::configured());
