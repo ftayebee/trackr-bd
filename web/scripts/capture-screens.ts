@@ -1,5 +1,7 @@
 // Captures the dashboard screenshots used by the landing page tour.
-// Needs the API and web app running against data from MarketingDemoSeeder:
+// Needs the API and web app running against data from MarketingDemoSeeder. Run the API with
+// PLATFORM_PROVISIONER=simulated and TRACKING_BASE_DOMAIN=trk.example.com (built-in hostnames are
+// stored when the seeder runs, so set it before seeding), so every host in the images is reserved:
 //   WEB_URL=http://localhost:3711 npx tsx scripts/capture-screens.ts
 import { chromium } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
@@ -47,8 +49,8 @@ try {
 
   await shoot('domains', async () => {
     await page.goto(`${WEB_URL}/app`)
-    await page.locator('a[href^="/app/containers/"]', { hasText: 'Example Store (web)' }).click()
-    await page.getByText('data.example.com').first().waitFor()
+    await page.locator('a[href^="/app/containers/"]', { hasText: 'Example Store (landing)' })  // shows the proxied_detected DNS fix.click()
+    await page.getByText('track.example.org').first().waitFor()
   })
 
   await shoot('team', async () => {

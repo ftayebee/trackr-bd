@@ -187,7 +187,7 @@ Then open http://localhost:3710. In the Claude desktop app, `.claude/launch.json
 
 **Local test accounts** (seeded / created during development, local only):
 - Demo admin, which can open `/admin`: `admin@trackr.test` / `password`
-- Marketing demo ("Example Store", used for the landing-page screenshots): `marketing@trackr.test` / `password`. Seed it with `php artisan db:seed --class=MarketingDemoSeeder` after `CatalogSeeder`; it is idempotent and dispatches no jobs.
+- Marketing demo ("Example Store", used for the landing-page screenshots): `marketing@trackr.test` / `password`. Seed it with `php artisan db:seed --class=MarketingDemoSeeder` after `CatalogSeeder`; it is idempotent and dispatches no jobs. For the screenshots (`web/scripts/capture-screens.ts`) set `TRACKING_BASE_DOMAIN=trk.example.com` and `PLATFORM_PROVISIONER=simulated` in `api/.env` before seeding, because built-in hostnames are stored at seed time.
 - QA user: `qa@trackr.test` / `qa-password-123`
 
 Mail goes to `api/storage/logs/laravel.log` (`MAIL_MAILER=log`), including invitation links.

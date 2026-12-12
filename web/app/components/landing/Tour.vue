@@ -9,7 +9,7 @@ const tabs = [
 
 const shots = [
   { id: 'containers', url: 'app.trackr.bd/app', alt: 'Trackr dashboard listing two containers, Example Store (web) and Example Store (landing), with their regions and status.', caption: 'Every container, its region and its state in one list.' },
-  { id: 'domains', url: 'app.trackr.bd/app/containers/…', alt: 'Container page showing the custom domain data.example.com as active and the built-in domain, with the DNS records to create.', caption: 'Each domain shows its state and the exact DNS records to create.' },
+  { id: 'domains', url: 'app.trackr.bd/app/containers/…', alt: 'Container page for Example Store (landing). The domain track.example.org is flagged Cloudflare proxy on, with the message to switch the record to DNS only, the CNAME record to add, and a Check now button.', caption: 'When a domain is not ready, it says what is wrong and which record to add.' },
   { id: 'team', url: 'app.trackr.bd/app/team', alt: 'Team page listing five members with the roles owner, admin, developer, billing and viewer.', caption: 'Five roles, from owner to read-only viewer.' },
   { id: 'activity', url: 'app.trackr.bd/app/activity', alt: 'Activity log listing who created the workspace, containers and domains, and when.', caption: 'Who changed what, and when.' },
 ]

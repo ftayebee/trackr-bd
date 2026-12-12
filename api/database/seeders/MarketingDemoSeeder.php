@@ -18,7 +18,8 @@ use Illuminate\Database\Seeder;
  * Local-only "Example Store" data for the marketing screenshots
  * (web/scripts/capture-screens.ts). Idempotent. Rows are written with explicit
  * statuses and model events off, so no DNS or provisioning job is dispatched.
- * Needs CatalogSeeder (regions and plans). Credentials are in api/README.md.
+ * Needs CatalogSeeder (regions and plans). Built-in hostnames come from TRACKING_BASE_DOMAIN
+ * at seed time; use trk.example.com for screenshots so every host shown is reserved. Credentials are in api/README.md.
  */
 class MarketingDemoSeeder extends Seeder
 {
