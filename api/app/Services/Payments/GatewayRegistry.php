@@ -10,6 +10,7 @@ class GatewayRegistry
     /** @var array<string, class-string<PaymentGateway>> */
     public const DRIVERS = [
         'paddle' => Gateways\PaddleGateway::class,
+        'bkash' => Gateways\BkashGateway::class,
     ];
 
     /** @var array<string, PaymentGateway> */
