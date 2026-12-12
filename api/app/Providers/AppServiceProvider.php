@@ -9,6 +9,7 @@ use App\Services\Gateway\InMemoryRouteBus;
 use App\Services\Gateway\RedisGatewayCerts;
 use App\Services\Gateway\RedisRouteBus;
 use App\Services\Gateway\RouteBus;
+use App\Services\Gateway\TlsProbe;
 use App\Services\Runtime\AcmeCertificateIssuer;
 use App\Services\Runtime\CertificateIssuer;
 use App\Services\Runtime\ContainerProvisioner;
@@ -32,6 +33,11 @@ class AppServiceProvider extends ServiceProvider
             'memory' => new InMemoryRouteBus,
             default => throw new InvalidArgumentException('Unknown gateway bus: '.config('platform.gateway.bus')),
         });
+        $this->app->bind(TlsProbe::class, fn () => new TlsProbe(
+            config('platform.tls.gateway_address'),
+            (int) config('platform.tls.gateway_port'),
+            config('platform.tls.ca_file'),
+        ));
         $this->app->singleton(GatewayCerts::class, fn () => config('platform.gateway.bus') === 'redis'
             ? new RedisGatewayCerts(config('platform.gateway.connection'))
             : new InMemoryGatewayCerts);

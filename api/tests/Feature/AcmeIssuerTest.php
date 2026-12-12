@@ -11,8 +11,8 @@ use App\Services\Gateway\GatewayCerts;
 use App\Services\Gateway\InMemoryGatewayCerts;
 use App\Services\Gateway\InMemoryRouteBus;
 use App\Services\Gateway\RouteBus;
+use App\Services\Gateway\TlsProbe;
 use App\Services\Runtime\CertificateIssuer;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use RuntimeException;
 use Tests\TestCase;
@@ -31,8 +31,24 @@ class AcmeIssuerTest extends TestCase
         $this->app->forgetInstance(CertificateIssuer::class);
         $this->app->forgetInstance(ResolverPool::class);
         $this->app->instance(GatewayCerts::class, new InMemoryGatewayCerts);
-        Http::fake(['*' => Http::response("ok\n")]);
+        $this->app->instance(TlsProbe::class, $this->probe = new class extends TlsProbe
+        {
+            public ?array $presents = null;
+
+            public array $hosts = [];
+
+            public function __construct() {}
+
+            public function handshake(string $host): ?array
+            {
+                $this->hosts[] = $host;
+
+                return $this->presents;
+            }
+        });
     }
+
+    private TlsProbe $probe;
 
     private function certs(): InMemoryGatewayCerts
     {
@@ -54,8 +70,15 @@ class AcmeIssuerTest extends TestCase
         ]);
     }
 
-    private function valid(string $notAfter = '2026-12-12T15:00:00Z', array $lastAttempt = ['ok' => true, 'renewal' => false]): array
+    private function inHours(int $hours): string
     {
+        return now()->addHours($hours)->utc()->format('Y-m-d\TH:i:s\Z');
+    }
+
+    private function valid(?string $notAfter = null, array $lastAttempt = ['ok' => true, 'renewal' => false]): array
+    {
+        $notAfter ??= $this->inHours(1);
+
         return [
             'current' => ['issuer' => 'Pebble Intermediate CA 45556f', 'not_after' => $notAfter, 'serial' => 'abc'],
             'last_attempt' => $lastAttempt + ['at' => '2026-12-12T14:00:00Z'],
@@ -88,16 +111,16 @@ class AcmeIssuerTest extends TestCase
     public function test_valid_cert_makes_domain_active_with_expiry_and_issuer(): void
     {
         $domain = $this->domain();
-        $this->certs()->entries[self::HOST] = $this->valid();
+        $this->certs()->entries[self::HOST] = $this->valid($notAfter = $this->inHours(1));
 
         $this->warm($domain);
 
         $domain->refresh();
         $this->assertSame(DomainStatus::Active, $domain->status);
-        $this->assertSame('2026-12-12 15:00:00', $domain->cert_expires_at->utc()->format('Y-m-d H:i:s'));
+        $this->assertSame($notAfter, $domain->cert_expires_at->utc()->format('Y-m-d\TH:i:s\Z'));
         $this->assertSame('Pebble Intermediate CA 45556f', $domain->observed['certificate']['issuer']);
         $this->assertSame('active', $this->bus()->routes[self::HOST]['domain_state']);
-        Http::assertSent(fn ($request) => $request->url() === 'https://'.self::HOST.':8743/healthy');
+        $this->assertSame([self::HOST], $this->probe->hosts, 'the warm-up makes a TLS handshake with the host as SNI');
     }
 
     public function test_failed_cert_is_acme_failed_with_ca_error_and_route_forgotten(): void
@@ -144,24 +167,77 @@ class AcmeIssuerTest extends TestCase
         Queue::assertPushed(WarmUpCertificateJob::class);
     }
 
+    public function test_returning_domain_with_still_valid_certificate_becomes_active(): void
+    {
+        // Found end-to-end: the gateway serves a stored certificate from cache and records
+        // nothing new, so clearing gw:certs on issue left the warm-up waiting until timeout.
+        Queue::fake();
+        $domain = $this->domain();
+        $this->certs()->entries[self::HOST] = $this->valid($notAfter = $this->inHours(1));
+
+        app(CertificateIssuer::class)->issue($domain);
+        $this->warm($domain);
+
+        $domain->refresh();
+        $this->assertSame(DomainStatus::Active, $domain->status);
+        $this->assertSame($notAfter, $domain->observed['certificate']['not_after']);
+    }
+
+    public function test_certificate_seen_in_handshake_activates_without_gw_certs_record(): void
+    {
+        // gw:certs can lose a host (an earlier clear, a flush) while the gateway still serves
+        // the stored certificate without a new event. The handshake itself is the evidence.
+        $domain = $this->domain();
+        $this->probe->presents = ['issuer' => 'Pebble Intermediate CA 45556f', 'not_after' => $notAfter = $this->inHours(1)];
+
+        $this->warm($domain);
+
+        $domain->refresh();
+        $this->assertSame(DomainStatus::Active, $domain->status);
+        $this->assertSame($notAfter, $domain->observed['certificate']['not_after']);
+    }
+
+    public function test_expired_stored_certificate_is_cleared_before_warmup(): void
+    {
+        Queue::fake();
+        $domain = $this->domain();
+        $this->certs()->entries[self::HOST] = $this->valid(now()->subMinute()->utc()->format('Y-m-d\TH:i:s\Z'));
+
+        app(CertificateIssuer::class)->issue($domain);
+
+        $this->assertNull($this->certs()->get(self::HOST));
+    }
+
+    public function test_valid_certificate_with_failed_renewal_still_activates(): void
+    {
+        $domain = $this->domain();
+        $this->certs()->entries[self::HOST] = $this->valid(null, ['ok' => false, 'renewal' => true, 'error' => 'rateLimited']);
+
+        $this->warm($domain);
+
+        $domain->refresh();
+        $this->assertSame(DomainStatus::Active, $domain->status);
+        $this->assertSame('rateLimited', $domain->observed['certificate']['renewal_error']);
+    }
+
     public function test_check_updates_expiry_after_renewal(): void
     {
         $domain = $this->domain('active');
         $domain->forceFill(['cert_expires_at' => '2026-12-12 09:00:00'])->save();
-        $this->certs()->entries[self::HOST] = $this->valid('2026-12-12T16:00:00Z', ['ok' => true, 'renewal' => true]);
+        $this->certs()->entries[self::HOST] = $this->valid($renewed = $this->inHours(2), ['ok' => true, 'renewal' => true]);
 
         $this->artisan('certificates:check')->assertSuccessful();
 
         $domain->refresh();
         $this->assertSame(DomainStatus::Active, $domain->status);
-        $this->assertSame('2026-12-12 16:00:00', $domain->cert_expires_at->utc()->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-12-12T16:00:00Z', $domain->observed['certificate']['not_after']);
+        $this->assertSame($renewed, $domain->cert_expires_at->utc()->format('Y-m-d\TH:i:s\Z'));
+        $this->assertSame($renewed, $domain->observed['certificate']['not_after']);
     }
 
     public function test_renewal_failure_keeps_active_with_renewal_error(): void
     {
         $domain = $this->domain('active');
-        $this->certs()->entries[self::HOST] = $this->valid(now()->addHour()->utc()->format('Y-m-d\TH:i:s\Z'), ['ok' => false, 'renewal' => true, 'error' => 'rateLimited']);
+        $this->certs()->entries[self::HOST] = $this->valid(null, ['ok' => false, 'renewal' => true, 'error' => 'rateLimited']);
 
         $this->artisan('certificates:check')->assertSuccessful();
 
@@ -197,9 +273,9 @@ class AcmeIssuerTest extends TestCase
         Queue::assertPushed(WarmUpCertificateJob::class, fn ($job) => $job->domainId === $domain->id && $job->rewarm === true);
 
         // A re-warm updates the certificate and never leaves active, even on failure.
-        $this->certs()->entries[self::HOST] = $this->valid('2026-12-12T17:00:00Z');
+        $this->certs()->entries[self::HOST] = $this->valid($rewarmed = $this->inHours(3));
         $this->warm($domain->fresh(), rewarm: true);
-        $this->assertSame('2026-12-12T17:00:00Z', $domain->fresh()->observed['certificate']['not_after']);
+        $this->assertSame($rewarmed, $domain->fresh()->observed['certificate']['not_after']);
 
         $this->certs()->entries[self::HOST] = ['current' => null, 'last_attempt' => ['ok' => false, 'error' => 'x']];
         $this->warm($domain->fresh(), rewarm: true);

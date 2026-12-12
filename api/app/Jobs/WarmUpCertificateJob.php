@@ -6,17 +6,17 @@ use App\Enums\DomainStatus;
 use App\Models\Domain;
 use App\Services\DomainVerifier;
 use App\Services\Gateway\GatewayCerts;
+use App\Services\Gateway\TlsProbe;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
 /**
- * Makes an HTTPS request to the gateway for the domain's host, which triggers on-demand
- * issuance, then reads the result from gw:certs. Retries for about two minutes.
+ * Makes a TLS handshake with the gateway for the domain's host, which triggers on-demand
+ * issuance, then reads the result from gw:certs (or the verified certificate presented). Retries for about two minutes.
  *
  * In re-warm mode (after `certificates:reset`) the domain stays active whatever happens;
  * only its certificate details are updated.
@@ -35,7 +35,7 @@ class WarmUpCertificateJob implements ShouldQueue
         $this->onQueue('dns');
     }
 
-    public function handle(GatewayCerts $certs, DomainVerifier $verifier): void
+    public function handle(GatewayCerts $certs, DomainVerifier $verifier, TlsProbe $probe): void
     {
         $domain = Domain::with('container.workspace')->find($this->domainId);
         $expected = $this->rewarm ? DomainStatus::Active : DomainStatus::Issuing;
@@ -43,15 +43,19 @@ class WarmUpCertificateJob implements ShouldQueue
             return;
         }
 
-        $this->knock($domain->host);
+        $presented = $probe->handshake($domain->host);
         $result = $certs->get($domain->host);
 
-        if (! empty($result['current']) && ($result['last_attempt']['ok'] ?? false)) {
+        // gw:certs has the details when the gateway recorded an issuance; the verified
+        // handshake covers a certificate served from storage with no new event.
+        if ($current = self::servedCertificate($result) ?? self::servedCertificate(['current' => $presented])) {
+            $renewalFailed = ($result['last_attempt']['ok'] ?? true) === false;
             $domain->forceFill([
                 'status' => DomainStatus::Active,
                 'status_reason' => null,
-                'cert_expires_at' => $result['current']['not_after'],
-                'observed' => self::withCertificate($domain->observed, $result['current']),
+                'cert_expires_at' => $current['not_after'],
+                'observed' => self::withCertificate($domain->observed, $current,
+                    $renewalFailed ? self::scrub((string) ($result['last_attempt']['error'] ?? 'unknown error')) : null),
                 'next_check_at' => null,
             ])->save();
             if (! $this->rewarm) {
@@ -88,6 +92,22 @@ class WarmUpCertificateJob implements ShouldQueue
         }
     }
 
+    /**
+     * The certificate the gateway is serving for a host, if it has one that has not expired.
+     * A failed renewal does not stop it being served.
+     *
+     * @return array{issuer: string, not_after: string, serial?: string}|null
+     */
+    public static function servedCertificate(?array $result): ?array
+    {
+        $current = $result['current'] ?? null;
+        if (empty($current['not_after'])) {
+            return null;
+        }
+
+        return Carbon::parse($current['not_after'])->isFuture() ? $current : null;
+    }
+
     /** @param  array<string, mixed>|null  $observed */
     public static function withCertificate(?array $observed, array $current, ?string $renewalError = null): array
     {
@@ -112,20 +132,5 @@ class WarmUpCertificateJob implements ShouldQueue
     {
         $domain->forceFill(['status' => DomainStatus::AcmeFailed, 'status_reason' => $reason, 'next_check_at' => null])->save();
         $verifier->notifyStatusChange($domain);
-    }
-
-    /** HTTPS request to the gateway with the domain's SNI; the handshake triggers issuance. */
-    private function knock(string $host): void
-    {
-        $port = (int) config('platform.tls.gateway_port');
-        $caFile = config('platform.tls.ca_file');
-        try {
-            Http::withOptions([
-                'verify' => is_file($caFile) ? $caFile : true,
-                'curl' => [CURLOPT_RESOLVE => ["{$host}:{$port}:".config('platform.tls.gateway_address')]],
-            ])->timeout(20)->get("https://{$host}:{$port}/healthy");
-        } catch (ConnectionException) {
-            // The gateway records the outcome in gw:certs either way.
-        }
     }
 }

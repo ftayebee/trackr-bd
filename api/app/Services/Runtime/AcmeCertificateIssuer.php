@@ -17,7 +17,12 @@ final class AcmeCertificateIssuer implements CertificateIssuer
 
     public function issue(Domain $domain): void
     {
-        $this->certs->forget($domain->host); // an old failure must not be read as this attempt's result
+        // An old failure (or expired certificate) must not be read as this attempt's result.
+        // A still-valid certificate stays: the gateway serves it from storage and records
+        // nothing new, so clearing it would leave the warm-up waiting for an event that never comes.
+        if (! WarmUpCertificateJob::servedCertificate($this->certs->get($domain->host))) {
+            $this->certs->forget($domain->host);
+        }
         WarmUpCertificateJob::dispatch($domain->id);
     }
 
