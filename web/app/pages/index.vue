@@ -37,22 +37,24 @@ useSchemaOrg([
       Skip to content
     </a>
     <LandingSiteHeader />
+    <!-- Sections with no client-side behaviour are never hydrated: their server-rendered HTML is
+         final, and their JS is never downloaded or run. -->
     <main id="main">
       <LandingHero />
-      <LandingProofStrip />
-      <LandingProblem />
-      <LandingJourney />
-      <LandingHowItWorks />
+      <LazyLandingProofStrip hydrate-never />
+      <LazyLandingProblem hydrate-never />
+      <LazyLandingJourney hydrate-never />
+      <LazyLandingHowItWorks hydrate-never />
       <LandingDnsShowcase />
-      <LandingLimits />
+      <LazyLandingLimits hydrate-never />
       <LandingTour />
-      <LandingIntegrations />
+      <LazyLandingIntegrations hydrate-never />
       <LandingPersonas />
-      <LandingCompare />
-      <LandingMigration />
+      <LazyLandingCompare hydrate-never />
+      <LazyLandingMigration hydrate-never />
       <LandingPlans />
-      <LandingSecurity />
-      <LandingFaq />
+      <LazyLandingSecurity hydrate-never />
+      <LazyLandingFaq hydrate-never />
       <LandingFinalCta />
     </main>
     <LandingSiteFooter />

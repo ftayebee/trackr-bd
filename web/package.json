@@ -9,7 +9,8 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "test:unit": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:lh": "lhci autorun"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.17.0",
     "@playwright/test": "^1.66.0",
     "@resvg/resvg-js": "^2.6.2",
     "@types/three": "^0.187.0",

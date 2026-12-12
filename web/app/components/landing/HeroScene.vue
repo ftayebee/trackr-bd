@@ -4,6 +4,22 @@
  * until the canvas reports its first frame; if WebGL is unavailable it simply stays.
  */
 const state = ref<'pending' | 'live' | 'fallback'>('pending')
+
+/**
+ * three.js is ~500 KB of script that must be evaluated in one go, which would block the main
+ * thread while the page is still becoming interactive. The SVG fallback is already a complete
+ * hero, so the scene only starts once the visitor first interacts with the page.
+ */
+const start = ref(false)
+onMounted(() => {
+  const events = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'] as const
+  const go = () => {
+    start.value = true
+    for (const e of events) window.removeEventListener(e, go)
+  }
+  for (const e of events) window.addEventListener(e, go, { passive: true })
+  onBeforeUnmount(go)
+})
 </script>
 
 <template>
@@ -13,16 +29,17 @@ const state = ref<'pending' | 'live' | 'fallback'>('pending')
     aria-label="Diagram: tracking hits from many browsers flow into one first-party server container on your own subdomain, which forwards them to GA4, Meta Conversions API, TikTok, Google Ads and other HTTP APIs."
   >
     <LandingSignalFallback
-      class="absolute inset-0 transition-opacity duration-700"
+      class="absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none"
       :class="state === 'live' ? 'opacity-0' : 'opacity-100'"
       :animate="state !== 'live'"
     />
     <!-- ClientOnly rather than a .client.vue file: with the latter, onMounted runs during
          hydration before the template refs exist, and the scene never starts. -->
     <ClientOnly>
-      <LandingSignalField
-        v-if="state !== 'fallback'"
-        class="absolute inset-0 transition-opacity duration-1000"
+      <LazyLandingSignalField
+        v-if="start && state !== 'fallback'"
+        hydrate-on-idle
+        class="absolute inset-0 transition-opacity duration-1000 motion-reduce:transition-none"
         :class="state === 'live' ? 'opacity-100' : 'opacity-0'"
         @ready="state = 'live'"
         @unavailable="state = 'fallback'"

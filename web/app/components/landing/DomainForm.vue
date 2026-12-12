@@ -41,7 +41,7 @@ async function onSubmit() {
         placeholder="yourstore.com"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="errorId"
-        class="mono h-12 w-full rounded-lg border border-line-2 bg-surface/60 px-4 text-[15px] text-fg placeholder:text-faint focus:border-signal focus:outline-none focus-visible:ring-2 focus-visible:ring-signal/50 sm:w-72"
+        class="mono h-12 w-full rounded-lg border border-line-2 bg-surface/60 px-4 text-[15px] text-fg placeholder:text-muted focus:border-signal focus:outline-none focus-visible:ring-2 focus-visible:ring-signal sm:w-72"
       >
       <button type="submit" class="btn-primary px-5 py-3 text-[15px]">
         Start free

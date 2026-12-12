@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { waitForHydration } from './helpers'
 import { SOURCES } from '../../app/data/landing/sources'
 import { COMPARE } from '../../app/data/landing/compare'
 import { FAQ } from '../../app/data/landing/faq'
@@ -75,6 +76,8 @@ test('migration has three steps', async ({ page }) => {
 
 test('plans sizing slider recommends Free at the minimum and a custom plan at the maximum', async ({ page }) => {
   await page.goto('/')
+  // Filling before hydration is lost: Vue re-applies v-model's initial value when it mounts.
+  await waitForHydration(page)
   const slider = page.getByLabel(/Monthly visitors/)
   const output = page.locator('#plans output')
   await slider.fill('0')

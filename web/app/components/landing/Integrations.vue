@@ -20,7 +20,7 @@ import { INTEGRATIONS, PLATFORMS } from '~/data/landing/integrations'
         </li>
       </ul>
 
-      <p class="mono mt-10 text-xs uppercase tracking-wide text-faint">Works on</p>
+      <p class="mono mt-10 text-xs uppercase tracking-wide text-muted">Works on</p>
       <ul class="mt-3 flex flex-wrap gap-3">
         <li
           v-for="p in PLATFORMS"
@@ -32,7 +32,7 @@ import { INTEGRATIONS, PLATFORMS } from '~/data/landing/integrations'
         </li>
       </ul>
 
-      <p class="mt-8 text-xs text-faint">Product names and logos are trademarks of their owners.</p>
+      <p class="mt-8 text-xs text-muted">Product names and logos are trademarks of their owners.</p>
     </div>
   </section>
 </template>

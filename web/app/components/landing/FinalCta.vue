@@ -3,8 +3,8 @@
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
       <div class="relative isolate overflow-hidden rounded-[22px] border border-line-2 bg-ink-2 px-6 py-14 sm:px-12 sm:py-20">
         <!-- lime in, cyan out: the same idea as the hero, in two gradients -->
-        <div class="pointer-events-none absolute -left-24 top-1/2 -z-10 h-72 w-72 -translate-y-1/2 rounded-full bg-signal/10 blur-3xl" aria-hidden="true" />
-        <div class="pointer-events-none absolute -right-24 top-1/2 -z-10 h-72 w-72 -translate-y-1/2 rounded-full bg-server/10 blur-3xl" aria-hidden="true" />
+        <div class="pointer-events-none absolute -left-24 top-1/2 -z-10 h-72 w-72 -translate-y-1/2 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-signal)_10%,transparent),transparent)]" aria-hidden="true" />
+        <div class="pointer-events-none absolute -right-24 top-1/2 -z-10 h-72 w-72 -translate-y-1/2 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-server)_10%,transparent),transparent)]" aria-hidden="true" />
 
         <p class="mono text-xs text-muted">
           <span class="text-signal">browser</span>

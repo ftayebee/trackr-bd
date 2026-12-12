@@ -7,7 +7,7 @@ import { COMPARE } from '~/data/landing/compare'
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
       <LandingSectionHeading id="compare-title" index="09" eyebrow="Compare" title="How Trackr compares" />
 
-      <div class="mt-14 overflow-x-auto rounded-2xl border border-line">
+      <div class="mt-14 overflow-x-auto rounded-2xl border border-line" role="region" aria-labelledby="compare-title" tabindex="0">
         <table class="w-full min-w-[760px] border-collapse text-left text-sm">
           <caption class="px-5 py-4 text-left text-[13px] text-muted">
             Checked on {{ COMPARE.checkedOn }}. Prices and limits change; follow the links to check.
@@ -36,7 +36,7 @@ import { COMPARE } from '~/data/landing/compare'
       <p class="mt-6 text-sm text-muted">
         Sources:
         <template v-for="(s, i) in COMPARE.sources" :key="s.name">
-          <a :href="s.url" target="_blank" rel="noopener noreferrer" class="text-server hover:underline">{{ s.name }}<span class="sr-only"> (opens in a new tab)</span></a><span v-if="i < COMPARE.sources.length - 1">, </span>
+          <a :href="s.url" target="_blank" rel="noopener noreferrer" class="text-server underline underline-offset-2 hover:decoration-2">{{ s.name }}<span class="sr-only"> (opens in a new tab)</span></a><span v-if="i < COMPARE.sources.length - 1">, </span>
         </template>.
       </p>
     </div>

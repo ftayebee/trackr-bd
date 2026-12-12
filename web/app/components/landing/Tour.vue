@@ -38,7 +38,7 @@ const active = ref('containers')
                 :img-attrs="{ class: 'block h-auto w-full' }"
               />
             </LandingBrowserFrame>
-            <p class="mono mt-3 text-xs text-muted">{{ s.caption }} <span class="text-faint">· example data</span></p>
+            <p class="mono mt-3 text-xs text-muted">{{ s.caption }} <span class="text-muted">· example data</span></p>
           </template>
           <template #logs>
             <article class="card max-w-2xl p-6 sm:p-8">

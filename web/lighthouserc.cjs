@@ -1,0 +1,26 @@
+// The production server reads PORT; the child process LHCI starts inherits this.
+process.env.PORT = '3100'
+process.env.NITRO_PORT = '3100'
+
+module.exports = {
+  ci: {
+    collect: {
+      startServerCommand: 'node .output/server/index.mjs',
+      startServerReadyPattern: 'Listening',
+      url: ['http://localhost:3100/'],
+      numberOfRuns: 3,
+      settings: { chromeFlags: '--headless=new --no-sandbox' },
+    },
+    assert: {
+      assertions: {
+        'categories:performance': ['error', { minScore: 0.9 }],
+        'categories:accessibility': ['error', { minScore: 1 }],
+        'categories:seo': ['error', { minScore: 1 }],
+        'cumulative-layout-shift': ['error', { maxNumericValue: 0.05 }],
+        'largest-contentful-paint': ['error', { maxNumericValue: 2500 }],
+        'total-blocking-time': ['error', { maxNumericValue: 200 }],
+      },
+    },
+    upload: { target: 'filesystem', outputDir: '.lighthouseci' },
+  },
+}

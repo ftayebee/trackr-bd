@@ -4,9 +4,9 @@ test('a messy URL in the hero form lands on /register with a clean site', async 
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.locator('#hero-site').fill('https://www.Shop.com/x')
-  await page.getByRole('button', { name: 'Start free' }).first().click()
-  // Only the URL is asserted: no API runs during e2e, so the register page may fail to load data.
-  await page.waitForURL('**/register?site=shop.com')
+  await page.locator('form:has(#hero-site) button[type=submit]').click()
+  // Only the URL is asserted, at commit: no API runs during e2e, so the register page's load event may never fire.
+  await page.waitForURL('**/register?site=shop.com', { waitUntil: 'commit' })
 })
 
 test('an email address shows the inline error and stays on /', async ({ page }) => {

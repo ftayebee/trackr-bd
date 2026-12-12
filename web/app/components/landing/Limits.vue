@@ -57,7 +57,7 @@ const used = 84 // example data
               <p class="text-fg">{{ c.name }}</p>
               <p class="mt-0.5 leading-relaxed text-muted">
                 {{ c.behaviour }}.
-                <a :href="c.source" target="_blank" rel="noopener noreferrer" class="text-server hover:underline">Source<span class="sr-only"> for {{ c.name }}</span></a>
+                <a :href="c.source" target="_blank" rel="noopener noreferrer" class="text-server underline underline-offset-2 hover:decoration-2">Source<span class="sr-only"> for {{ c.name }}</span></a>
               </p>
             </li>
           </ul>
