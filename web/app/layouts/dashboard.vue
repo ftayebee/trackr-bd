@@ -39,11 +39,6 @@ function active(item: typeof nav[number]) {
           {{ item.label }}
           <span v-if="active(item)" class="ml-auto h-1.5 w-1.5 rounded-full bg-signal" />
         </NuxtLink>
-        <a v-if="auth.user?.is_admin" href="http://localhost:8710/admin" target="_blank" rel="noopener"
-           class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface hover:text-fg">
-          <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" /></svg>
-          Ops admin
-        </a>
       </nav>
       <div class="border-t border-line p-3">
         <div class="flex items-center gap-3 rounded-lg px-2 py-2">

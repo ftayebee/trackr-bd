@@ -9,7 +9,7 @@ use App\Models\Container;
 use App\Services\Gateway\GatewayRoutes;
 
 /**
- * Reacts to changes made outside the provisioner (dashboard, Filament admin):
+ * Reacts to changes made outside the provisioner (dashboard, admin tooling):
  * pausing or disabling frees the runtime, resuming redeploys it, and plan or
  * limit changes reach the gateway. The provisioner's own provisioning / running /
  * error transitions are ignored here.

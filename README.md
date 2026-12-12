@@ -5,7 +5,7 @@ The control plane of a Stape-class hosting platform. The audit and design are in
 
 | Folder | What it is |
 |---|---|
-| [`api/`](api/) | Laravel 13 API + Filament 5 ops admin, MariaDB/MySQL |
+| [`api/`](api/) | Laravel 13 API (the one API for the dashboard, the admin and the gateway), MariaDB/MySQL |
 | [`web/`](web/) | Nuxt 4 app: WebGL landing page (three.js) and the customer dashboard |
 | [`gateway/`](gateway/) | Go tracking gateway (data plane): routes requests by `Host` to each container's sGTM runtime |
 | `docs/` | Audit reports, architecture, roadmap |
@@ -22,7 +22,7 @@ The control plane of a Stape-class hosting platform. The audit and design are in
   - Re-checks every minute for 30 tries, then every 15 minutes, and gives up after 72 hours with an email. "Check now" restarts the window.
   - Domains verify **before** a GTM config exists.
   - Warns when the subdomain name is one ad blockers target.
-- **Ops admin** at `/admin` (platform admins only): users, workspaces, containers, domains (with a "Check DNS" action), and a read-only audit log.
+- **Ops admin:** the Filament admin was removed. It is being replaced by an admin area in the Nuxt app, backed by the same Laravel API.
 
 ### Runtime drivers
 Selected in `api/.env`:
@@ -100,7 +100,7 @@ Operations:
 - `php artisan gateway:sync` rebuilds Redis from the database, which is the source of truth. `containers:reconcile` does the same every minute, but only when Redis has lost the map (after a Redis restart).
 - `containers:reconcile` marks a container whose Docker container stopped as `error`. It brings it back to `running` when Docker restarts it and it answers `/healthz`. It also removes Docker containers whose owner was deleted, paused or disabled.
 - Each container gets a fixed host port from `SGTM_PORT_MIN`–`SGTM_PORT_MAX` (default 20000–29999, bound to 127.0.0.1 only). Docker keeps an explicit port across restarts, so one customer's traffic can never reach another customer's container. If another program holds the port, the container moves to the next free one.
-- Pausing or disabling a container (Filament) stops its Docker container. Resuming redeploys it. A deploy that finishes after a pause or disable is removed rather than marked running.
+- Pausing or disabling a container (an admin action) stops its Docker container. Resuming redeploys it. A deploy that finishes after a pause or disable is removed rather than marked running.
 - Customers cannot redeploy a container the platform disabled (HTTP 409). Saving a config on a paused container stores it and deploys it on resume.
 - The config string must be one line with no spaces. This stops a pasted value from adding lines to the runtime's env file.
 - A config that Google does not recognise fails within seconds, with a plain reason ("Google could not find this container config (HTTP 404)…").
@@ -186,7 +186,7 @@ npm run dev -- --port 3710                                                # in w
 Then open http://localhost:3710. In the Claude desktop app, `.claude/launch.json` starts `api` and `web`.
 
 **Local test accounts** (seeded / created during development, local only):
-- Demo admin, which can open `/admin`: `admin@trackr.test` / `password`
+- Demo admin (platform admin flag set): `admin@trackr.test` / `password`
 - QA user: `qa@trackr.test` / `qa-password-123`
 
 Mail goes to `api/storage/logs/laravel.log` (`MAIL_MAILER=log`), including invitation links.
