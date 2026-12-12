@@ -140,3 +140,22 @@ A customer adds `track.shop.example`, creates the CNAME, and within minutes the 
 - Exact Pebble config file fields for validity, verified in a first spike.
 - Retry and backoff numbers in `WarmUpCertificateJob`, within about 2 minutes in total.
 - The layout of the Simulate DNS panel, following the existing domain page styles.
+
+## Acceptance results (local, 2026-12-12)
+
+Run on test container `nhtj6kkm` (GTM-NB753W3Q) with `track.shop.localhost`, Pebble 2.10.3 (1-hour certificates), gateway on 8743, API with `PLATFORM_CERT_ISSUER=acme` and `DNS_RESOLVERS=local`.
+
+| # | Criterion | Result |
+|---|---|---|
+| 1 | Correct CNAME → active, no other step | Pass. Active 5 s after the click. |
+| 2 | `curl --cacert storage/pebble-root.pem …/healthy` | Pass. `ok`. Issuer `Pebble Intermediate CA 45556f`, SAN `track.shop.localhost`. Without `--cacert`: `SEC_E_UNTRUSTED_ROOT`. |
+| 3 | GA4 `/g/collect` over HTTPS on the custom domain | Pass. 200 (built-in host also 200). |
+| 4 | Wrong CNAME / Cloudflare proxy / blocking CAA | Pass. `dns_mismatch` ("…DNS returns wrong.example.net"), `proxied_detected`, `caa_blocked`. Route removed from the gateway in each case. |
+| 5 | Host not in the map gets no certificate | Pass. Handshake for `stranger.shop.localhost` refused; Pebble order count unchanged (29 → 29 log lines). |
+| 6 | Renewal shows after `certificates:check` | Pass. certmagic renewed 11 min after issuance (`renewal: true`, new `not_after` 09:02:26); the check moved the dashboard expiry from 08:51:49 to 09:02:26. |
+| 7 | Gateway restart serves stored certificates | Pass. Same serials before and after; Pebble "Added order" count 5 → 5. |
+| – | `pebble-up.ps1` (new root) + `certificates:reset` | Pass. Script 6 s; both hosts re-issued from `Pebble Intermediate CA 581e14` within 15 s; the domain stayed active. |
+
+Found during the run and fixed (commit `3a5dc20`): a domain returning from `caa_blocked` while the gateway still stored its certificate timed out as "not issued in time", because re-issuing cleared `gw:certs` and certmagic serves a stored certificate without a new event. The warm-up now accepts a still-valid record and the verified certificate its own TLS handshake is shown.
+
+Noted, by design: a host that leaves the map keeps its already-issued certificate at the TLS layer until expiry; every HTTP request to it gets 421.

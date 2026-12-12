@@ -28,7 +28,8 @@ The control plane of a Stape-class hosting platform. The audit and design are in
 Selected in `api/.env`:
 - `PLATFORM_PROVISIONER=simulated` (the default) marks a container *running* once its config is saved, without starting anything.
 - `PLATFORM_PROVISIONER=docker` runs Google's real `gtm-cloud-image` per container in Docker on this machine, behind the Go gateway. See **Phase 2** below.
-- `PLATFORM_CERT_ISSUER=simulated` marks a domain *active* once DNS verifies. No certificate is requested until Phase 3.
+- `PLATFORM_CERT_ISSUER=simulated` (the default) marks a domain *active* once DNS verifies, without a certificate.
+- `PLATFORM_CERT_ISSUER=acme` gets a real certificate through the gateway. See **Phase 3** below.
 
 The dashboard says which mode is on. On real servers, Nomad replaces Docker behind the same `ContainerProvisioner` interface (`api/app/Services/Runtime/`).
 
@@ -105,9 +106,59 @@ Operations:
 - A config that Google does not recognise fails within seconds, with a plain reason ("Google could not find this container config (HTTP 404)…").
 
 Known limits, by design:
-- **No GTM Preview locally.** The tagging server only accepts an `https://` preview server URL, and TLS arrives in Phase 3.
-- No failover, no TLS, no metering.
+- **No GTM Preview locally.** The tagging server only accepts an `https://` preview server URL. HTTPS now works (Phase 3), but Preview is not wired up yet.
+- No failover, no metering.
 - The Free plan's 256 MB limit is applied as-is. If the image will not boot there, set `SGTM_MEMORY_OVERRIDE=512m` locally.
+
+## Phase 3 (local): custom domains with real HTTPS, from a test CA
+
+The gateway gets certificates on demand with certmagic, the way it will in production. Locally the certificate authority is [Pebble](https://github.com/letsencrypt/pebble), Let's Encrypt's test CA, and the customer's DNS is a table in the API that the dashboard can edit.
+
+**What happens when a customer adds a domain:**
+1. DNS verifies (the CNAME points at the region's target, no Cloudflare proxy, no blocking CAA).
+2. The domain becomes `issuing`. The API publishes it to the gateway with `tls: allow`.
+3. A queued warm-up job opens a TLS connection to the gateway with the domain as SNI. That handshake makes the gateway order the certificate (HTTP-01 or TLS-ALPN-01).
+4. The domain becomes `active` when the gateway presents a valid certificate. If the CA refuses, it becomes `acme_failed` with the CA's error. If nothing arrives within about 2 minutes, the reason is "The certificate was not issued in time."
+
+The gateway only orders a certificate for a host the API has published with `tls: allow`. Certificates, keys and the ACME account are stored encrypted (AES-256-GCM) in Redis, so a restart serves them without a new order. certmagic renews on its own. The daily `certificates:check` copies the new expiry into the dashboard, and shows a failed renewal in amber while the current certificate still works.
+
+### Run it
+
+1. Start the CA and its DNS helper. Run this again whenever Docker restarts Pebble: Pebble makes a new root every time, and the script resets the gateway's certificates to match.
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\pebble-up.ps1
+   ```
+   It saves Pebble's root to `api/storage/pebble-root.pem` (git-ignored).
+2. Copy `gateway/.env.example` to `gateway/.env` and set `GW_TLS_STORAGE_KEY` (the file shows a PowerShell one-liner). Start the gateway with `powershell -ExecutionPolicy Bypass -File scripts\gateway-run.ps1`. It serves HTTP on 8780 and HTTPS on 8743.
+3. In `api/.env`:
+   ```
+   PLATFORM_CERT_ISSUER=acme
+   DNS_RESOLVERS=local
+   GATEWAY_PUBLIC_SCHEME=https
+   GATEWAY_PUBLIC_PORT=8743
+   ```
+   Then run `php artisan gateway:sync`, the queue worker (it needs the `dns` queue) and the scheduler.
+4. Add a custom domain ending in `.localhost`, for example `track.shop.localhost`. The domain panel shows a **Simulate DNS (local only)** card: *Create the correct CNAME*, *Create a wrong CNAME*, *Proxy it through Cloudflare*, *Add a blocking CAA record*, *Remove all records*. The card and `.localhost` domains only exist while `DNS_RESOLVERS=local`.
+
+### Check it with curl
+
+Windows curl needs `--ssl-no-revoke` next to `--cacert`: Pebble certificates have no revocation endpoint.
+
+```powershell
+curl.exe --ssl-no-revoke --cacert api\storage\pebble-root.pem https://track.shop.localhost:8743/healthy
+curl.exe --ssl-no-revoke --cacert api\storage\pebble-root.pem -X POST "https://track.shop.localhost:8743/g/collect?v=2&tid=G-TEST000000&cid=1.2&en=page_view"
+```
+
+Without `--cacert` curl refuses the certificate (`SEC_E_UNTRUSTED_ROOT`), as it should.
+
+### Commands
+- `certificates:check` (daily): updates expiry and renewal status for active custom domains. A domain whose certificate has expired becomes `acme_failed`.
+- `certificates:reset`: deletes every stored certificate and the ACME account, tells gateways to clear their caches, and fetches new certificates. Active domains stay active. `pebble-up.ps1` runs it.
+
+Known limits, by design:
+- Pebble certificates last 1 hour, so renewals happen while you watch. Production uses Let's Encrypt's 90 days.
+- A domain that is removed, or whose DNS breaks, keeps its certificate until it expires. The gateway still answers the TLS handshake but returns 421 for every request.
+- GTM Preview is still not wired up.
 
 ## Run it locally (Windows / XAMPP)
 
@@ -143,12 +194,12 @@ Mail goes to `api/storage/logs/laravel.log` (`MAIL_MAILER=log`), including invit
 ## Tests
 
 ```powershell
-cd api; C:\xampp\php\php.exe artisan test     # 74 tests: auth + 2FA, roles, invitations, containers, DNS, gateway bus, Docker provisioner, reconcile
-cd gateway; go vet ./...; go test ./...        # routing table + Redis sync, request handler (race detector needs a C compiler; not on this machine)
+cd api; C:\xampp\php\php.exe artisan test     # 116 tests: auth + 2FA, roles, invitations, containers, DNS + local DNS, gateway bus, Docker provisioner, reconcile, ACME issuer
+cd gateway; go vet ./...; go test ./...        # 43 tests: routing table + Redis sync, request handler, TLS decisions, encrypted cert storage (race detector needs a C compiler; not on this machine)
 cd web; npx -p typescript@5 -p vue-tsc@3 vue-tsc --noEmit -p .nuxt/tsconfig.app.json
 ```
 
-DNS tests fake the DoH resolvers, and runtime tests fake the `docker` CLI and Redis, so the PHP suite needs neither network, Docker nor Redis.
+DNS tests fake the DoH resolvers, and runtime tests fake the `docker` CLI and Redis, so the PHP suite needs neither network, Docker nor Redis. The ACME tests fake `gw:certs` and the TLS probe. The Go tests use an in-memory Redis (miniredis), so they need no Redis either.
 
 ## Decisions that differ from or add to `docs/05`
 
@@ -162,5 +213,5 @@ DNS tests fake the DoH resolvers, and runtime tests fake the `docker` CLI and Re
 
 ## Next (roadmap)
 - **Phase 2 on real servers:** Nomad cluster behind `ContainerProvisioner`, the `k6` density baseline, node-failure rescheduling.
-- **Phase 3:** certmagic on-demand TLS behind `CertificateIssuer`.
+- **Phase 3 on real servers:** Let's Encrypt instead of Pebble, real DNS resolvers, GTM Preview.
 - **Phase 4:** metering and Stripe.
