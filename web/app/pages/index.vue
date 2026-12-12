@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { FAQ } from '~/data/landing/faq'
+import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import spaceGroteskLatin from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url'
 
 definePageMeta({ layout: 'marketing' })
 
@@ -16,6 +18,11 @@ useSeoMeta({
   twitterCard: 'summary_large_image',
   twitterTitle: title,
   twitterDescription: description,
+})
+
+// Preload the two latin variable fonts the hero is set in, so text does not reflow when they swap in.
+useHead({
+  link: [interLatin, spaceGroteskLatin].map(href => ({ rel: 'preload', as: 'font', type: 'font/woff2', href, crossorigin: 'anonymous' as const })),
 })
 
 defineOgImage('Landing', {}, { alt: 'Trackr: your tags, on your domain, delivered server-side.' })
@@ -38,7 +45,8 @@ useSchemaOrg([
     </a>
     <LandingSiteHeader />
     <!-- Sections with no client-side behaviour are never hydrated: their server-rendered HTML is
-         final, and their JS is never downloaded or run. -->
+         final, and their JS is never downloaded or run. Every `hydrate-never` section below must
+         stay non-interactive: no state, no event handlers, no NuxtLink (use plain anchors). -->
     <main id="main">
       <LandingHero />
       <LazyLandingProofStrip hydrate-never />

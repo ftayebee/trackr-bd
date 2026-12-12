@@ -6,25 +6,55 @@
 const state = ref<'pending' | 'live' | 'fallback'>('pending')
 
 /**
- * three.js is ~500 KB of script that must be evaluated in one go, which would block the main
- * thread while the page is still becoming interactive. The SVG fallback is already a complete
- * hero, so the scene only starts once the visitor first interacts with the page.
+ * three.js is ~500 KB of script evaluated in one go, so it must not compete with first paint
+ * or hydration. The SVG fallback is a complete hero on its own; the scene starts on the first
+ * interaction, or about 3.5 s after load (in an idle callback), whichever comes first.
+ * It never starts (the SVG stays) when the visitor asks to save data, has a low-memory device,
+ * or prefers reduced motion.
  */
+const IDLE_START_DELAY_MS = 3500
+const IDLE_TIMEOUT_MS = 1000
 const start = ref(false)
+
+function sceneAllowed(): boolean {
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean }, deviceMemory?: number }
+  if (nav.connection?.saveData) return false
+  if (nav.deviceMemory !== undefined && nav.deviceMemory <= 2) return false
+  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 onMounted(() => {
+  if (!sceneAllowed()) return
   const events = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'] as const
-  const go = () => {
-    start.value = true
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let idle: number | undefined
+  const stop = () => {
     for (const e of events) window.removeEventListener(e, go)
+    window.removeEventListener('load', arm)
+    clearTimeout(timer)
+    if (idle !== undefined && 'cancelIdleCallback' in window) window.cancelIdleCallback(idle)
+  }
+  const go = () => {
+    stop()
+    start.value = true
+  }
+  const arm = () => {
+    timer = setTimeout(() => {
+      if ('requestIdleCallback' in window) idle = window.requestIdleCallback(go, { timeout: IDLE_TIMEOUT_MS })
+      else timer = setTimeout(go, 200)
+    }, IDLE_START_DELAY_MS)
   }
   for (const e of events) window.addEventListener(e, go, { passive: true })
-  onBeforeUnmount(go)
+  if (document.readyState === 'complete') arm()
+  else window.addEventListener('load', arm, { once: true })
+  onBeforeUnmount(stop)
 })
 </script>
 
 <template>
   <div
     class="hero-scene relative"
+    :data-scene="state"
     role="img"
     aria-label="Diagram: tracking hits from many browsers flow into one first-party server container on your own subdomain, which forwards them to GA4, Meta Conversions API, TikTok, Google Ads and other HTTP APIs."
   >
@@ -36,9 +66,9 @@ onMounted(() => {
     <!-- ClientOnly rather than a .client.vue file: with the latter, onMounted runs during
          hydration before the template refs exist, and the scene never starts. -->
     <ClientOnly>
+      <!-- Lazy: three.js is a separate chunk, fetched only once `start` is true. -->
       <LazyLandingSignalField
         v-if="start && state !== 'fallback'"
-        hydrate-on-idle
         class="absolute inset-0 transition-opacity duration-1000 motion-reduce:transition-none"
         :class="state === 'live' ? 'opacity-100' : 'opacity-0'"
         @ready="state = 'live'"

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { collectConsoleErrors } from './helpers'
+import { collectConsoleErrors, waitForHydration } from './helpers'
 
 test('axe has no serious or critical violations on /', async ({ page }) => {
   await page.goto('/')
@@ -37,13 +37,47 @@ test('keyboard reaches both domain forms and every tab list', async ({ page }, t
   expect([...reached].sort()).toEqual([...targets].sort())
 })
 
-test('no-webgl project shows the SVG fallback and no console errors', async ({ page }, testInfo) => {
+test('no-webgl project starts the scene, hits the unavailable path, keeps the SVG and logs no errors', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'no-webgl', 'only meaningful without WebGL')
   const errors = collectConsoleErrors(page)
   await page.goto('/')
   await page.waitForLoadState('networkidle')
+  await waitForHydration(page)
+  await expect(page.locator('#top [data-scene]')).toHaveAttribute('data-scene', 'pending')
+  // Interacting starts the scene: the three.js chunk loads and the WebGL probe fails.
+  await page.mouse.move(200, 200)
+  await page.mouse.move(400, 300)
+  await expect(page.locator('#top [data-scene]')).toHaveAttribute('data-scene', 'fallback')
+  await expect(page.locator('#top canvas')).toHaveCount(0)
   await expect(page.locator('#top svg.signal-fallback')).toBeVisible()
+  await expect(page.locator('#top svg.signal-fallback').locator('xpath=..')).not.toHaveClass(/opacity-0/)
   expect(errors).toEqual([])
+})
+
+test('desktop: the WebGL canvas appears in the hero after the first interaction', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'needs WebGL and normal motion')
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await waitForHydration(page)
+  await expect(page.locator('#top canvas')).toHaveCount(0)
+  await page.mouse.move(300, 300)
+  await page.mouse.move(500, 350)
+  await expect(page.locator('#top [data-scene]')).toHaveAttribute('data-scene', 'live', { timeout: 15_000 })
+  await expect(page.locator('#top canvas')).toBeVisible()
+})
+
+test('reduced-motion: the scene never starts, even after interaction', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'reduced-motion', 'only meaningful with reduced motion')
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  await waitForHydration(page)
+  await page.mouse.move(300, 300)
+  await page.mouse.move(500, 350)
+  await page.mouse.wheel(0, 400)
+  await page.waitForTimeout(1500)
+  await expect(page.locator('#top [data-scene]')).toHaveAttribute('data-scene', 'pending')
+  await expect(page.locator('#top canvas')).toHaveCount(0)
+  await expect(page.locator('#top svg.signal-fallback')).toBeVisible()
 })
 
 test('reduced-motion: no running CSS animations', async ({ page }, testInfo) => {
@@ -67,4 +101,10 @@ test('three.js is not in the entry chunk', async ({ page, request }) => {
   let body = ''
   for (const s of srcs) body += await (await request.get(s)).text()
   expect(body).not.toContain('WebGLRenderer')
+})
+
+test('desktop: the scene also starts on its own after load, without interaction', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'needs WebGL and normal motion')
+  await page.goto('/')
+  await expect(page.locator('#top [data-scene]')).toHaveAttribute('data-scene', 'live', { timeout: 20_000 })
 })

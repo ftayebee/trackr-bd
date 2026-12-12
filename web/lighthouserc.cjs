@@ -9,9 +9,11 @@ module.exports = {
       startServerReadyPattern: 'Listening',
       url: ['http://localhost:3100/'],
       numberOfRuns: 3,
-      settings: { chromeFlags: '--headless=new --no-sandbox' },
+      settings: { chromeFlags: process.env.CI ? '--headless=new --no-sandbox' : '--headless=new' },
     },
     assert: {
+      // Judge the median of the 3 runs, not the best one (LHCI's default is 'optimistic').
+      aggregationMethod: 'median-run',
       assertions: {
         'categories:performance': ['error', { minScore: 0.9 }],
         'categories:accessibility': ['error', { minScore: 1 }],
