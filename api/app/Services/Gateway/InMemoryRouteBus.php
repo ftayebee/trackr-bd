@@ -21,6 +21,9 @@ final class InMemoryRouteBus implements RouteBus
 
     public bool $initialized = true;
 
+    /** The schema version the last replaceAll() wrote. */
+    public ?string $schema = null;
+
     private int $version = 0;
 
     public function put(string $host, array $route): void
@@ -45,6 +48,7 @@ final class InMemoryRouteBus implements RouteBus
         $this->routes = array_map(fn ($r) => $r + ['v' => $v], $routesByHost);
         $this->published[] = '*';
         $this->initialized = true;
+        $this->schema = self::SCHEMA;
     }
 
     public function isInitialized(): bool

@@ -8,7 +8,8 @@ namespace App\Services\Gateway;
  */
 interface RouteBus
 {
-    public const SCHEMA = '1';
+    /** 2 adds per-host `tls` (allow|deny) and `domain_state` (active|issuing). */
+    public const SCHEMA = '2';
 
     /** Write one host's route and notify gateways. */
     public function put(string $host, array $route): void;

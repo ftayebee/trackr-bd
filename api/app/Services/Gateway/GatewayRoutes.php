@@ -34,7 +34,18 @@ class GatewayRoutes
         ];
     }
 
-    /** Hosts that route to this container: its built-in host and every active custom domain. */
+    /** The route for one host: the container's route plus the host's own TLS fields. */
+    public function routeForDomain(Domain $domain, ?array $containerRoute = null): array
+    {
+        $issuing = $domain->kind !== 'builtin' && $domain->status === DomainStatus::Issuing;
+
+        return ($containerRoute ?? $this->routeFor($domain->container)) + [
+            'tls' => self::routable($domain) ? 'allow' : 'deny',
+            'domain_state' => $issuing ? 'issuing' : 'active',
+        ];
+    }
+
+    /** Hosts that route to this container: its built-in host and every issuing or active custom domain. */
     public function hostsFor(Container $container): array
     {
         return $container->domains()->get()
@@ -54,8 +65,10 @@ class GatewayRoutes
         }
         $route = $this->routeFor($fresh);
         $this->attempt(function () use ($fresh, $route) {
-            foreach ($this->hostsFor($fresh) as $host) {
-                $this->bus->put($host, $route);
+            foreach ($fresh->domains()->get() as $domain) {
+                if (self::routable($domain)) {
+                    $this->bus->put($domain->host, $this->routeForDomain($domain, $route));
+                }
             }
         });
     }
@@ -83,7 +96,7 @@ class GatewayRoutes
             $route = $this->routeFor($container);
             foreach ($container->domains as $domain) {
                 if (self::routable($domain)) {
-                    $routes[$domain->host] = $route;
+                    $routes[$domain->host] = $this->routeForDomain($domain, $route);
                 }
             }
         });
@@ -92,9 +105,10 @@ class GatewayRoutes
         return count($routes);
     }
 
+    /** In the gateway's map (and allowed a certificate): built-in hosts, and custom domains being issued or active. */
     public static function routable(Domain $domain): bool
     {
-        return $domain->kind === 'builtin' || $domain->status === DomainStatus::Active;
+        return $domain->kind === 'builtin' || in_array($domain->status, [DomainStatus::Issuing, DomainStatus::Active], true);
     }
 
     private function attempt(callable $fn): void

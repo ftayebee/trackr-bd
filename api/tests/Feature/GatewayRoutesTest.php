@@ -140,4 +140,62 @@ class GatewayRoutesTest extends TestCase
         $this->assertSame('eu.trk.localhost', $builtin->expected_target);
         $this->assertSame('data.shop.com', $custom->fresh()->host, 'custom domains are the customer\'s and never rewritten');
     }
+
+    private function customDomain($container, string $status): Domain
+    {
+        return $container->domains()->create(['host' => 'data.shop.com', 'kind' => 'custom', 'expected_target' => 'eu.trk.example.io', 'status' => $status]);
+    }
+
+    public function test_builtin_route_has_tls_allow_and_active(): void
+    {
+        $container = $this->runningContainer();
+        app(GatewayRoutes::class)->publishContainer($container);
+
+        $route = $this->bus()->routes[$container->builtinHost()];
+        $this->assertSame('allow', $route['tls']);
+        $this->assertSame('active', $route['domain_state']);
+    }
+
+    public function test_issuing_domain_is_published_with_issuing_state(): void
+    {
+        $container = $this->runningContainer();
+        $this->customDomain($container, 'issuing');
+
+        $route = $this->bus()->routes['data.shop.com'];
+        $this->assertSame('allow', $route['tls']);
+        $this->assertSame('issuing', $route['domain_state']);
+        $this->assertSame('active', $this->bus()->routes[$container->builtinHost()]['domain_state'], 'other hosts keep their own state');
+    }
+
+    public function test_active_domain_keeps_tls_allow(): void
+    {
+        $container = $this->runningContainer();
+        $domain = $this->customDomain($container, 'issuing');
+        $domain->forceFill(['status' => 'active'])->save();
+
+        $route = $this->bus()->routes['data.shop.com'];
+        $this->assertSame(['allow', 'active'], [$route['tls'], $route['domain_state']]);
+    }
+
+    public function test_failed_domain_is_forgotten(): void
+    {
+        $container = $this->runningContainer();
+        $domain = $this->customDomain($container, 'issuing');
+        $domain->forceFill(['status' => 'acme_failed'])->save();
+
+        $this->assertArrayNotHasKey('data.shop.com', $this->bus()->routes);
+    }
+
+    public function test_schema_is_2_after_replace_all(): void
+    {
+        $container = $this->runningContainer();
+        $this->customDomain($container, 'issuing');
+
+        app(GatewayRoutes::class)->syncAll();
+
+        $this->assertSame('2', RouteBus::SCHEMA);
+        $this->assertSame('2', $this->bus()->schema);
+        $this->assertSame('issuing', $this->bus()->routes['data.shop.com']['domain_state']);
+        $this->assertSame('allow', $this->bus()->routes[$container->builtinHost()]['tls']);
+    }
 }
