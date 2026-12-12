@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { SOURCES } from '../../app/data/landing/sources'
 import { COMPETITOR_LIMITS } from '../../app/data/landing/limits'
 import { COMPARE } from '../../app/data/landing/compare'
+import { LOCALES, PATHS } from '../messages'
 
 const hostOf = (url: string) => new URL(url).hostname
 
@@ -25,9 +26,9 @@ function allowed(host: string): boolean {
   return SOURCE_HOSTS.has(h) || EXACT.has(h) || RESERVED.some(d => h === d || h.endsWith(`.${d}`))
 }
 
-test('every hostname on the landing page is a reserved example host, ours, or a cited source', async ({ request }, info) => {
+for (const locale of LOCALES) test(`every hostname on the landing page (${locale}) is a reserved example host, ours, or a cited source`, async ({ request }, info) => {
   test.skip(info.project.name !== 'desktop', 'static HTML, checked once')
-  const html = await (await request.get('/')).text()
+  const html = await (await request.get(PATHS[locale])).text()
   const visible = html
     .replace(/<script[\s\S]*?<\/script>/gi, '') // JSON-LD (@context, schema.org) and bundles
     .replace(/<style[\s\S]*?<\/style>/gi, '')

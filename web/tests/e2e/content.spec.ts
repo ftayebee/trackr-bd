@@ -2,7 +2,10 @@ import { expect, test } from '@playwright/test'
 import { waitForHydration } from './helpers'
 import { SOURCES } from '../../app/data/landing/sources'
 import { COMPARE } from '../../app/data/landing/compare'
-import { FAQ } from '../../app/data/landing/faq'
+import { faqItems } from '../../app/data/landing/faq'
+import { makeT } from '../messages'
+
+const FAQ = faqItems(makeT('en'))
 
 test('problem section links to its three sources', async ({ page }) => {
   await page.goto('/')

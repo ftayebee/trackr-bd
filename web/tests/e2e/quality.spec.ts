@@ -1,26 +1,29 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { collectConsoleErrors, waitForHydration } from './helpers'
+import { LOCALES, PATHS } from '../messages'
 
-test('axe has no serious or critical violations on /', async ({ page }) => {
-  await page.goto('/')
-  await page.waitForLoadState('networkidle')
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-    .analyze()
-  const bad = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
-  expect(
-    bad.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target.join(' ')).slice(0, 6) })),
-  ).toEqual([])
-})
+for (const locale of LOCALES) {
+  test(`axe has no serious or critical violations on ${PATHS[locale]}`, async ({ page }) => {
+    await page.goto(PATHS[locale])
+    await page.waitForLoadState('networkidle')
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+    const bad = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')
+    expect(
+      bad.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target.join(' ')).slice(0, 6) })),
+    ).toEqual([])
+  })
 
-test('no horizontal overflow at 320px', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 700 })
-  await page.goto('/')
-  await page.waitForLoadState('networkidle')
-  const width = await page.evaluate(() => document.documentElement.scrollWidth)
-  expect(width).toBeLessThanOrEqual(320)
-})
+  test(`no horizontal overflow at 320px on ${PATHS[locale]}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto(PATHS[locale])
+    await page.waitForLoadState('networkidle')
+    const width = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect(width).toBeLessThanOrEqual(320)
+  })
+}
 
 test('keyboard reaches both domain forms and every tab list', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'tab order is the same in every project')

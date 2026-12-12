@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { REGIONS, regionLabel } from '../../app/data/landing/regions'
+import { LOCALES, makeT, PATHS } from '../messages'
 
 test('how-it-works screenshot is lazy, sized and described', async ({ page }) => {
   await page.goto('/')
@@ -38,9 +39,17 @@ test('migration diagram has an accessible name with both CNAME targets', async (
   await expect(diagram).toHaveAccessibleName(/data\.example\.com.*usw\.stape\.io.*eu\.trk\.example\.com/)
 })
 
-test('security region map names every hosting region', async ({ page }) => {
-  await page.goto('/')
-  const map = page.locator('#security').getByRole('img')
-  await expect(map).toHaveCount(1)
-  for (const r of REGIONS) await expect(map).toHaveAccessibleName(new RegExp(regionLabel(r).replace(/[()]/g, '\\$&')))
-})
+for (const locale of LOCALES) {
+  test(`security region map names every hosting region (${locale})`, async ({ page }) => {
+    await page.goto(PATHS[locale])
+    const map = page.locator('#security').getByRole('img')
+    await expect(map).toHaveCount(1)
+    const t = makeT(locale)
+    for (const r of REGIONS) await expect(map).toHaveAccessibleName(new RegExp(regionLabel(t, r).replace(/[()]/g, '\\$&')))
+  })
+
+  test(`migration diagram names both CNAME targets in order (${locale})`, async ({ page }) => {
+    await page.goto(PATHS[locale])
+    await expect(page.locator('#migrate').getByRole('img')).toHaveAccessibleName(/data\.example\.com.*usw\.stape\.io.*eu\.trk\.example\.com/)
+  })
+}
