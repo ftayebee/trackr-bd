@@ -12,6 +12,7 @@ class GatewayRegistry
         'paddle' => Gateways\PaddleGateway::class,
         'bkash' => Gateways\BkashGateway::class,
         'sslcommerz' => Gateways\SslcommerzGateway::class,
+        'eps' => Gateways\EpsGateway::class,
     ];
 
     /** @var array<string, PaymentGateway> */

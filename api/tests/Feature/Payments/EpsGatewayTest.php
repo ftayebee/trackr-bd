@@ -1,0 +1,104 @@
+<?php
+
+namespace Tests\Feature\Payments;
+
+use App\Services\Payments\GatewayException;
+use App\Services\Payments\Gateways\EpsGateway;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Tests\Support\MakesGatewayInvoices;
+use Tests\TestCase;
+
+class EpsGatewayTest extends TestCase
+{
+    use MakesGatewayInvoices;
+
+    private const BASE = 'https://sandboxpgapi.eps.com.bd';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['payments.gateways.eps' => [
+            'sandbox' => true, 'username' => 'merchant@example.test', 'password' => 'pw', 'hash_key' => 'HASHKEY',
+            'merchant_id' => 'm-1', 'store_id' => 's-1',
+        ]]);
+    }
+
+    private function fake(array $extra = []): void
+    {
+        Http::fake($extra + [
+            self::BASE.'/v1/Auth/GetToken' => Http::response(['token' => 'jwt', 'expireDate' => now()->addHour()->toIso8601String()]),
+            self::BASE.'/v1/EPSEngine/InitializeEPS' => Http::response(['TransactionId' => 'EPS-T1', 'RedirectURL' => 'https://sandboxpg.eps.com.bd/pay/EPS-T1', 'ErrorMessage' => '', 'ErrorCode' => null]),
+        ]);
+    }
+
+    public function test_hash_matches_eps_reference(): void
+    {
+        $this->assertSame(base64_encode(hash_hmac('sha512', 'abc', 'key', true)), EpsGateway::hash('abc', 'key'));
+    }
+
+    public function test_start_sends_hashed_request_and_returns_redirect(): void
+    {
+        $this->fake();
+        $attempt = $this->gatewayAttempt('eps', 250050);
+
+        $url = app(EpsGateway::class)->start($attempt, $this->payer(), 'https://api.test/return');
+
+        $this->assertSame('https://sandboxpg.eps.com.bd/pay/EPS-T1', $url);
+        $this->assertSame('EPS-T1', $attempt->refresh()->external_id);
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/Auth/GetToken')
+            && $r->header('x-hash')[0] === EpsGateway::hash('merchant@example.test', 'HASHKEY') && $r['userName'] === 'merchant@example.test');
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/EPSEngine/InitializeEPS')
+            && $r->header('x-hash')[0] === EpsGateway::hash($attempt->tran_id, 'HASHKEY')
+            && $r->header('Authorization')[0] === 'Bearer jwt'
+            && $r['merchantId'] === 'm-1' && $r['storeId'] === 's-1' && $r['merchantTransactionId'] === $attempt->tran_id
+            && $r['transactionTypeId'] === 1 && $r['totalAmount'] === 2500.5 && $r['successUrl'] === 'https://api.test/return'
+            && $r['customerPhone'] === '01700000000' && $r['productName'] === 'Trackr Pro plan');
+    }
+
+    public function test_start_without_redirect_throws_eps_message(): void
+    {
+        $this->fake([self::BASE.'/v1/EPSEngine/InitializeEPS' => Http::response(['RedirectURL' => null, 'ErrorMessage' => 'Invalid store'])]);
+
+        $this->expectException(GatewayException::class);
+        $this->expectExceptionMessage('Invalid store');
+        app(EpsGateway::class)->start($this->gatewayAttempt('eps'), $this->payer(), 'https://api.test/r');
+    }
+
+    public function test_verify_uses_status_api_not_browser_params(): void
+    {
+        $attempt = $this->gatewayAttempt('eps', 250000);
+        $this->fake([self::BASE.'/v1/EPSEngine/CheckMerchantTransactionStatus*' => Http::response([
+            'Status' => 'Failed', 'MerchantTransactionId' => $attempt->tran_id, 'TotalAmount' => '2500.00',
+        ])]);
+
+        $result = app(EpsGateway::class)->verify($attempt, ['Status' => 'Success', 'MerchantTransactionId' => $attempt->tran_id]);
+
+        $this->assertSame('failed', $result->status);
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'CheckMerchantTransactionStatus?merchantTransactionId='.$attempt->tran_id)
+            && $r->header('x-hash')[0] === EpsGateway::hash($attempt->tran_id, 'HASHKEY'));
+    }
+
+    public function test_verify_success_returns_paid(): void
+    {
+        $attempt = $this->gatewayAttempt('eps', 250000);
+        $this->fake([self::BASE.'/v1/EPSEngine/CheckMerchantTransactionStatus*' => Http::response([
+            'Status' => 'Success', 'MerchantTransactionId' => $attempt->tran_id, 'TotalAmount' => '2500.00', 'EpsTransactionId' => 'EPS99',
+        ])]);
+
+        $result = app(EpsGateway::class)->verify($attempt, []);
+
+        $this->assertSame('paid', $result->status);
+        $this->assertSame(250000, $result->amountMinor);
+        $this->assertSame('BDT', $result->currency);
+        $this->assertSame('EPS99', $result->reference);
+    }
+
+    public function test_verify_cancel(): void
+    {
+        $attempt = $this->gatewayAttempt('eps');
+        $this->fake([self::BASE.'/v1/EPSEngine/CheckMerchantTransactionStatus*' => Http::response(['Status' => 'Cancelled'])]);
+
+        $this->assertSame('canceled', app(EpsGateway::class)->verify($attempt, [])->status);
+    }
+}
