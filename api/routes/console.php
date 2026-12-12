@@ -10,3 +10,4 @@ Schedule::command('containers:reconcile')->everyMinute()->withoutOverlapping()
     ->when(fn () => config('platform.provisioner') === 'docker');
 
 Schedule::command('billing:expire-comps')->hourly()->withoutOverlapping();
+Schedule::command('notifications:prune')->daily()->withoutOverlapping();

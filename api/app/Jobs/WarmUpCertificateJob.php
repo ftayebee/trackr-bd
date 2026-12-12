@@ -7,6 +7,7 @@ use App\Models\Domain;
 use App\Services\DomainVerifier;
 use App\Services\Gateway\GatewayCerts;
 use App\Services\Gateway\TlsProbe;
+use App\Support\PlatformEvents;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Carbon;
@@ -132,5 +133,8 @@ class WarmUpCertificateJob implements ShouldQueue
     {
         $domain->forceFill(['status' => DomainStatus::AcmeFailed, 'status_reason' => $reason, 'next_check_at' => null])->save();
         $verifier->notifyStatusChange($domain);
+        PlatformEvents::fire('domain.acme_failed', [
+            'host' => $domain->host, 'workspace_id' => $domain->container?->workspace_id, 'reason' => $reason,
+        ]);
     }
 }

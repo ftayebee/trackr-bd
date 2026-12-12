@@ -70,7 +70,7 @@ Processes to run, on top of the API and web:
 
 ```powershell
 cd gateway; go run ./cmd/gateway                                          # :8780 (GW_REDIS_ADDR, GW_REDIS_DB=2, GW_RESYNC_INTERVAL)
-cd api; C:\xampp\php\php.exe artisan queue:work --queue=default,provision,dns --timeout=440   # restart it after changing .env or code
+cd api; C:\xampp\php\php.exe artisan queue:work --queue=default,provision,dns,notify --timeout=440   # restart it after changing .env or code
 cd api; C:\xampp\php\php.exe artisan schedule:work                           # DNS checks + containers:reconcile every minute
 ```
 
@@ -178,7 +178,7 @@ Run these four processes:
 
 ```powershell
 C:\xampp\php\php.exe artisan serve --port=8710                            # in api/
-C:\xampp\php\php.exe artisan queue:work --queue=default,provision,dns     # in api/ (provisioning, emails)
+C:\xampp\php\php.exe artisan queue:work --queue=default,provision,dns,notify     # in api/ (provisioning, emails)
 C:\xampp\php\php.exe artisan schedule:work                                # in api/ (DNS re-checks)
 npm run dev -- --port 3710                                                # in web/
 ```

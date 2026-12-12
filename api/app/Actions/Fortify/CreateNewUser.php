@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Support\PlatformEvents;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -41,7 +42,7 @@ class CreateNewUser implements CreatesNewUsers
 
         $this->ensureSignupAllowed(strtolower($input['email']));
 
-        return DB::transaction(function () use ($input) {
+        $user = DB::transaction(function () use ($input) {
             $user = User::create([
                 'name' => $input['name'],
                 'email' => strtolower($input['email']),
@@ -61,6 +62,10 @@ class CreateNewUser implements CreatesNewUsers
 
             return $user;
         });
+
+        PlatformEvents::fire('customer.signed_up', ['user_id' => $user->id, 'name' => $user->name, 'email' => $user->email]);
+
+        return $user;
     }
 
     /** Closed sign-up still admits people with a pending invitation; allowed domains apply to everyone else. */

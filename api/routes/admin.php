@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
 use App\Http\Controllers\Admin\DomainAdminController;
+use App\Http\Controllers\Admin\NotificationAdminController;
 use App\Http\Controllers\Admin\SettingsAdminController;
 use App\Http\Controllers\Admin\UserAdminController;
 use Illuminate\Support\Facades\Route;
@@ -51,3 +52,14 @@ Route::controller(DomainAdminController::class)->prefix('domains')->group(functi
 Route::get('settings', [SettingsAdminController::class, 'index']);
 Route::patch('settings', [SettingsAdminController::class, 'update']);
 Route::post('settings/test-email', [SettingsAdminController::class, 'testEmail'])->middleware('throttle:10,1');
+
+Route::controller(NotificationAdminController::class)->prefix('notifications')->group(function () {
+    Route::get('/', 'index');
+    Route::post('channels', 'store');
+    Route::patch('channels/{channel}', 'update');
+    Route::delete('channels/{channel}', 'destroy');
+    Route::post('channels/{channel}/test', 'test')->middleware('throttle:10,1');
+    Route::put('routes', 'routes');
+    Route::get('deliveries', 'deliveries');
+    Route::post('deliveries/{delivery}/resend', 'resend');
+});
