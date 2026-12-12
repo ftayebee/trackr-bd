@@ -60,6 +60,7 @@ export interface Container {
   status: ContainerStatus
   status_reason: string | null
   limit_state: string
+  domains_grace_until?: string | null
   has_config: boolean
   gtm_container_id: string | null
   builtin_url: string

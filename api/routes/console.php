@@ -16,3 +16,4 @@ Schedule::command('billing:apply-scheduled')->everyFifteenMinutes()->withoutOver
 Schedule::command('billing:sync')->dailyAt('03:30')->withoutOverlapping()
     ->when(fn () => PaddleClient::configured());
 Schedule::command('usage:rollup')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('domains:enforce-limits')->hourly()->withoutOverlapping();

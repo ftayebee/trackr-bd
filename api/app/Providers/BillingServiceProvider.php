@@ -16,6 +16,7 @@ use App\Models\Workspace;
 use App\Services\Billing\PaddleClient;
 use App\Services\Billing\SubscriptionMapper;
 use App\Services\Billing\SubscriptionPresenter;
+use App\Services\DomainLimits;
 use App\Services\Usage\LimitEvaluator;
 use App\Support\Settings;
 use Illuminate\Support\ServiceProvider;
@@ -38,6 +39,9 @@ class BillingServiceProvider extends ServiceProvider
         $reevaluate = fn (Container $c) => app(LimitEvaluator::class)->evaluate($c->fresh());
         SubscriptionMapper::$planChanged['limits'] = $reevaluate;
         PlanAdminController::$limitsChanged['limits'] = $reevaluate;
+        $domainCheck = fn (Container $c) => app(DomainLimits::class)->check($c->fresh());
+        SubscriptionMapper::$planChanged['domains'] = $domainCheck;
+        PlanAdminController::$limitsChanged['domains'] = $domainCheck;
 
         CustomerAdminController::$deleteGuards['billing'] = fn (Workspace $w) => self::liveSubscriptions($w) > 0
             ? 'This customer has live subscriptions. Cancel them first (Admin → Subscriptions).'

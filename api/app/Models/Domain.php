@@ -31,6 +31,7 @@ class Domain extends Model
             'next_check_at' => 'datetime',
             'verified_at' => 'datetime',
             'cert_expires_at' => 'datetime',
+            'over_limit_since' => 'datetime',
         ];
     }
 

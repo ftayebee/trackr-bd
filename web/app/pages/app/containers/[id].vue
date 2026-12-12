@@ -47,6 +47,8 @@ function onDomainUpdated(d: Domain) {
 }
 function onDomainRemoved(domainId: string) {
   if (container.value?.domains) container.value.domains = container.value.domains.filter(d => d.id !== domainId)
+  // Over the domain limit, a removal can reconnect other domains: refresh them.
+  if (container.value?.domains_grace_until) load()
 }
 
 // --- add domain
@@ -171,6 +173,12 @@ const steps = computed(() => {
             <span class="text-xs text-faint">{{ customDomains.length }} / {{ container.plan?.domain_limit }} custom on {{ container.plan?.name }}</span>
           </div>
           <div class="mt-4 space-y-3">
+            <div v-if="container.domains_grace_until" class="rounded-lg border border-warn/30 bg-warn/5 px-4 py-3 text-sm">
+              This container has more custom domains than {{ container.plan?.name }} includes ({{ container.plan?.domain_limit }}).
+              <template v-if="new Date(container.domains_grace_until) > new Date()">All keep working until {{ fmtDate(container.domains_grace_until) }}; after that only the oldest {{ container.plan?.domain_limit }} stay connected.</template>
+              <template v-else>Only the oldest {{ container.plan?.domain_limit }} are connected.</template>
+              Upgrade or remove domains to change this.
+            </div>
             <AppDomainPanel v-for="d in customDomains" :key="d.id" :domain="d" :can-manage="auth.canManageInfra" @updated="onDomainUpdated" @removed="onDomainRemoved" />
 
             <form v-if="showAdd" class="card space-y-3 p-5" @submit.prevent="addDomain">

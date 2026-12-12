@@ -43,6 +43,7 @@ class Container extends Model
             'period_ends_at' => 'datetime',
             'period_requests' => 'integer',
             'grace_started_at' => 'datetime',
+            'domains_grace_until' => 'datetime',
         ];
     }
 

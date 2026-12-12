@@ -13,6 +13,8 @@ enum DomainStatus: string
     case Active = 'active';
     case AcmeFailed = 'acme_failed';
     case ExpiredUnverified = 'expired_unverified';
+    /** More custom domains than the plan allows, after the 14-day grace. Not routed. */
+    case OverLimit = 'over_limit';
 
     /** States in which the scheduler keeps re-checking DNS. */
     public function isChecking(): bool

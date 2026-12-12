@@ -19,6 +19,7 @@ const map: Record<string, { label: string, tone: 'ok' | 'warn' | 'bad' | 'idle' 
   active: { label: 'Active', tone: 'ok' },
   acme_failed: { label: 'Certificate failed', tone: 'bad' },
   expired_unverified: { label: 'Not verified (72h)', tone: 'bad' },
+  over_limit: { label: 'Over plan limit', tone: 'warn' },
 }
 const info = computed(() => map[props.status] ?? { label: props.status, tone: 'idle' as const })
 const cls = {

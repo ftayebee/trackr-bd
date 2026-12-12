@@ -11,6 +11,7 @@ const confirmRemove = ref(false)
 
 const d = computed(() => props.domain)
 const checking = computed(() => ['pending_dns', 'dns_mismatch', 'proxied_detected', 'caa_blocked'].includes(d.value.status))
+const overLimit = computed(() => d.value.status === 'over_limit')
 const failed = computed(() => ['dns_mismatch', 'proxied_detected', 'caa_blocked', 'acme_failed', 'expired_unverified'].includes(d.value.status))
 const resolvers = computed(() => Object.entries(d.value.observed?.resolvers ?? {}))
 const certificate = computed(() => {
@@ -111,8 +112,8 @@ const verdictLabel: Record<string, string> = { match: 'matches', mismatch: 'wron
 
     <template v-if="d.kind === 'custom'">
       <!-- What's wrong, in words -->
-      <div v-if="d.status_reason" class="border-t border-line px-5 py-3 text-sm" :class="failed ? 'bg-bad/5 text-fg' : 'text-muted'">
-        {{ d.status_reason }}
+      <div v-if="d.status_reason" class="border-t border-line px-5 py-3 text-sm" :class="failed ? 'bg-bad/5 text-fg' : overLimit ? 'bg-warn/5 text-fg' : 'text-muted'">
+        {{ d.status_reason }}<template v-if="overLimit"> This domain receives no traffic until you upgrade or remove an older domain. Nothing is deleted.</template>
       </div>
       <div v-for="w in d.warnings" :key="w" class="border-t border-line bg-warn/5 px-5 py-2.5 text-xs text-warn">{{ w }}</div>
 

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\Plan;
+use App\Services\DomainLimits;
 use App\Services\Usage\LimitEvaluator;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -24,6 +25,7 @@ class ExpireComps extends Command
                 $plan = $container->compedPlan?->code;
                 $container->forceFill(['plan_id' => $free->id, 'comped_plan_id' => null, 'comped_until' => null])->save();
                 app(LimitEvaluator::class)->evaluate($container->fresh());
+                app(DomainLimits::class)->check($container->fresh());
                 AuditLog::record('container.comp_expired', $container, $container->workspace, ['plan' => $plan]);
                 $expired++;
             });

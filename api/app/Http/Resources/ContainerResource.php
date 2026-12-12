@@ -23,6 +23,7 @@ class ContainerResource extends JsonResource
             'status' => $this->status,
             'status_reason' => $this->status_reason,
             'limit_state' => $this->limit_state,
+            'domains_grace_until' => $this->domains_grace_until,
             'usage' => $this->whenLoaded('plan', fn () => self::usage($this->resource)),
             'has_config' => $this->gtm_container_id !== null,
             'gtm_container_id' => $this->gtm_container_id,
