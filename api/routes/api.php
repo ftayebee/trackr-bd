@@ -45,5 +45,6 @@ Route::prefix('v1')->group(function () {
         Route::get('domains/{domain}/records', [DomainController::class, 'records']);
         Route::get('domains/{domain}/checks', [DomainController::class, 'checks']);
         Route::post('domains/{domain}/verify', [DomainController::class, 'verify'])->middleware('throttle:10,1');
+        Route::post('domains/{domain}/simulate-dns', [DomainController::class, 'simulateDns'])->middleware('throttle:30,1');
     });
 });

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Domain;
+use App\Services\Dns\DnsSimulator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -28,6 +29,8 @@ class DomainResource extends JsonResource
             'verified_at' => $this->verified_at,
             'cert_expires_at' => $this->cert_expires_at,
             'warnings' => $this->resource->warnings,
+            // Local dev only: the dashboard shows the Simulate DNS panel.
+            'dns_simulated' => DnsSimulator::enabled(),
             'created_at' => $this->created_at,
         ];
     }

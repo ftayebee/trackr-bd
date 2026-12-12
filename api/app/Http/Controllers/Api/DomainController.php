@@ -9,6 +9,7 @@ use App\Http\Resources\DomainResource;
 use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\Domain;
+use App\Services\Dns\DnsSimulator;
 use App\Services\DomainVerifier;
 use App\Support\HostName;
 use Illuminate\Http\Request;
@@ -41,6 +42,7 @@ class DomainController extends Controller
             ! HostName::isValid($host) => 'Enter a valid hostname, like track.example.com.',
             count(explode('.', $host)) < 3 => 'Use a subdomain (like track.example.com), not the root domain. The root needs to keep serving your website.',
             $host === $base || str_ends_with($host, '.'.$base) => 'That hostname belongs to the platform.',
+            str_ends_with($host, '.localhost') && ! DnsSimulator::enabled() => 'Hostnames under .localhost only work on a local development setup.',
             Domain::where('host', $host)->exists() => 'This hostname is already connected to a container.',
             default => null,
         };
@@ -98,6 +100,20 @@ class DomainController extends Controller
         if (! $domain->status->isChecking() && $domain->status !== DomainStatus::Active) {
             $domain->restartChecks();
         }
+
+        return new DomainResource($verifier->verify($domain->load('container.region')));
+    }
+
+    /** Local dev only: play the customer's DNS provider, then check the domain again. */
+    public function simulateDns(Request $request, Domain $domain, DnsSimulator $simulator, DomainVerifier $verifier)
+    {
+        abort_unless(DnsSimulator::enabled(), 404);
+        $this->authorize('update', $domain);
+        abort_if($domain->isBuiltin(), 422, 'Built-in domains have no DNS to simulate.');
+        $data = $request->validate(['action' => ['required', Rule::in(DnsSimulator::ACTIONS)]]);
+
+        $simulator->apply($domain, $data['action']);
+        $domain->restartChecks();
 
         return new DomainResource($verifier->verify($domain->load('container.region')));
     }

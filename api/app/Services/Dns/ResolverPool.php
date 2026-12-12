@@ -14,7 +14,9 @@ final class ResolverPool
 
         $resolvers = [];
         foreach (config('platform.dns.resolvers') as $name) {
-            if (isset($endpoints[$name])) {
+            if ($name === 'local') {
+                $resolvers[] = new LocalResolver;
+            } elseif (isset($endpoints[$name])) {
                 $resolvers[] = new DohResolver($name, $endpoints[$name], $timeout);
             }
         }
