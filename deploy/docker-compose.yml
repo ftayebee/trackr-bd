@@ -46,12 +46,16 @@ services:
   trackr-queue:
     <<: *api
     command: ["queue"]
+    healthcheck:
+      disable: true # the image's check is for the HTTP server, which this role does not run
     depends_on:
       - trackr-api
 
   trackr-scheduler:
     <<: *api
     command: ["scheduler"]
+    healthcheck:
+      disable: true # the image's check is for the HTTP server, which this role does not run
     depends_on:
       - trackr-api
 
