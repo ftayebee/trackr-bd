@@ -38,7 +38,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
         :aria-selected="current === tab.id"
         :aria-controls="panelId(tab.id)"
         :tabindex="current === tab.id ? 0 : -1"
-        class="shrink-0 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-signal"
+        class="shrink-0 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-signal"
         :class="current === tab.id ? 'border-signal text-fg' : 'border-transparent text-muted hover:text-fg'"
         @click="active = tab.id"
         @keydown="onKeydown($event, i)"
@@ -54,7 +54,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       :aria-labelledby="tabId(tab.id)"
       :hidden="current !== tab.id"
       tabindex="0"
-      class="pt-5 focus-visible:outline-2 focus-visible:outline-signal"
+      class="pt-5 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-signal"
     >
       <slot :name="tab.id" />
     </div>
