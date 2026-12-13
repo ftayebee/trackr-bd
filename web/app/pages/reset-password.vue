@@ -4,6 +4,7 @@ useSeoMeta({ title: 'Choose a new password · Trackr' })
 
 const route = useRoute()
 const toast = useToast()
+const auth = useAuth()
 const form = reactive({ token: route.query.token as string, email: route.query.email as string, password: '', password_confirmation: '' })
 const errors = ref<Record<string, string[]>>({})
 const busy = ref(false)
@@ -12,7 +13,12 @@ async function submit() {
   busy.value = true
   errors.value = {}
   try {
-    await api('/auth/reset-password', { method: 'POST', body: form })
+    // A browser still signed in (often as someone else) is signed out first, then the reset is sent again.
+    await submitPasswordReset(api, form, async () => {
+      auth.user = null
+      auth.workspaces = []
+      await ensureCsrf(true)
+    })
     toast.ok('Password changed. Sign in with your new password.')
     await navigateTo('/login')
   } catch (e) {

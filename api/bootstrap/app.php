@@ -7,6 +7,7 @@ use App\Http\Middleware\ContainerApiKey;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureWorkspaceNotSuspended;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\ValidateRelativeSignature;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'not_suspended' => EnsureWorkspaceNotSuspended::class,
             'signed' => ValidateRelativeSignature::class,
             'container_key' => ContainerApiKey::class,
+            'guest' => RedirectIfAuthenticated::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
