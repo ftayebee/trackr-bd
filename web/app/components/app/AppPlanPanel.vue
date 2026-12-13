@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import type { BillingPlanOption, CheckoutParams, ContainerBilling, Usage } from '~/utils/types'
+import { supportLinks } from '~/utils/support'
+
+const platformInfo = usePlatform()
+onMounted(() => platformInfo.load())
+const support = computed(() => supportLinks(platformInfo.info.value?.company))
 
 const props = defineProps<{ containerId: string, usage?: Usage }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -224,7 +229,16 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
           </button>
         </div>
       </div>
-      <p v-if="!subscribed && !methods.length" class="mb-5 rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">Payments are not available right now. Contact support to upgrade.</p>
+      <p v-if="!subscribed && !methods.length" class="mb-5 rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
+        Online payment isn't available yet.
+        <template v-if="support.email || support.whatsapp">
+          Contact support to upgrade:
+          <a v-if="support.email" :href="support.email" class="font-medium underline underline-offset-2">email</a>
+          <template v-if="support.email && support.whatsapp"> or </template>
+          <a v-if="support.whatsapp" :href="support.whatsapp" target="_blank" rel="noopener" class="font-medium underline underline-offset-2">WhatsApp</a>.
+        </template>
+        <template v-else>Contact support to upgrade.</template>
+      </p>
       <div v-if="needsPhone" class="mb-5 max-w-xs">
         <label for="plan-phone" class="label">Mobile number</label>
         <input id="plan-phone" v-model="phone" inputmode="tel" autocomplete="tel" class="input mt-1.5 w-full" placeholder="01712345678">

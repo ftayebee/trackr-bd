@@ -174,6 +174,7 @@ const ACTIVE = 'bg-white/15 text-white ring-1 ring-inset ring-white/20 shadow-sm
 
         <div class="ml-auto flex shrink-0 items-center gap-1.5">
           <slot name="topbar" />
+          <AppHelpMenu />
           <button
             class="grid size-10 place-items-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-fg"
             :aria-label="theme.resolved.value === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
