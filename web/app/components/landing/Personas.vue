@@ -1,14 +1,12 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const IDS = ['ecommerce', 'agencies', 'developers', 'leadgen'] as const
-// Bullets marked atLaunch describe something that is not live yet.
-const AT_LAUNCH: Partial<Record<(typeof IDS)[number], string[]>> = { ecommerce: ['b2'] }
 
 const tabs = computed(() => IDS.map(id => ({ id, label: t(`personas.panels.${id}.label`) })))
 const panels = computed(() => Object.fromEntries(IDS.map(id => [id, {
   body: t(`personas.panels.${id}.body`),
-  bullets: (['b1', 'b2', 'b3'] as const).map(b => ({ text: t(`personas.panels.${id}.${b}`), atLaunch: AT_LAUNCH[id]?.includes(b) ?? false })),
-}])) as Record<string, { body: string, bullets: { text: string, atLaunch: boolean }[] }>)
+  bullets: (['b1', 'b2', 'b3'] as const).map(b => ({ text: t(`personas.panels.${id}.${b}`) })),
+}])) as Record<string, { body: string, bullets: { text: string }[] }>)
 
 const active = ref('ecommerce')
 </script>
@@ -30,7 +28,6 @@ const active = ref('ecommerce')
                     <span aria-hidden="true" class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-signal" />
                     <span>
                       {{ b.text }}
-                      <span v-if="b.atLaunch" class="mono ml-1 inline-block rounded-full border border-server/40 bg-server/10 px-2 py-0.5 text-[11px] tracking-wide text-server">{{ t('common.atLaunch') }}</span>
                     </span>
                   </li>
                 </ul>

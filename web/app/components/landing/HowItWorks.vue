@@ -75,7 +75,7 @@ const STATES = ['pending_dns', 'dns_ok', 'issuing', 'active'] as const
       </ol>
 
       <div class="mx-auto mt-10 max-w-5xl">
-        <LandingBrowserFrame url="app.trackr.bd/app/containers/…">
+        <LandingBrowserFrame url="trackr.bd/app/containers/…">
           <NuxtPicture
             src="/screens/container.png"
             format="avif,webp"

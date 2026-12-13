@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { limitPolicySentence } from '~/data/landing/limits'
-import { PLANS } from '~/data/landing/plans'
+import { DEFAULT_BDT_PER_USD, PLANS, bdtFor } from '~/data/landing/plans'
 import {
   PAGES_PER_VISIT,
   REQUESTS_PER_PAGE,
@@ -25,6 +25,13 @@ const recommended = computed(() => {
   return code === 'contact' ? t('plans.customPlan') : PLANS.find(p => p.code === code)!.name
 })
 const days = (n: number) => t(n === 1 ? 'plans.dayOne' : 'plans.dayMany', { n })
+
+// Taka beside dollars: the prerendered page uses the default rate, then the admin's rate once the platform loads.
+const { info: platform, load: loadPlatform } = usePlatform()
+onMounted(() => { loadPlatform() })
+const rate = computed(() => platform.value?.bdt_per_usd || DEFAULT_BDT_PER_USD)
+const bdt = (usd: number) => fmt(bdtFor(usd, rate.value))
+const usd = (n: number) => `$${fmt(n)}`
 </script>
 
 <template>
@@ -46,6 +53,15 @@ const days = (n: number) => t(n === 1 ? 'plans.dayOne' : 'plans.dayMany', { n })
           </div>
           <p class="mt-1.5 text-sm text-muted">{{ t(`plans.blurbs.${p.code}`) }}</p>
 
+          <p class="mt-5 flex items-baseline gap-1.5">
+            <span class="font-display text-4xl font-semibold tracking-tight text-fg">{{ usd(p.usdMonth) }}</span>
+            <span class="text-sm text-muted">{{ t('plans.perMonth') }}</span>
+          </p>
+          <p class="mono mt-1 text-xs text-muted" data-testid="plan-price-note">
+            <template v-if="p.usdMonth">{{ t('plans.approxBdt', { amount: bdt(p.usdMonth) }) }} · {{ t('plans.perYear', { price: usd(p.usdYear) }) }}</template>
+            <template v-else>{{ t('plans.freeForever') }}</template>
+          </p>
+
           <dl class="mono mt-6 divide-y divide-line border-y border-line text-[13px]">
             <div class="flex items-baseline justify-between py-3">
               <dt class="text-muted">{{ t('plans.requestsPerMonth') }}</dt>
@@ -56,10 +72,7 @@ const days = (n: number) => t(n === 1 ? 'plans.dayOne' : 'plans.dayMany', { n })
               <dd class="text-fg">{{ p.domains }}</dd>
             </div>
             <div class="flex items-baseline justify-between py-3">
-              <dt class="text-muted">
-                {{ t('plans.logRetention') }}
-                <span class="ml-1 inline-block rounded-full border border-server/40 bg-server/10 px-2 py-0.5 align-middle text-[11px] tracking-wide text-server">{{ t('common.atLaunch') }}</span>
-              </dt>
+              <dt class="text-muted">{{ t('plans.logRetention') }}</dt>
               <dd class="shrink-0" :class="p.logsDays ? 'text-fg' : 'text-muted'">{{ p.logsDays ? days(p.logsDays) : t('plans.none') }}</dd>
             </div>
           </dl>
@@ -72,15 +85,20 @@ const days = (n: number) => t(n === 1 ? 'plans.dayOne' : 'plans.dayMany', { n })
           >
             {{ t('common.startFree') }}
           </NuxtLink>
-          <p v-else class="mono mt-7 rounded-lg border border-dashed border-line-2 px-4 py-2.5 text-center text-xs text-muted">
-            {{ t('plans.pricingAtLaunch') }}
-          </p>
+          <NuxtLink
+            v-else
+            to="/register"
+            class="mt-7"
+            :class="p.featured ? 'btn-primary' : 'btn-ghost'"
+            :aria-label="t('plans.chooseAria', { plan: p.name })"
+          >
+            {{ t('plans.choose', { plan: p.name }) }}
+          </NuxtLink>
         </li>
       </ul>
 
       <p class="mt-8 text-sm leading-relaxed text-muted">
         {{ limitPolicySentence(t) }}
-        <span class="mono ml-1 inline-block rounded-full border border-server/40 bg-server/10 px-2 py-0.5 align-middle text-[11px] tracking-wide text-server">{{ t('common.atLaunch') }}</span>
       </p>
 
       <details class="card mt-6 p-5 text-sm">

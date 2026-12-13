@@ -4,10 +4,10 @@ const tabs = computed(() => (['containers', 'domains', 'team', 'activity', 'logs
 
 // The screenshots are of the English-only dashboard; their alt text and captions are per language.
 const shots = computed(() => [
-  { id: 'containers', url: 'app.trackr.bd/app' },
-  { id: 'domains', url: 'app.trackr.bd/app/containers/…' },
-  { id: 'team', url: 'app.trackr.bd/app/team' },
-  { id: 'activity', url: 'app.trackr.bd/app/activity' },
+  { id: 'containers', url: 'trackr.bd/app' },
+  { id: 'domains', url: 'trackr.bd/app/containers/…' },
+  { id: 'team', url: 'trackr.bd/app/team' },
+  { id: 'activity', url: 'trackr.bd/app/activity' },
 ].map(s => ({ ...s, alt: t(`tour.shots.${s.id}.alt`), caption: t(`tour.shots.${s.id}.caption`) })))
 
 const active = ref('containers')

@@ -11,6 +11,9 @@ export const REGIONS = [
 
 export type RegionCode = (typeof REGIONS)[number]['code']
 
+/** The region to pick from Bangladesh and the rest of Asia (the app's region picker says the same). */
+export const RECOMMENDED_REGION: RegionCode = 'global'
+
 export function regionName(t: Translate, code: RegionCode): string {
   return t(`regions.${code}`)
 }

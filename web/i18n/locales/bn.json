@@ -8,7 +8,6 @@
   "common": {
     "step": "ধাপ {n}",
     "exampleData": "উদাহরণ ডেটা",
-    "atLaunch": "লঞ্চ থেকে চালু",
     "comingSoon": "শীঘ্রই আসছে",
     "opensInNewTab": "(নতুন ট্যাবে খুলবে)",
     "listOr": "{head} অথবা {last}",
@@ -36,7 +35,7 @@
     }
   },
   "footer": {
-    "blurb": "নিজের first-party ডোমেইনে managed server-side Google Tag Manager হোস্টিং। এখনো প্রি-লঞ্চ পর্যায়ে; প্ল্যান ও লিমিট লঞ্চের সময় চূড়ান্ত হবে।",
+    "blurb": "নিজের first-party ডোমেইনে managed server-side Google Tag Manager হোস্টিং, বাংলাদেশ থেকে পরিচালিত।",
     "product": "প্রোডাক্ট",
     "compare": "তুলনা",
     "resources": "রিসোর্স",
@@ -52,12 +51,12 @@
       "faq": "প্রশ্নোত্তর",
       "docs": "সেটআপ গাইড"
     },
-    "copyright": "© {year} Trackr (অস্থায়ী নাম)",
+    "copyright": "© {year} Trackr BD",
     "trademark": "Google Tag Manager হলো Google LLC-এর ট্রেডমার্ক। Google-এর সঙ্গে Trackr-এর কোনো সংশ্লিষ্টতা নেই।",
     "backToTop": "উপরে ফিরে যান"
   },
   "hero": {
-    "badge": "Server-side GTM হোস্টিং · প্রি-লঞ্চ",
+    "badge": "Server-side GTM হোস্টিং · বাংলাদেশ ও এশিয়ার জন্য Global রিজিয়ন",
     "titleLead": "আপনার ট্যাগ, আপনার ডোমেইনে।",
     "titleTail": "পৌঁছায় সার্ভার থেকে।",
     "lede": "নিজের subdomain-এ হোস্ট করা server-side Google Tag Manager। Ad blocker আর Safari-র কারণে কম সেল হারাবেন, Meta, Google ও TikTok পাবে আরও পরিষ্কার সিগন্যাল, আর লিমিট নিয়ে কখনো কোনো চমক থাকবে না।",
@@ -354,12 +353,11 @@
       "yes": "হ্যাঁ",
       "requestsPerMonth": "মাসে {n} request",
       "eventsPerMonth": "মাসে {n} ইভেন্ট",
-      "proPriceAtLaunch": "Pro, দাম জানানো হবে লঞ্চে",
       "billedYearly": "{price}/মাস, বার্ষিক বিলিংয়ে",
       "tierBilledYearly": "{tier}: {price}/মাস, বার্ষিক বিলিংয়ে",
       "approxUsd": "{price}/মাস (প্রায় {usd})",
-      "withStatus": "{text} ({status})",
-      "notShownPublicly": "প্রকাশ্যে দেখানো হয় না"
+      "notShownPublicly": "প্রকাশ্যে দেখানো হয় না",
+      "proPrice": "Pro, {price}/মাস"
     },
     "sourceNames": {
       "pricing": "{name}-এর দাম",
@@ -388,8 +386,8 @@
   },
   "plans": {
     "eyebrow": "প্ল্যান",
-    "title": "আগে লিমিট। দাম জানানো হবে লঞ্চে।",
-    "lede": "এগুলো পরিকল্পিত লিমিট। দাম এখনো ঠিক হয়নি; লঞ্চের সময় জানিয়ে দেব।",
+    "title": "আগে লিমিট। সহজ মাসিক দাম।",
+    "lede": "সব প্ল্যানে একই ফিচার; আপনি দেন ট্রাফিক, কাস্টম ডোমেইন আর লগ ইতিহাসের জন্য। টাকার অঙ্ক আজকের রেটে আনুমানিক।",
     "blurbs": {
       "free": "একটি সাইট, শুরু করার জন্য।",
       "pro": "প্রোডাকশন ট্রাফিক আর ডিবাগিং।",
@@ -397,20 +395,25 @@
     },
     "requestsPerMonth": "request / মাস",
     "customDomains": "কাস্টম ডোমেইন",
-    "logRetention": "লগ সংরক্ষণ",
+    "logRetention": "রিকোয়েস্ট লগ",
     "dayOne": "{n} দিন",
     "dayMany": "{n} দিন",
     "none": "নেই",
     "startFreeAria": "{plan} প্ল্যানে ফ্রিতে শুরু করুন",
-    "pricingAtLaunch": "দাম জানানো হবে লঞ্চে",
     "requestQuestion": "Request কী?",
     "requestAnswer": "আপনার ওয়েবসাইট থেকে server container-এ যাওয়া প্রতিটি হিট একটি request হিসেবে গণ্য হয়: একটি GA4 ইভেন্ট, একটি Meta ইভেন্ট, বা আপনার tracking ডোমেইন দিয়ে লোড হওয়া একটি স্ক্রিপ্ট। সাধারণত একটি page view-এ {perPage} বা তার বেশি request যায়, তাই নিচের হিসাবে প্রতি পেজে {perPage}টি ধরা হয়েছে।",
     "visitors": "মাসিক ভিজিটর",
     "visitorsValue": "প্রতি মাসে {n} জন ভিজিটর",
     "estimate": "≈ মাসে {requests} request → {plan}",
-    "customPlan": "কাস্টম প্ল্যান, লঞ্চে",
+    "customPlan": "কাস্টম প্ল্যান, যোগাযোগ করুন",
     "formula": "ভিজিটর × {pages} পেজ × {perPage} request",
-    "builtIn": "প্রতিটি প্ল্যানে প্রতিটি container পায় একটি built-in URL।"
+    "builtIn": "প্রতিটি প্ল্যানে প্রতিটি container পায় একটি built-in URL।",
+    "perMonth": "/ মাস",
+    "approxBdt": "মাসে প্রায় ৳{amount}",
+    "perYear": "অথবা বছরে {price} (2 মাস ফ্রি)",
+    "freeForever": "ফ্রি, কার্ড লাগবে না",
+    "choose": "{plan} বেছে নিন",
+    "chooseAria": "{plan} প্ল্যানে শুরু করুন"
   },
   "security": {
     "eyebrow": "নিরাপত্তা",
@@ -455,7 +458,8 @@
     "global": "গ্লোবাল",
     "eu": "ইউরোপ",
     "usw": "পশ্চিম যুক্তরাষ্ট্র",
-    "use": "পূর্ব যুক্তরাষ্ট্র"
+    "use": "পূর্ব যুক্তরাষ্ট্র",
+    "recommended": "বাংলাদেশ ও এশিয়ার জন্য সুপারিশকৃত"
   },
   "faq": {
     "eyebrow": "প্রশ্নোত্তর",
@@ -471,7 +475,7 @@
       },
       "limit": {
         "q": "লিমিটে পৌঁছালে কী হয়?",
-        "a": "{policy} এই নিয়ম লঞ্চ থেকে প্রযোজ্য।"
+        "a": "{policy}"
       },
       "cloudflare": {
         "q": "Tracking subdomain-এ কি Cloudflare-এর কমলা মেঘ (proxy) চালু রাখা যাবে?",
@@ -487,7 +491,7 @@
       },
       "region": {
         "q": "আমার ডেটা কোথায় প্রসেস হয়?",
-        "a": "প্রতিটি container-এর রিজিয়ন আপনি নিজেই বেছে নেবেন: {regions}। রিজিয়ন বাছাইয়ের সুবিধা লঞ্চ থেকে চালু হবে।"
+        "a": "প্রতিটি container-এর রিজিয়ন আপনি নিজেই বেছে নেবেন: {regions}। বাংলাদেশ ও এশিয়ার অন্য দেশ থেকে Global বেছে নিন: আপনার জন্য এটিই সবচেয়ে দ্রুত।"
       },
       "zaraz": {
         "q": "Cloudflare Zaraz বা Meta-র one-click Conversions API কেন নয়?",

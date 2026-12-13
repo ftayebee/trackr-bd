@@ -37,7 +37,7 @@ export const COMPARE: {
     {
       id: 'around500k',
       cells: [
-        cell('proPriceAtLaunch'),
+        cell('proPrice', { price: `$${PLANS.find(p => p.code === 'pro')!.usdMonth}` }),
         cell('billedYearly', { price: '$17' }),
         cell('tierBilledYearly', { tier: '750k', price: '€22' }),
         cell('approxUsd', { price: '৳1,200', usd: '$10' }),
@@ -55,7 +55,7 @@ export const COMPARE: {
 }
 
 export function compareCellText(t: Translate, c: CompareCell): string {
-  if ('policy' in c) return t('compare.cells.withStatus', { text: limitPolicySentence(t), status: t('common.atLaunch') })
+  if ('policy' in c) return limitPolicySentence(t)
   if ('competitor' in c) return competitorBehaviour(t, c.competitor)
   return t(`compare.cells.${c.key}`, c.params)
 }

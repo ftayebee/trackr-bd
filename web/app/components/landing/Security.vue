@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { REGIONS, regionLabel } from '~/data/landing/regions'
+import { RECOMMENDED_REGION, REGIONS, regionLabel } from '~/data/landing/regions'
 
 const { t } = useI18n()
 // Role names are the dashboard's own identifiers and stay as they are; what each one covers is per language.
@@ -9,7 +9,7 @@ const items = (['twoFactor', 'audit', 'encrypted', 'isolated', 'tls'] as const).
   title: t(`security.items.${id}.title`),
   body: t(`security.items.${id}.body`),
 }))
-const regions = REGIONS.map(r => regionLabel(t, r))
+const regions = REGIONS.map(r => ({ label: regionLabel(t, r), recommended: r.code === RECOMMENDED_REGION }))
 </script>
 
 <template>
@@ -38,11 +38,11 @@ const regions = REGIONS.map(r => regionLabel(t, r))
           <div>
             <h3 class="flex flex-wrap items-center gap-3 font-display text-xl font-semibold text-fg">
               {{ t('security.regionsTitle') }}
-              <span class="mono rounded-full border border-server/40 bg-server/10 px-2 py-0.5 text-[11px] font-normal tracking-wide text-server">{{ t('common.atLaunch') }}</span>
             </h3>
             <ul class="mono mt-5 flex flex-wrap gap-2 text-[12px]">
-              <li v-for="r in regions" :key="r" class="flex items-center gap-2 rounded-lg border border-line-2 px-3 py-1.5 text-fg">
-                <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_6px_var(--color-accent)]" />{{ r }}
+              <li v-for="r in regions" :key="r.label" class="flex items-center gap-2 rounded-lg border border-line-2 px-3 py-1.5 text-fg">
+                <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_6px_var(--color-accent)]" />{{ r.label }}
+                <span v-if="r.recommended" class="text-signal">· {{ t('regions.recommended') }}</span>
               </li>
             </ul>
           </div>

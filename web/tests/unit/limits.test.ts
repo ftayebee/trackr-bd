@@ -18,7 +18,7 @@ describe('limitPolicySentence', () => {
   })
 
   it('is built from the policy constant', () => {
-    expect(LIMIT_POLICY.status).toBe('at launch')
+    expect(LIMIT_POLICY.status).toBe('live')
     expect(COMPETITOR_LIMITS).toHaveLength(4)
   })
 

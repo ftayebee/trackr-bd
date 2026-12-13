@@ -20,7 +20,6 @@ const used = 84 // example data
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
       <LandingSectionHeading id="limits-title" index="05" :eyebrow="t('limits.eyebrow')" :title="t('limits.title')">
         {{ limitPolicySentence(t) }}
-        <span class="mono ml-1 inline-block rounded-full border border-server/40 bg-server/10 px-2 py-0.5 align-middle text-[11px] tracking-wide text-server">{{ t('common.atLaunch') }}</span>
       </LandingSectionHeading>
 
       <div class="mt-14 grid gap-4 lg:grid-cols-3">

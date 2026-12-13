@@ -8,7 +8,6 @@
   "common": {
     "step": "step {n}",
     "exampleData": "example data",
-    "atLaunch": "at launch",
     "comingSoon": "coming soon",
     "opensInNewTab": "(opens in a new tab)",
     "listOr": "{head} or {last}",
@@ -36,7 +35,7 @@
     }
   },
   "footer": {
-    "blurb": "Managed server-side Google Tag Manager hosting on your own first-party domain. Pre-launch. Plans and limits are final at launch.",
+    "blurb": "Managed server-side Google Tag Manager hosting on your own first-party domain, run from Bangladesh.",
     "product": "Product",
     "compare": "Compare",
     "resources": "Resources",
@@ -52,12 +51,12 @@
       "faq": "FAQ",
       "docs": "Setup guide"
     },
-    "copyright": "© {year} Trackr (working name)",
+    "copyright": "© {year} Trackr BD",
     "trademark": "Google Tag Manager is a trademark of Google LLC. Trackr is not affiliated with Google.",
     "backToTop": "Back to top"
   },
   "hero": {
-    "badge": "Server-side GTM hosting · pre-launch",
+    "badge": "Server-side GTM hosting · Global region for Bangladesh & Asia",
     "titleLead": "Your tags, on your domain.",
     "titleTail": "Delivered server-side.",
     "lede": "Hosted server-side Google Tag Manager on your own subdomain. Fewer sales lost to ad blockers and Safari, cleaner signals for Meta, Google and TikTok, and limits that never surprise you.",
@@ -354,12 +353,11 @@
       "yes": "Yes",
       "requestsPerMonth": "{n} requests/mo",
       "eventsPerMonth": "{n} events/mo",
-      "proPriceAtLaunch": "Pro, price at launch",
       "billedYearly": "{price}/mo billed yearly",
       "tierBilledYearly": "{tier}: {price}/mo billed yearly",
       "approxUsd": "{price}/mo (about {usd})",
-      "withStatus": "{text} ({status})",
-      "notShownPublicly": "Not shown publicly"
+      "notShownPublicly": "Not shown publicly",
+      "proPrice": "Pro, {price}/mo"
     },
     "sourceNames": {
       "pricing": "{name} pricing",
@@ -388,8 +386,8 @@
   },
   "plans": {
     "eyebrow": "Plans",
-    "title": "Limits first. Pricing announced at launch.",
-    "lede": "These are the planned limits. Prices aren't set yet; we'll announce them at launch.",
+    "title": "Limits first. Simple monthly pricing.",
+    "lede": "Every plan has the same features; you pay for traffic, custom domains and log history. Taka amounts are approximate, at today's rate.",
     "blurbs": {
       "free": "One site, getting started.",
       "pro": "Production traffic and debugging.",
@@ -397,20 +395,25 @@
     },
     "requestsPerMonth": "requests / month",
     "customDomains": "custom domains",
-    "logRetention": "log retention",
+    "logRetention": "request log",
     "dayOne": "{n} day",
     "dayMany": "{n} days",
     "none": "none",
     "startFreeAria": "Start free on the {plan} plan",
-    "pricingAtLaunch": "Pricing announced at launch",
     "requestQuestion": "What's a request?",
     "requestAnswer": "Every hit your website sends to your server container counts as one request: a GA4 event, a Meta event, or a script loaded through your tracking domain. A typical page view sends {perPage} or more, so the estimate below assumes {perPage} per page.",
     "visitors": "Monthly visitors",
     "visitorsValue": "{n} visitors per month",
     "estimate": "≈ {requests} requests/month → {plan}",
-    "customPlan": "Custom plan at launch",
+    "customPlan": "Custom plan, contact us",
     "formula": "visitors × {pages} pages × {perPage} requests",
-    "builtIn": "Every container gets a built-in URL, on every plan."
+    "builtIn": "Every container gets a built-in URL, on every plan.",
+    "perMonth": "/ month",
+    "approxBdt": "about ৳{amount} a month",
+    "perYear": "or {price} a year (2 months free)",
+    "freeForever": "free, no card needed",
+    "choose": "Choose {plan}",
+    "chooseAria": "Start on the {plan} plan"
   },
   "security": {
     "eyebrow": "Security",
@@ -455,7 +458,8 @@
     "global": "Global",
     "eu": "Europe",
     "usw": "US West",
-    "use": "US East"
+    "use": "US East",
+    "recommended": "Recommended for Bangladesh & Asia"
   },
   "faq": {
     "eyebrow": "FAQ",
@@ -471,7 +475,7 @@
       },
       "limit": {
         "q": "What happens when I reach my limit?",
-        "a": "{policy} This applies from launch."
+        "a": "{policy}"
       },
       "cloudflare": {
         "q": "Can I keep Cloudflare's orange cloud on my tracking subdomain?",
@@ -487,7 +491,7 @@
       },
       "region": {
         "q": "Where is my data processed?",
-        "a": "You pick a region per container: {regions}. Regions are available at launch."
+        "a": "You pick a region per container: {regions}. From Bangladesh and the rest of Asia, pick Global: it is the fastest region for you."
       },
       "zaraz": {
         "q": "Why not Cloudflare Zaraz or Meta's one-click Conversions API?",

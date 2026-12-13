@@ -71,7 +71,8 @@ test('compare table has 4 data columns, 5 rows, a dated caption and external sou
   await expect(page.locator('#compare caption')).toContainText(COMPARE.checkedOn)
   expect(await page.locator('#compare a[href^="http"]').count()).toBeGreaterThanOrEqual(3)
   await expect(page.locator('#compare table tbody tr').nth(3)).toContainText('110%')
-  await expect(page.locator('#compare table tbody tr').nth(3)).toContainText('(at launch)')
+  await expect(page.locator('#compare table tbody tr').nth(3)).not.toContainText('at launch')
+  await expect(page.locator('#compare table tbody tr').nth(2)).toContainText('Pro, $20/mo')
 })
 
 test('migration has three steps', async ({ page }) => {
@@ -89,7 +90,7 @@ test('plans sizing slider recommends Free at the minimum and a custom plan at th
   await expect(output).toContainText('Free')
   await expect(slider).toHaveAttribute('aria-valuetext', '1,000 visitors per month')
   await slider.fill('100')
-  await expect(output).toContainText('Custom plan at launch')
+  await expect(output).toContainText('Custom plan, contact us')
   await expect(page.locator('#plans details')).toContainText('counts as one request')
 })
 
@@ -124,7 +125,7 @@ test('faq limit answer uses the limit policy sentence', async ({ page }) => {
   const item = page.locator('#faq details', { hasText: 'What happens when I reach my limit?' })
   await item.locator('summary').click()
   await expect(item).toContainText('110%')
-  await expect(item).toContainText('This applies from launch.')
+  await expect(item).not.toContainText('launch')
 })
 
 test('hero and final CTA each have a domain form with distinct ids', async ({ page }) => {
@@ -148,7 +149,8 @@ test('final CTA links and footer anchors resolve', async ({ page }) => {
   const hrefs = await page.locator('footer a[href^="#"]').evaluateAll(els => els.map(e => e.getAttribute('href')!))
   expect(hrefs).toEqual(['#journey', '#tour', '#integrations', '#plans', '#compare', '#migrate', '#security', '#faq', '#top'])
   for (const h of hrefs) await expect(page.locator(h)).toHaveCount(1)
-  await expect(page.locator('footer')).toContainText('Pre-launch. Plans and limits are final at launch.')
+  await expect(page.locator('footer')).not.toContainText('launch')
+  await expect(page.locator('footer')).not.toContainText('working name')
 })
 
 test('faq Zaraz answer makes no overbroad tag claims', async ({ page }) => {

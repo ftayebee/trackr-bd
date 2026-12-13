@@ -6,7 +6,7 @@ export const LIMIT_POLICY = {
   paidGraceDays: 3,
   deletesData: false,
   billsOverage: false,
-  status: 'at launch',
+  status: 'live',
 } as const
 
 /** The one limit-policy sentence, in the current language, built from LIMIT_POLICY's numbers. */
