@@ -106,7 +106,7 @@ class ReconcileContainers extends Command
     /** Runtimes whose container was deleted, paused or disabled (e.g. a deprovision job that gave up). */
     private function removeOrphans(array $actual, DockerProvisioner $provisioner): int
     {
-        $ids = collect($actual)->where('role', 'tagging')->pluck('container')->filter()->unique();
+        $ids = collect($actual)->whereIn('role', ['tagging', 'preview'])->pluck('container')->filter()->unique();
         if ($ids->isEmpty()) {
             return 0;
         }

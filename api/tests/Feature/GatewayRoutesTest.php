@@ -44,7 +44,60 @@ class GatewayRoutesTest extends TestCase
             'state' => 'running',
             'limit_state' => 'ok',
             'upstream' => '127.0.0.1:49153',
+            'role' => 'tagging',
         ], app(GatewayRoutes::class)->routeFor($container));
+    }
+
+    public function test_running_container_with_preview_publishes_the_preview_host(): void
+    {
+        $container = $this->runningContainer();
+        $container->forceFill(['runtime' => ['port' => 49153, 'image' => 'img', 'preview_port' => 59153]])->save();
+
+        app(GatewayRoutes::class)->publishContainer($container);
+
+        $route = $this->bus()->routes["{$container->public_id}-preview.eu.trk.example.io"];
+        $this->assertSame('preview', $route['role']);
+        $this->assertSame('127.0.0.1:59153', $route['upstream']);
+        $this->assertSame('running', $route['state']);
+        $this->assertSame('allow', $route['tls']);
+        $this->assertSame('active', $route['domain_state']);
+        $this->assertSame('tagging', $this->bus()->routes[$container->builtinHost()]['role']);
+
+        config(['platform.docker.reach' => 'network']);
+        $this->assertSame("trackr-{$container->public_id}-preview:8080", app(GatewayRoutes::class)->previewRouteFor($container->fresh())['upstream']);
+    }
+
+    public function test_no_preview_route_without_preview_port_or_when_stopped(): void
+    {
+        $container = $this->runningContainer();
+        app(GatewayRoutes::class)->publishContainer($container);
+        $this->assertArrayNotHasKey("{$container->public_id}-preview.eu.trk.example.io", $this->bus()->routes);
+
+        $container->forceFill(['runtime' => ['port' => 49153, 'image' => 'img', 'preview_port' => 59153]])->save();
+        app(GatewayRoutes::class)->publishContainer($container);
+        $this->assertArrayHasKey("{$container->public_id}-preview.eu.trk.example.io", $this->bus()->routes);
+
+        $container->forceFill(['status' => ContainerStatus::Paused])->save();
+        app(GatewayRoutes::class)->publishContainer($container);
+        $this->assertArrayNotHasKey("{$container->public_id}-preview.eu.trk.example.io", $this->bus()->routes);
+    }
+
+    public function test_route_hosts_include_the_preview_host_for_cleanup(): void
+    {
+        $container = $this->runningContainer();
+
+        $this->assertContains("{$container->public_id}-preview.eu.trk.example.io", $container->routeHosts());
+        $this->assertContains($container->builtinHost(), $container->routeHosts());
+    }
+
+    public function test_sync_all_includes_preview_hosts(): void
+    {
+        $container = $this->runningContainer();
+        $container->forceFill(['runtime' => ['port' => 49153, 'image' => 'img', 'preview_port' => 59153]])->save();
+
+        app(GatewayRoutes::class)->syncAll();
+
+        $this->assertArrayHasKey("{$container->public_id}-preview.eu.trk.example.io", $this->bus()->routes);
     }
 
     public function test_network_reach_routes_to_the_container_name(): void

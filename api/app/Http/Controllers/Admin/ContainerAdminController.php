@@ -95,7 +95,7 @@ class ContainerAdminController extends Controller
             return response()->json(['error' => 'paddle_error', 'message' => 'Could not cancel this container\'s Paddle subscription, so it was not deleted. Try again in a minute.'], 502);
         }
         AdminAudit::record('container.deleted', $container, $container->workspace, ['name' => $container->name]);
-        $hosts = $container->domains()->pluck('host')->all();
+        $hosts = $container->routeHosts();
         $container->domains()->delete();
         $container->delete();
         DeprovisionContainerJob::dispatch($container->public_id, $hosts);

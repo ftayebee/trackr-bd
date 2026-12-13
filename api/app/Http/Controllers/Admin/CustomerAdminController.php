@@ -109,7 +109,7 @@ class CustomerAdminController extends Controller
 
         AdminAudit::record('workspace.deleted', $workspace, $workspace, ['name' => $workspace->name]);
         foreach ($workspace->containers()->get() as $container) {
-            $hosts = $container->domains()->pluck('host')->all();
+            $hosts = $container->routeHosts();
             $container->domains()->delete();
             $container->delete();
             DeprovisionContainerJob::dispatch($container->public_id, $hosts);

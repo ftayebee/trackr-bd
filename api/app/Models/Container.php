@@ -108,6 +108,18 @@ class Container extends Model
         return sprintf('%s.%s', $this->public_id, $this->region->ingress_host);
     }
 
+    /** The host of this container's GTM preview server (PREVIEW_SERVER_URL), served by the gateway. */
+    public function previewHost(): string
+    {
+        return sprintf('%s-preview.%s', $this->public_id, $this->region->ingress_host);
+    }
+
+    /** Every gateway host of this container, for cleanup on delete: its domains and its preview host. */
+    public function routeHosts(): array
+    {
+        return [...$this->domains()->pluck('host')->all(), $this->previewHost()];
+    }
+
     /** Rotate the container API key (used by CMS plugins). Returns the plain key once. */
     public function rotateApiKey(): string
     {

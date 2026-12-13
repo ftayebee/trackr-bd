@@ -36,6 +36,9 @@ class FakeDocker
     /** Called inside `docker run` (e.g. to change the config mid-provision). */
     public ?Closure $onRun = null;
 
+    /** Container names whose `docker run` fails (e.g. a preview server that won't start). */
+    public array $failRunFor = [];
+
     /** State the container reports after `docker run`: running, or crash-looping. */
     public bool $crashAfterRun = false;
 
@@ -109,6 +112,9 @@ class FakeDocker
             $this->envFileContents = is_file($this->envFilePath) ? file_get_contents($this->envFilePath) : null;
         }
         $name = $args[array_search('--name', $args, true) + 1];
+        if (in_array($name, $this->failRunFor, true)) {
+            return Process::result(errorOutput: "docker: Error response from daemon: failed to start {$name}: CONTAINER_CONFIG=".($this->envFileContents ?? ''), exitCode: 125);
+        }
         $publish = $args[array_search('-p', $args, true) + 1]; // 127.0.0.1:20000:8080
         $port = (int) explode(':', $publish)[1];
         if (in_array($port, $this->takenPorts, true)) {
@@ -120,6 +126,7 @@ class FakeDocker
             'port' => $port,
             'restarts' => $this->crashAfterRun ? 2 : 0,
             'container' => substr((string) $label, strlen('trackr.container=')),
+            'role' => substr((string) collect($args)->first(fn ($a) => str_starts_with($a, 'trackr.role=')), strlen('trackr.role=')) ?: 'tagging',
             'oom' => false,
         ];
         if ($this->onRun) {
@@ -148,7 +155,7 @@ class FakeDocker
         return collect($this->containers)->map(fn ($c, $name) => json_encode([
             'Names' => $name,
             'State' => $c['running'] ? 'running' : 'exited',
-            'Labels' => "trackr.container={$c['container']},trackr.role=tagging",
+            'Labels' => "trackr.container={$c['container']},trackr.role=".($c['role'] ?? 'tagging'),
         ]))->implode("\n");
     }
 }

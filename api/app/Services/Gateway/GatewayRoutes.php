@@ -32,6 +32,28 @@ class GatewayRoutes
             'upstream' => $state === ContainerStatus::Running->value && $port
                 ? DockerProvisioner::address($container->public_id, (int) $port)
                 : '',
+            'role' => 'tagging',
+        ];
+    }
+
+    /**
+     * The route of the container's preview host, or null while it has none: the
+     * tagging server must be routable and the preview server must have started.
+     */
+    public function previewRouteFor(Container $container, ?array $containerRoute = null): ?array
+    {
+        $route = $containerRoute ?? $this->routeFor($container);
+        $previewPort = $container->runtime['preview_port'] ?? null;
+        if ($route['upstream'] === '' || ! $previewPort) {
+            return null;
+        }
+
+        return [
+            ...$route,
+            'upstream' => DockerProvisioner::previewAddress($container->public_id, (int) $previewPort),
+            'role' => 'preview',
+            'tls' => 'allow',
+            'domain_state' => 'active',
         ];
     }
 
@@ -71,6 +93,8 @@ class GatewayRoutes
                     $this->bus->put($domain->host, $this->routeForDomain($domain, $route));
                 }
             }
+            $preview = $this->previewRouteFor($fresh, $route);
+            $preview ? $this->bus->put($fresh->previewHost(), $preview) : $this->bus->forget($fresh->previewHost());
         });
     }
 
@@ -93,12 +117,15 @@ class GatewayRoutes
     public function syncAll(): int
     {
         $routes = [];
-        Container::query()->with('domains')->each(function (Container $container) use (&$routes) {
+        Container::query()->with(['domains', 'region'])->each(function (Container $container) use (&$routes) {
             $route = $this->routeFor($container);
             foreach ($container->domains as $domain) {
                 if (self::routable($domain)) {
                     $routes[$domain->host] = $this->routeForDomain($domain, $route);
                 }
+            }
+            if ($preview = $this->previewRouteFor($container, $route)) {
+                $routes[$container->previewHost()] = $preview;
             }
         });
         $this->bus->replaceAll($routes);

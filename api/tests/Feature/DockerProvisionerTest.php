@@ -88,6 +88,99 @@ class DockerProvisionerTest extends TestCase
         $this->assertStringNotContainsString('fakeAuthValue', $this->docker->allCommandText());
     }
 
+    public function test_provision_starts_a_preview_server_beside_the_tagging_server(): void
+    {
+        $this->healthy();
+        $container = $this->provision($this->containerWithConfig());
+
+        $runs = $this->docker->commandsFor('run');
+        $this->assertCount(2, $runs);
+        $preview = implode(' ', $runs[1]);
+        foreach ([
+            "--name trackr-{$container->public_id}-preview",
+            '--network trackr',
+            '--env-file',
+            '--memory 256m',
+            '--cpus 0.25',
+            '--restart unless-stopped',
+            '-e RUN_AS_PREVIEW_SERVER=true',
+            '-p 127.0.0.1:30000:8080',
+            "--label trackr.container={$container->public_id}",
+            '--label trackr.role=preview',
+        ] as $part) {
+            $this->assertStringContainsString($part, $preview);
+        }
+        $this->assertStringNotContainsString('PREVIEW_SERVER_URL', $preview);
+        $this->assertSame('CONTAINER_CONFIG='.self::CONFIG."\n", $this->docker->envFileContents);
+        $this->assertSame(ContainerStatus::Running, $container->status);
+        $this->assertSame(30000, $container->runtime['preview_port']);
+        $this->assertArrayNotHasKey('preview_error', $container->runtime);
+    }
+
+    public function test_preview_failure_keeps_the_container_running(): void
+    {
+        $this->healthy();
+        $container = $this->containerWithConfig();
+        $this->docker->failRunFor = ["trackr-{$container->public_id}-preview"];
+
+        $container = $this->provision($container);
+
+        $this->assertSame(ContainerStatus::Running, $container->status);
+        $this->assertNull($container->status_reason);
+        $this->assertSame(20000, $container->runtime['port']);
+        $this->assertArrayNotHasKey('preview_port', $container->runtime);
+        $this->assertNotEmpty($container->runtime['preview_error']);
+        $this->assertStringNotContainsString(self::CONFIG, $container->runtime['preview_error']);
+    }
+
+    public function test_deprovision_removes_both_containers(): void
+    {
+        $this->healthy();
+        $container = $this->provision($this->containerWithConfig());
+
+        app(ContainerProvisioner::class)->deprovision($container->public_id);
+
+        $removed = array_map(fn ($c) => $c[3] ?? null, $this->docker->commandsFor('rm'));
+        $this->assertContains("trackr-{$container->public_id}", $removed);
+        $this->assertContains("trackr-{$container->public_id}-preview", $removed);
+    }
+
+    public function test_ensure_preview_starts_only_the_preview(): void
+    {
+        $this->healthy();
+        $container = $this->provision($this->containerWithConfig());
+        $container->forceFill(['runtime' => ['port' => 20000, 'image' => self::IMAGE]])->save();
+        $this->docker->commands = [];
+
+        app(ContainerProvisioner::class)->ensurePreview($container->fresh());
+
+        $runs = $this->docker->commandsFor('run');
+        $this->assertCount(1, $runs);
+        $this->assertStringContainsString("--name trackr-{$container->public_id}-preview", implode(' ', $runs[0]));
+        $fresh = $container->fresh();
+        $this->assertSame(ContainerStatus::Running, $fresh->status);
+        $this->assertSame(30000, $fresh->runtime['preview_port']);
+        $this->assertSame(20000, $fresh->runtime['port']);
+    }
+
+    public function test_ensure_preview_command_covers_running_containers_only(): void
+    {
+        $this->healthy();
+        $running = $this->provision($this->containerWithConfig());
+        $running->forceFill(['runtime' => ['port' => 20000, 'image' => self::IMAGE]])->save();
+        [, $ws] = $this->userWithWorkspace();
+        $paused = $this->makeContainer($ws);
+        $paused->forceFill(['status' => ContainerStatus::Paused, 'gtm_config' => self::CONFIG])->save();
+        $this->docker->commands = [];
+
+        $this->artisan('containers:ensure-preview')->assertSuccessful();
+
+        $names = array_map(fn ($c) => $c[array_search('--name', $c, true) + 1], $this->docker->commandsFor('run'));
+        $this->assertSame(["trackr-{$running->public_id}-preview"], $names);
+        $this->assertSame(30000, $running->fresh()->runtime['preview_port']);
+        $this->assertArrayHasKey("{$running->public_id}-preview.eu.trk.example.io", $this->bus()->routes);
+    }
+
     public function test_plan_limits_and_local_overrides(): void
     {
         $this->healthy();

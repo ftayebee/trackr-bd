@@ -126,7 +126,7 @@ class ContainerController extends Controller
             return response()->json(['error' => 'paddle_error', 'message' => 'Could not stop billing for this container, so it was not deleted. Try again in a minute.'], 502);
         }
 
-        $hosts = $container->domains()->pluck('host')->all();
+        $hosts = $container->routeHosts();
         AuditLog::record('container.deleted', $container, $container->workspace, ['name' => $container->name]);
         $container->domains()->delete();
         $container->delete();

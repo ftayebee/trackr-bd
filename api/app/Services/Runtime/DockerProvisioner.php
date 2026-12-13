@@ -21,8 +21,10 @@ use Throwable;
  * Runs one gtm-cloud-image container per customer container on this machine's
  * Docker. Local stand-in for the Nomad provisioner (docs/05 §3.4).
  *
- * No preview server here: the tagging server only accepts an https:// preview URL,
- * and there is no TLS before Phase 3 (see the Phase 2 design's spike results).
+ * Beside each tagging server runs a GTM preview server (`trackr-<id>-preview`, the same
+ * config with RUN_AS_PREVIEW_SERVER=true), reached at https://<id>-preview.<region ingress>
+ * through the gateway. A preview server that will not start never fails the container:
+ * the reason is kept in runtime.preview_error and the tagging server keeps running.
  *
  * Every status change goes through transition(): a guarded UPDATE that refuses
  * when the container was paused, disabled or deleted meanwhile, so a deploy that
@@ -43,6 +45,11 @@ class DockerProvisioner implements ContainerProvisioner
         return "trackr-{$publicId}";
     }
 
+    public static function previewName(string $publicId): string
+    {
+        return "trackr-{$publicId}-preview";
+    }
+
     public function provision(Container $container): void
     {
         $container->loadMissing(['region', 'plan']);
@@ -58,7 +65,7 @@ class DockerProvisioner implements ContainerProvisioner
             $this->docker->ensureNetwork(config('platform.docker.network'));
             $this->docker->removeIfExists($name);
             $port = $this->startOnFreePort($container, $name, $image);
-            $failure = $this->waitUntilHealthy($container->public_id, $port);
+            $failure = $this->waitUntilHealthy($name, self::address($container->public_id, $port));
         } catch (DockerUnavailable $e) {
             Log::warning('Docker unavailable during provisioning', ['container' => $container->public_id, 'error' => $e->getMessage()]);
             $this->transition($container, ContainerStatus::Error, 'Docker is not reachable on this machine.', null);
@@ -75,16 +82,37 @@ class DockerProvisioner implements ContainerProvisioner
             return;
         }
 
-        $runtime = ['port' => $port, 'image' => $image];
+        $runtime = ['port' => $port, 'image' => $image] + $this->startPreview($container, $port, $image);
         if (! $this->transition($container, ContainerStatus::Running, null, $runtime, provisionedNow: true)) {
             // Paused, disabled or deleted while we were starting it: do not leave it running.
             $this->safely(fn () => $this->docker->removeIfExists($name));
+            $this->safely(fn () => $this->docker->removeIfExists(self::previewName($container->public_id)));
         }
+    }
+
+    /**
+     * Start (or restart) only the preview server of a running container, e.g. for
+     * containers created before preview servers existed. Never touches the status.
+     */
+    public function ensurePreview(Container $container): void
+    {
+        $container->loadMissing(['region', 'plan']);
+        $runtime = $container->runtime ?? [];
+        $port = (int) ($runtime['port'] ?? $container->host_port ?? 0);
+        if ($port === 0) {
+            return;
+        }
+        unset($runtime['preview_port'], $runtime['preview_error']);
+        $runtime += $this->startPreview($container, $port, $runtime['image'] ?? config('platform.docker.image'));
+
+        Container::query()->whereKey($container->id)->update(['runtime' => json_encode($runtime), 'updated_at' => now()]);
+        $this->routes->publishContainer($container);
     }
 
     public function deprovision(string $publicId): void
     {
         $this->docker->removeIfExists(self::containerName($publicId));
+        $this->docker->removeIfExists(self::previewName($publicId));
     }
 
     public function isSimulated(): bool
@@ -95,19 +123,67 @@ class DockerProvisioner implements ContainerProvisioner
     /** host:port at which the API and the gateway reach this container's tagging server. */
     public static function address(string $publicId, int $port): string
     {
-        return config('platform.docker.reach') === 'network'
-            ? self::containerName($publicId).':8080'
-            : config('platform.docker.bind_host').':'.$port;
+        return self::reach(self::containerName($publicId), $port);
+    }
+
+    /** host:port of the container's preview server ($port is its published preview port). */
+    public static function previewAddress(string $publicId, int $port): string
+    {
+        return self::reach(self::previewName($publicId), $port);
+    }
+
+    /** The host port the preview server is published on: the tagging port plus a fixed offset. */
+    public static function previewPort(int $taggingPort): int
+    {
+        return $taggingPort + (int) config('platform.docker.preview_port_offset', 10000);
     }
 
     /** True when the container answers /healthz. Used by the reconciler. */
     public function isHealthy(string $publicId, int $port): bool
     {
+        return $this->answersHealth(self::address($publicId, $port));
+    }
+
+    private static function reach(string $name, int $port): string
+    {
+        return config('platform.docker.reach') === 'network'
+            ? $name.':8080'
+            : config('platform.docker.bind_host').':'.$port;
+    }
+
+    private function answersHealth(string $address): bool
+    {
         try {
-            return Http::timeout(2)->get('http://'.self::address($publicId, $port).'/healthz')->successful();
+            return Http::timeout(2)->get('http://'.$address.'/healthz')->successful();
         } catch (ConnectionException) {
             return false;
         }
+    }
+
+    /**
+     * Start the preview server. Returns ['preview_port' => n] once it is healthy, or
+     * ['preview_error' => reason] (scrubbed); a failure is logged and never thrown.
+     */
+    private function startPreview(Container $container, int $taggingPort, string $image): array
+    {
+        $name = self::previewName($container->public_id);
+        $port = self::previewPort($taggingPort);
+        try {
+            $this->docker->removeIfExists($name);
+            $this->start($container, $name, $image, $port, preview: true);
+            $failure = $this->waitUntilHealthy($name, self::previewAddress($container->public_id, $port));
+        } catch (Throwable $e) {
+            $failure = $e->getMessage();
+        }
+        if ($failure === null) {
+            return ['preview_port' => $port];
+        }
+
+        $reason = Str::limit(self::scrub($failure, (string) $container->gtm_config), 300);
+        $this->safely(fn () => $this->docker->removeIfExists($name));
+        Log::warning('GTM preview server failed to start', ['container' => $container->public_id, 'reason' => $reason]);
+
+        return ['preview_error' => $reason ?: 'The preview server did not start.'];
     }
 
     /**
@@ -184,7 +260,7 @@ class DockerProvisioner implements ContainerProvisioner
         }
     }
 
-    private function start(Container $container, string $name, string $image, int $port): void
+    private function start(Container $container, string $name, string $image, int $port, bool $preview = false): void
     {
         $limits = array_merge(
             config('platform.docker.limits.'.($container->plan?->code ?? 'free')) ?? config('platform.docker.limits.free'),
@@ -204,12 +280,12 @@ class DockerProvisioner implements ContainerProvisioner
                 '--network', config('platform.docker.network'),
                 '--env-file', $envFile,
                 '-e', 'PORT=8080',
-                '-e', 'PREVIEW_SERVER_URL='.$this->previewUrl($container),
+                ...($preview ? ['-e', 'RUN_AS_PREVIEW_SERVER=true'] : ['-e', 'PREVIEW_SERVER_URL='.$this->previewUrl($container)]),
                 '--memory', $limits['memory'],
                 '--cpus', $limits['cpus'],
                 '--restart', 'unless-stopped',
                 '--label', "trackr.container={$container->public_id}",
-                '--label', 'trackr.role=tagging',
+                '--label', 'trackr.role='.($preview ? 'preview' : 'tagging'),
                 '-p', config('platform.docker.bind_host').":{$port}:8080",
                 $image,
             ], timeout: self::DOCKER_RUN_TIMEOUT);
@@ -231,21 +307,20 @@ class DockerProvisioner implements ContainerProvisioner
         }
     }
 
-    /** The host-routed preview URL the gateway will serve once TLS exists (Phase 3). */
+    /** The preview server's public URL, served by the gateway (see Container::previewHost). */
     private function previewUrl(Container $container): string
     {
-        return "https://{$container->public_id}-preview.{$container->region->ingress_host}";
+        return 'https://'.$container->previewHost();
     }
 
     /** Null when healthy, otherwise a short technical reason. */
-    private function waitUntilHealthy(string $publicId, int $port): ?string
+    private function waitUntilHealthy(string $name, string $address): ?string
     {
-        $name = self::containerName($publicId);
         $timeout = (int) config('platform.docker.ready_timeout');
         $deadline = now()->addSeconds($timeout);
 
         while (now()->lt($deadline)) {
-            if ($this->isHealthy($publicId, $port)) {
+            if ($this->answersHealth($address)) {
                 return null;
             }
             $state = $this->docker->state($name);

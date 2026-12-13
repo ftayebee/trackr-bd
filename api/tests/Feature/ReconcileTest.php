@@ -161,6 +161,15 @@ class ReconcileTest extends TestCase
         $this->assertArrayHasKey("trackr-{$provisioning->public_id}", $this->docker->containers, 'a deploy in flight is not an orphan');
     }
 
+    public function test_orphaned_preview_servers_are_removed(): void
+    {
+        $this->docker->containers['trackr-ghost456-preview'] = ['running' => true, 'port' => 59156, 'restarts' => 0, 'container' => 'ghost456', 'oom' => false, 'role' => 'preview'];
+
+        $this->artisan('containers:reconcile')->assertSuccessful();
+
+        $this->assertArrayNotHasKey('trackr-ghost456-preview', $this->docker->containers);
+    }
+
     public function test_reconcile_survives_docker_being_down(): void
     {
         $c = $this->container(ContainerStatus::Running);
@@ -232,7 +241,7 @@ class ReconcileTest extends TestCase
         $this->actingAs($user)->deleteJson("/api/v1/containers/{$c->id}")->assertNoContent();
 
         Queue::assertPushed(DeprovisionContainerJob::class, fn ($j) => $j->publicId === $c->public_id
-            && collect($j->hosts)->sort()->values()->all() === collect([$c->builtinHost(), 'data.shop.com'])->sort()->values()->all());
+            && collect($j->hosts)->sort()->values()->all() === collect([$c->builtinHost(), 'data.shop.com', $c->previewHost()])->sort()->values()->all());
     }
 
     public function test_deprovision_job_removes_runtime_and_routes(): void

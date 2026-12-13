@@ -61,6 +61,9 @@ return [
         'ready_timeout' => (int) env('SGTM_READY_TIMEOUT', 120),
         // Each container gets a fixed host port from this range (127.0.0.1 only).
         'port_range' => [(int) env('SGTM_PORT_MIN', 20000), (int) env('SGTM_PORT_MAX', 29999)],
+        // Each preview server is published on its tagging server's port plus this offset (keep it
+        // above the width of port_range so the two ranges never overlap).
+        'preview_port_offset' => (int) env('SGTM_PREVIEW_PORT_OFFSET', 10000),
         // Secret env files live here for the length of one `docker run`; stale ones are swept.
         'env_dir' => storage_path('app/private/sgtm-env'),
         // Memory / CPU per plan (docs/05 §3.3).
