@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { limitPolicySentence } from '~/data/landing/limits'
-import { DEFAULT_BDT_PER_USD, PLANS, bdtFor } from '~/data/landing/plans'
+import { DEFAULT_BDT_PER_USD, PLANS, homepageBdt, type CatalogBdt } from '~/data/landing/plans'
 import {
   PAGES_PER_VISIT,
   REQUESTS_PER_PAGE,
@@ -26,11 +26,18 @@ const recommended = computed(() => {
 })
 const days = (n: number) => t(n === 1 ? 'plans.dayOne' : 'plans.dayMany', { n })
 
-// Taka beside dollars: the prerendered page uses the default rate, then the admin's rate once the platform loads.
+// Taka beside dollars: the prerendered page uses the default rate; once loaded, the price list's taka (an admin-set
+// taka price, else dollars at the admin's rate), so the homepage matches the plan picker and taka checkout.
 const { info: platform, load: loadPlatform } = usePlatform()
-onMounted(() => { loadPlatform() })
+const catalog = ref<CatalogBdt>()
+onMounted(() => {
+  loadPlatform()
+  $fetch<{ data: { code: string, bdt: CatalogBdt[string] }[] }>('/api/v1/plans')
+    .then(r => { catalog.value = Object.fromEntries(r.data.map(p => [p.code, p.bdt])) })
+    .catch(() => {}) // keep the rate estimate
+})
 const rate = computed(() => platform.value?.bdt_per_usd || DEFAULT_BDT_PER_USD)
-const bdt = (usd: number) => fmt(bdtFor(usd, rate.value))
+const bdt = (code: string, usd: number) => fmt(homepageBdt(code, usd, rate.value, catalog.value))
 const usd = (n: number) => `$${fmt(n)}`
 </script>
 
@@ -58,7 +65,7 @@ const usd = (n: number) => `$${fmt(n)}`
             <span class="text-sm text-muted">{{ t('plans.perMonth') }}</span>
           </p>
           <p class="mono mt-1 text-xs text-muted" data-testid="plan-price-note">
-            <template v-if="p.usdMonth">{{ t('plans.approxBdt', { amount: bdt(p.usdMonth) }) }} · {{ t('plans.perYear', { price: usd(p.usdYear) }) }}</template>
+            <template v-if="p.usdMonth">{{ t('plans.approxBdt', { amount: bdt(p.code, p.usdMonth) }) }} · {{ t('plans.perYear', { price: usd(p.usdYear) }) }}</template>
             <template v-else>{{ t('plans.freeForever') }}</template>
           </p>
 

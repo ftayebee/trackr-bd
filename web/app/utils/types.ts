@@ -90,7 +90,10 @@ export interface AuditEntry { id: number, action: string, actor: { id: number, n
 export interface PlanRef { code: string, name: string }
 export interface BillingPlanOption {
   code: string, name: string, request_limit: number, domain_limit: number, features: string[], prices: Plan['prices']
+  /** Poisha: the admin-set taka price taka checkout charges (null: not sold in taka). */
   bdt: { month: number | null, year: number | null }
+  /** Whole taka shown beside a USD price: the admin's taka price, else USD at the display rate. */
+  bdt_estimate: { month: number | null, year: number | null }
 }
 export interface GatewayOption { key: string, label: string, currency: 'USD' | 'BDT', renews: 'auto' | 'invoice' }
 export interface OpenInvoice { id: number, number: string, amount_minor: number, currency: string, due_at: string | null }

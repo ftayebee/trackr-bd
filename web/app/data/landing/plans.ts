@@ -28,6 +28,17 @@ export function bdtFor(usd: number, rate: number): number {
   return Math.round((usd * rate) / 10) * 10
 }
 
+/** Taka per plan code from GET /api/v1/plans (`bdt`): an admin-set taka price, else dollars times the rate. */
+export type CatalogBdt = Record<string, { month: number | null, year: number | null }>
+
+/**
+ * The homepage's monthly taka for a plan: the API's figure (so it matches the plan picker and taka checkout once an
+ * admin sets a taka price), else dollars times the rate until the price list loads.
+ */
+export function homepageBdt(code: string, usdMonth: number, rate: number, catalog?: CatalogBdt): number {
+  return catalog?.[code]?.month ?? bdtFor(usdMonth, rate)
+}
+
 /** 10000 → "10k", 500000 → "500k", 5000000 → "5M". Latin digits in every language. */
 export function shortCount(n: number): string {
   if (n >= 1_000_000) return `${n / 1_000_000}M`

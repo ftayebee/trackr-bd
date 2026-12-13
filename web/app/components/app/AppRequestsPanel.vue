@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The container's recent requests from the gateway's log, kept for the plan's retention days. */
+/** The container's recent requests from the gateway's log: the newest 1,000, kept for the plan's retention days. */
 interface LogEntry { at: string, method: string, path: string, host: string, status: number, duration_ms: number, bytes: number, event: string | null }
 
 const props = defineProps<{ containerId: string }>()
@@ -7,8 +7,10 @@ const entries = ref<LogEntry[]>([])
 const retention = ref<number | null>(null)
 const error = ref('')
 const loading = ref(true)
+const refreshing = ref(false)
 
 async function load() {
+  refreshing.value = true
   try {
     const res = await api<{ retention_days: number, entries: LogEntry[] }>(`/api/v1/containers/${props.containerId}/requests`)
     retention.value = res.retention_days
@@ -18,6 +20,7 @@ async function load() {
     error.value = toApiError(e).message
   } finally {
     loading.value = false
+    refreshing.value = false
   }
 }
 
@@ -34,9 +37,14 @@ function tone(s: number) { return s >= 500 ? 'text-bad' : s >= 400 ? 'text-warn'
 
 <template>
   <section aria-labelledby="requests-h" class="min-w-0">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h2 id="requests-h" class="font-display text-xl font-semibold">Requests</h2>
-      <span v-if="retention" class="text-xs text-faint">Last {{ retention }} days · newest first · refreshes every 10 s</span>
+      <div v-if="retention" class="flex items-center gap-3">
+        <span class="text-xs text-faint" data-testid="requests-scope">{{ requestLogScope(retention) }} · newest first · refreshes every 10 s</span>
+        <button type="button" class="btn-ghost px-2.5 py-1 text-xs" :disabled="refreshing" data-testid="requests-refresh" @click="load">
+          {{ refreshing ? 'Refreshing…' : 'Refresh' }}
+        </button>
+      </div>
     </div>
 
     <div v-if="loading" class="card mt-4 h-32 animate-pulse" />

@@ -65,9 +65,7 @@ function isCurrent(p: BillingPlanOption) {
   return !!b && b.plan.code === p.code && (p.code === 'free' || (b.interval ?? local.value?.interval) === interval.value)
 }
 function priceLabel(p: BillingPlanOption) {
-  if (p.code === 'free') return 'Free'
-  const amount = amountFor(p)
-  return amount !== null ? `${fmtMinor(amount, currency.value)} / ${interval.value === 'month' ? 'month' : 'year'}` : '—'
+  return planPriceLabel({ code: p.code, amount: amountFor(p), currency: currency.value, interval: interval.value, bdt: p.bdt_estimate?.[interval.value] ?? null })
 }
 
 function message(e: unknown) {

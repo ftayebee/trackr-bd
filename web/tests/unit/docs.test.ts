@@ -65,3 +65,19 @@ describe('parseDocBody', () => {
     expect(parseDocBody('<b>x</b>')).toEqual([{ type: 'p', text: [{ text: '<b>x</b>', bold: false }] }])
   })
 })
+
+describe('the guide routes browser events through the server', () => {
+  const steps = (lang: 'en' | 'bn') => (MESSAGES as any)[lang].docs.steps
+
+  it('tells the reader to set server_container_url on the Google tag, in both languages', () => {
+    for (const lang of ['en', 'bn'] as const) {
+      expect(steps(lang).server_url.body, lang).toContain('server_container_url')
+    }
+  })
+
+  it('tells the reader to send event_id as a GA4 event parameter, so the server copy can deduplicate', () => {
+    for (const lang of ['en', 'bn'] as const) {
+      expect(steps(lang).meta.body, lang).toMatch(/event parameter[^\n]*event_id/i)
+    }
+  })
+})
