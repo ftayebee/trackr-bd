@@ -46,6 +46,16 @@ define( 'TRACKR_BD_FIELD_WEBHOOKS_PURCHASE', 'trackr_bd_webhooks_purchase' );
 define( 'TRACKR_BD_FIELD_WEBHOOKS_PROCESSING', 'trackr_bd_webhooks_processing' );
 define( 'TRACKR_BD_FIELD_WEBHOOKS_COMPLETED', 'trackr_bd_webhooks_completed' );
 define( 'TRACKR_BD_FIELD_WEBHOOKS_REFUND', 'trackr_bd_webhooks_refund' );
+// When the browser and server count a Purchase: at checkout, or once the order is confirmed (processing/completed).
+define( 'TRACKR_BD_FIELD_PURCHASE_TIMING', 'trackr_bd_purchase_timing' );
+define( 'TRACKR_BD_PURCHASE_TIMING_CHECKOUT', 'checkout' );
+define( 'TRACKR_BD_PURCHASE_TIMING_CONFIRMED', 'confirmed' );
+// Order meta that marks an order whose purchase webhook has been sent (confirmed timing sends it once).
+define( 'TRACKR_BD_ORDER_META_PURCHASE_SENT', '_trackr_bd_purchase_sent' );
+// Path on the server container where the Trackr Webhook Client receives orders.
+define( 'TRACKR_BD_WEBHOOK_PATH', '/trackr/wp' );
+// Order meta with the shopper's tracking cookies, saved at checkout for webhooks sent later.
+define( 'TRACKR_BD_ORDER_META_COOKIES', '_trackr_bd_cookies' );
 
 define( 'TRACKR_BD_FIELD_VALUE_YES', 'yes' );
 

@@ -52,7 +52,15 @@ class Trackr_BD_Admin_Settings_Webhooks {
 			TRACKR_BD_ADMIN_GROUP_WEBHOOKS
 		);
 
-		register_setting( TRACKR_BD_ADMIN_GROUP, TRACKR_BD_FIELD_WEBHOOKS_CONTAINER_URL );
+		register_setting(
+			TRACKR_BD_ADMIN_GROUP,
+			TRACKR_BD_FIELD_WEBHOOKS_CONTAINER_URL,
+			array(
+				'sanitize_callback' => function( $value ) {
+					return rtrim( esc_url_raw( trim( (string) $value ), array( 'https' ) ), '/' );
+				},
+			)
+		);
 		add_settings_field(
 			TRACKR_BD_FIELD_WEBHOOKS_CONTAINER_URL,
 			__( 'Server GTM container URL', 'trackr-bd' ),
@@ -63,7 +71,7 @@ class Trackr_BD_Admin_Settings_Webhooks {
 					name="' . esc_attr( TRACKR_BD_FIELD_WEBHOOKS_CONTAINER_URL ) . '"
 					value="' . esc_attr( Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_WEBHOOKS_CONTAINER_URL ) ) . '">';
 				echo '<br>';
-				esc_html_e( 'Your Trackr BD server URL, the same as on the General tab.', 'trackr-bd' );
+				esc_html_e( 'Leave empty to use the server URL from the General tab. Orders are sent to its /trackr/wp path, where the Trackr Webhook Client in your server container receives them.', 'trackr-bd' );
 			},
 			TRACKR_BD_ADMIN_SLUG,
 			TRACKR_BD_ADMIN_GROUP_WEBHOOKS
@@ -88,6 +96,45 @@ class Trackr_BD_Admin_Settings_Webhooks {
 					value="yes">';
 					echo '<br>';
 					echo __( 'Purchase event will be sent whenever a new order is created.', 'trackr-bd' ); // phpcs:ignore
+			},
+			TRACKR_BD_ADMIN_SLUG,
+			TRACKR_BD_ADMIN_GROUP_WEBHOOKS
+		);
+
+		register_setting(
+			TRACKR_BD_ADMIN_GROUP,
+			TRACKR_BD_FIELD_PURCHASE_TIMING,
+			array(
+				'sanitize_callback' => function( $value ) {
+					return TRACKR_BD_PURCHASE_TIMING_CONFIRMED === $value ? TRACKR_BD_PURCHASE_TIMING_CONFIRMED : TRACKR_BD_PURCHASE_TIMING_CHECKOUT;
+				},
+			)
+		);
+		add_settings_field(
+			TRACKR_BD_FIELD_PURCHASE_TIMING,
+			__( 'When should Meta count a Purchase?', 'trackr-bd' ),
+			function() {
+				$timing  = Trackr_BD_Helpers::purchase_timing();
+				$choices = array(
+					TRACKR_BD_PURCHASE_TIMING_CHECKOUT  => array(
+						__( 'At checkout', 'trackr-bd' ),
+						__( 'When the shopper places the order. The browser and the server both send Purchase with the same event ID.', 'trackr-bd' ),
+					),
+					TRACKR_BD_PURCHASE_TIMING_CONFIRMED => array(
+						__( 'When the order is confirmed', 'trackr-bd' ),
+						__( 'Only when you mark the order Processing or Completed, sent from the server once per order. Best for cash on delivery orders you confirm by phone: fake and cancelled orders are never counted.', 'trackr-bd' ),
+					),
+				);
+				echo '<fieldset>';
+				foreach ( $choices as $value => $text ) {
+					echo '<label style="display:block;margin-bottom:8px"><input
+						type="radio"
+						name="' . esc_attr( TRACKR_BD_FIELD_PURCHASE_TIMING ) . '"
+						' . checked( $timing, $value, false ) . '
+						value="' . esc_attr( $value ) . '"> <strong>' . esc_html( $text[0] ) . '</strong><br><span class="description">' . esc_html( $text[1] ) . '</span></label>';
+				}
+				echo '<span class="description">' . esc_html__( 'Refunds are always sent when the Refund webhook is on.', 'trackr-bd' ) . '</span>';
+				echo '</fieldset>';
 			},
 			TRACKR_BD_ADMIN_SLUG,
 			TRACKR_BD_ADMIN_GROUP_WEBHOOKS

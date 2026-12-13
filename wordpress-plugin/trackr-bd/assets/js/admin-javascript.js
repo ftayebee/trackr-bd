@@ -17,7 +17,6 @@ jQuery( document ).ready(
 						webContainerUrl: true
 					},
 					trackr_bd_webhooks_container_url: {
-						required: true,
 						url: true,
 						webhooksContainerUrl: true,
 					},

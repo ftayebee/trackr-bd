@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Unit tests for the plugin's pure helpers. WordPress is stubbed in tests/bootstrap.php.
+     Run: C:/xampp/php/php.exe api/vendor/bin/phpunit -c wordpress-plugin/phpunit.xml -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         bootstrap="tests/bootstrap.php"
+         colors="false"
+         cacheResult="false">
+    <testsuites>
+        <testsuite name="trackr-bd">
+            <directory suffix="Test.php">tests</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

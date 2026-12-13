@@ -4,13 +4,13 @@
  *
  * @package    Trackr_BD
  * @subpackage Trackr_BD/includes
- * @since      2.0.0
  */
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Webhook Purchase.
+ * Runs when the shopper places an order (classic or block checkout). Saves the shopper's tracking cookies on the
+ * order for webhooks sent later, then sends the purchase webhook unless Purchase waits for confirmation.
  */
 class Trackr_BD_Webhook_Purchase {
 	use Trackr_BD_Singleton;
@@ -21,21 +21,34 @@ class Trackr_BD_Webhook_Purchase {
 	 * @return void
 	 */
 	public function init() {
-		if ( ! function_exists( 'WC' ) ) {
+		if ( ! Trackr_BD_Helpers::has_woocommerce() ) {
 			return;
 		}
 
-		add_action( 'woocommerce_new_order', array( $this, 'woocommerce_new_order' ), 10, 2 );
+		// Both fire once, when an order is placed: draft orders the block checkout creates on page load do not.
+		add_action( 'woocommerce_checkout_order_processed', array( $this, 'order_placed' ), 10, 3 );
+		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'order_placed' ), 10, 1 );
 	}
 
 	/**
-	 * New order create.
+	 * An order was placed.
 	 *
-	 * @param  int      $order_id Order id.
-	 * @param  WC_Order $order Order id.
+	 * @param  int|WC_Order $order_or_id Order or order ID (the classic hook passes the ID first).
+	 * @param  mixed        $posted_data Unused.
+	 * @param  WC_Order     $order       Order, from the classic hook.
 	 * @return void
 	 */
-	public function woocommerce_new_order( $order_id, $order ) {
+	public function order_placed( $order_or_id, $posted_data = null, $order = null ) {
+		if ( ! ( $order instanceof WC_Order ) ) {
+			$order = $order_or_id instanceof WC_Order ? $order_or_id : wc_get_order( $order_or_id );
+		}
+
+		if ( ! ( $order instanceof WC_Order ) ) {
+			return;
+		}
+
+		$this->save_shopper_cookies( $order );
+
 		if ( ! Trackr_BD_Helpers::is_enable_webhook() ) {
 			return;
 		}
@@ -44,46 +57,28 @@ class Trackr_BD_Webhook_Purchase {
 			return;
 		}
 
-		if ( ! ( $order instanceof WC_Order ) ) {
+		// With "when the order is confirmed", the processing or completed webhook sends Purchase instead.
+		if ( Trackr_BD_Helpers::is_purchase_on_confirmation() ) {
 			return;
 		}
 
-		$request = array(
-			'event'     => 'purchase',
-			'cart_hash' => $order->get_cart_hash(),
-			'ecommerce' => array(
-				'transaction_id'  => esc_attr( Trackr_BD_Advanced_Params::instance()->resolve_transaction_id( $order ) ),
-				'affiliation'     => '',
-				'value'           => Trackr_BD_WC_Helpers::instance()->formatted_price( $order->get_total() ),
-				'tax'             => Trackr_BD_WC_Helpers::instance()->formatted_price( $order->get_total_tax() ),
-				'shipping'        => Trackr_BD_WC_Helpers::instance()->formatted_price( $order->get_shipping_total() ),
-				'currency'        => esc_attr( $order->get_currency() ),
-				'coupon'          => esc_attr( join( ',', $order->get_coupon_codes() ) ),
-				'discount_amount' => Trackr_BD_WC_Helpers::instance()->formatted_price( $order->get_discount_total() ),
-				'items'           => Trackr_BD_WC_Helpers::instance()->get_order_data_layer_items( $order->get_items() ),
-			),
-			'user_data' => Trackr_BD_WC_Helpers::instance()->get_order_user_data( $order ),
-		);
+		Trackr_BD_WC_Helpers::instance()->send_purchase_webhook_once( $order, 'purchase', 'trackr_bd_purchase_webhook_payload' );
+	}
 
-		$request['user_data']['new_customer'] = Trackr_BD_WC_Helpers::instance()->is_new_customer_order( $order ) ? 'true' : 'false';
-
-		$request_cookies = Trackr_BD_Helpers::get_request_cookies();
-		if ( ! empty( $request_cookies ) ) {
-			$request['cookies'] = $request_cookies;
-
-			if ( isset( $request_cookies['_dcid'] ) ) {
-				$request['client_id'] = $request_cookies['_dcid'];
-			}
+	/**
+	 * Keep the shopper's tracking cookies on the order: a webhook sent later, when the shop confirms the order from
+	 * wp-admin, would otherwise carry the admin's cookies or none.
+	 *
+	 * @param  WC_Order $order Order.
+	 * @return void
+	 */
+	private function save_shopper_cookies( $order ) {
+		$cookies = Trackr_BD_Helpers::get_request_cookies();
+		if ( empty( $cookies ) || $order->meta_exists( TRACKR_BD_ORDER_META_COOKIES ) ) {
+			return;
 		}
 
-		/**
-		 * Allows modification of purchase webhook payload.
-		 *
-		 * @param array  $request Webhook payload data.
-		 * @param object $order   WC_Order instance.
-		 */
-		$request = apply_filters( 'trackr_bd_purchase_webhook_payload', $request, $order );
-
-		Trackr_BD_Helpers::send_webhook_request( $request );
+		$order->update_meta_data( TRACKR_BD_ORDER_META_COOKIES, $cookies );
+		$order->save_meta_data();
 	}
 }

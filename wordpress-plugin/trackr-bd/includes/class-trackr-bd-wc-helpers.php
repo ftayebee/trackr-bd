@@ -249,7 +249,7 @@ class Trackr_BD_WC_Helpers {
 		$fields = array_map( 'trim', $fields );
 		$fields = array_filter( $fields );
 
-		return $fields;
+		return Trackr_BD_Helpers::normalize_user_data_phones( $fields );
 	}
 
 	/**
@@ -298,7 +298,97 @@ class Trackr_BD_WC_Helpers {
 		$data = array_map( 'trim', $data );
 		$data = array_filter( $data );
 
-		return $data;
+		return Trackr_BD_Helpers::normalize_user_data_phones( $data );
+	}
+
+	/**
+	 * The body every order webhook sends: the order, the shopper's user data, the cookies and browser saved on the
+	 * order at checkout, and an event ID shared with the browser's copy of the event.
+	 *
+	 * @param  WC_Order $order    Order.
+	 * @param  string   $event    Webhook event: purchase, order_paid, order_completed or refund.
+	 * @param  string   $event_id Event ID; purchase-like events default to purchase_{order id}.
+	 * @return array
+	 */
+	public function get_order_webhook_body( $order, $event, $event_id = '' ) {
+		$body = array(
+			'event'         => $event,
+			'event_id'      => '' !== $event_id ? $event_id : Trackr_BD_Helpers::event_id( 'purchase', $order->get_id() ),
+			'cart_hash'     => $order->get_cart_hash(),
+			'ecommerce'     => array(
+				'transaction_id'  => esc_attr( Trackr_BD_Advanced_Params::instance()->resolve_transaction_id( $order ) ),
+				'affiliation'     => '',
+				'value'           => $this->formatted_price( $order->get_total() ),
+				'tax'             => $this->formatted_price( $order->get_total_tax() ),
+				'shipping'        => $this->formatted_price( $order->get_shipping_total() ),
+				'currency'        => esc_attr( $order->get_currency() ),
+				'coupon'          => esc_attr( join( ',', $order->get_coupon_codes() ) ),
+				'discount_amount' => $this->formatted_price( $order->get_discount_total() ),
+				'items'           => $this->get_order_data_layer_items( $order->get_items() ),
+			),
+			'user_data'     => $this->get_order_user_data( $order ),
+			'user_agent'    => (string) $order->get_customer_user_agent(),
+			'ip'            => (string) $order->get_customer_ip_address(),
+			'page_location' => $order->get_checkout_order_received_url(),
+		);
+
+		$cookies = $order->get_meta( TRACKR_BD_ORDER_META_COOKIES );
+		if ( ! is_array( $cookies ) || empty( $cookies ) ) {
+			// Only the shopper's own request has their cookies: an admin changing the status has the admin's.
+			$cookies = is_admin() ? array() : Trackr_BD_Helpers::get_request_cookies();
+		}
+
+		if ( ! empty( $cookies ) ) {
+			$body['cookies'] = $cookies;
+
+			if ( isset( $cookies['_dcid'] ) ) {
+				$body['client_id'] = $cookies['_dcid'];
+			}
+		}
+
+		return array_filter(
+			$body,
+			function( $value ) {
+				return '' !== $value && null !== $value;
+			}
+		);
+	}
+
+	/**
+	 * Send the purchase webhook for an order unless it was already sent (each order counts once).
+	 *
+	 * @param  WC_Order $order  Order.
+	 * @param  string   $event  Webhook event name to send.
+	 * @param  string   $filter Filter name that lets the payload be changed.
+	 * @return bool Whether a webhook was sent.
+	 */
+	public function send_purchase_webhook_once( $order, $event, $filter ) {
+		if ( $order->meta_exists( TRACKR_BD_ORDER_META_PURCHASE_SENT ) ) {
+			return false;
+		}
+
+		$request = $this->get_order_webhook_body( $order, $event );
+		if ( 'purchase' === $event ) {
+			$request['user_data']['new_customer'] = $this->is_new_customer_order( $order ) ? 'true' : 'false';
+		}
+
+		/**
+		 * Allows modification of an order webhook payload.
+		 *
+		 * @param array    $request Webhook payload data.
+		 * @param WC_Order $order   Order.
+		 */
+		$request = apply_filters( $filter, $request, $order );
+
+		$response = Trackr_BD_Helpers::send_webhook_request( $request );
+		if ( false === $response || is_wp_error( $response ) ) {
+			return false;
+		}
+
+		$order->update_meta_data( TRACKR_BD_ORDER_META_PURCHASE_SENT, wp_date( 'Y-m-d H:i:s' ) );
+		$order->save_meta_data();
+
+		return true;
 	}
 
 	/**
@@ -502,7 +592,7 @@ class Trackr_BD_WC_Helpers {
 	 * @return bool
 	 */
 	public function is_enable_ecommerce() {
-		return function_exists( 'WC' ) && Trackr_BD_Helpers::is_enable_data_layer_ecommerce();
+		return Trackr_BD_Helpers::has_woocommerce() && Trackr_BD_Helpers::is_enable_data_layer_ecommerce();
 	}
 
 	/**

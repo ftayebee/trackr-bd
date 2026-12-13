@@ -1019,6 +1019,33 @@ var pluginTrackrBd = {
 	},
 
 	/**
+	 * A random event ID, the same shape the PHP side makes (event_<16 hex>), so a server copy of the event sent by
+	 * GTM carries it too and Meta counts the event once.
+	 *
+	 * @param string eventName Event name as pushed (the optional _trackr suffix is dropped).
+	 * @return string
+	 */
+	eventId: function ( eventName ) {
+		var name = String( eventName ).replace( /_trackr$/, '' ).replace( /[^A-Za-z0-9_]/g, '' );
+		var hex  = '';
+
+		if ( window.crypto && window.crypto.randomUUID ) {
+			hex = window.crypto.randomUUID().replace( /-/g, '' ).slice( 0, 16 );
+		} else if ( window.crypto && window.crypto.getRandomValues ) {
+			var bytes = window.crypto.getRandomValues( new Uint8Array( 8 ) );
+			for ( var i = 0; i < bytes.length; i++ ) {
+				hex += ( '0' + bytes[ i ].toString( 16 ) ).slice( -2 );
+			}
+		} else {
+			while ( hex.length < 16 ) {
+				hex += Math.floor( Math.random() * 16 ).toString( 16 );
+			}
+		}
+
+		return name + '_' + hex;
+	},
+
+	/**
 	 * Push a data layer event, after clearing the previous ecommerce object.
 	 *
 	 * Only a GTM snippet creates dataLayer, and none is printed with placement
@@ -1028,6 +1055,9 @@ var pluginTrackrBd = {
 	 * @param object eventData Event.
 	 */
 	_pushDataLayerEvent: function ( eventData ) {
+		if ( eventData.event && ! eventData.event_id ) {
+			eventData.event_id = this.eventId( eventData.event );
+		}
 		window.dataLayer = window.dataLayer || [];
 		window.dataLayer.push( { ecommerce: null } );
 		window.dataLayer.push( eventData );

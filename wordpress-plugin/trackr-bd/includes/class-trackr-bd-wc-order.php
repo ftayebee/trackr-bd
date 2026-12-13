@@ -21,7 +21,7 @@ class Trackr_BD_WC_Order {
 	 * @return void
 	 */
 	public function init() {
-		if ( ! Trackr_BD_Helpers::is_enable_data_layer_custom_event_name() ) {
+		if ( ! Trackr_BD_Helpers::has_woocommerce() || ! Trackr_BD_Helpers::is_enable_data_layer_custom_event_name() ) {
 			return;
 		}
 

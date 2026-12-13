@@ -21,7 +21,7 @@ class Trackr_BD_Webhook_Processing {
 	 * @return void
 	 */
 	public function init() {
-		if ( ! function_exists( 'WC' ) ) {
+		if ( ! Trackr_BD_Helpers::has_woocommerce() ) {
 			return;
 		}
 
@@ -39,50 +39,24 @@ class Trackr_BD_Webhook_Processing {
 			return;
 		}
 
-		if ( TRACKR_BD_FIELD_VALUE_YES !== Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_WEBHOOKS_PROCESSING ) ) {
-			return;
-		}
-
 		$order = wc_get_order( $order_id );
 		if ( ! ( $order instanceof WC_Order ) ) {
 			return;
 		}
 
-		$request = array(
-			'event'     => 'order_paid',
-			'cart_hash' => $order->get_cart_hash(),
-			'ecommerce' => array(
-				'transaction_id'  => esc_attr( Trackr_BD_Advanced_Params::instance()->resolve_transaction_id( $order ) ),
-				'affiliation'     => '',
-				'value'           => Trackr_BD_WC_Helpers::instance()->formatted_price( $order->get_total() ),
-				'tax'             => Trackr_BD_WC_Helpers::instance()->formatted_price( $order->get_total_tax() ),
-				'shipping'        => Trackr_BD_WC_Helpers::instance()->formatted_price( $order->get_shipping_total() ),
-				'currency'        => esc_attr( $order->get_currency() ),
-				'coupon'          => esc_attr( join( ',', $order->get_coupon_codes() ) ),
-				'discount_amount' => Trackr_BD_WC_Helpers::instance()->formatted_price( $order->get_discount_total() ),
-				'items'           => Trackr_BD_WC_Helpers::instance()->get_order_data_layer_items( $order->get_items() ),
-			),
-			'user_data' => Trackr_BD_WC_Helpers::instance()->get_order_user_data( $order ),
-		);
-
-		$request_cookies = Trackr_BD_Helpers::get_request_cookies();
-
-		if ( ! empty( $request_cookies ) ) {
-			$request['cookies'] = $request_cookies;
-
-			if ( isset( $request_cookies['_dcid'] ) ) {
-				$request['client_id'] = $request_cookies['_dcid'];
+		// "When the order is confirmed": the first of processing / completed sends Purchase (if Purchase is on).
+		if ( Trackr_BD_Helpers::is_purchase_on_confirmation() ) {
+			if ( TRACKR_BD_FIELD_VALUE_YES === Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_WEBHOOKS_PURCHASE ) ) {
+				Trackr_BD_WC_Helpers::instance()->send_purchase_webhook_once( $order, 'purchase', 'trackr_bd_purchase_webhook_payload' );
 			}
+			return;
 		}
 
-		/**
-		 * Allows modification of processing order webhook payload.
-		 *
-		 * @param array  $request Webhook payload data.
-		 * @param object $order   WC_Order instance.
-		 */
-		$request = apply_filters( 'trackr_bd_processing_webhook_payload', $request, $order );
+		if ( TRACKR_BD_FIELD_VALUE_YES !== Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_WEBHOOKS_PROCESSING ) ) {
+			return;
+		}
 
-		Trackr_BD_Helpers::send_webhook_request( $request );
+		// The Trackr Webhook Client counts order_paid as a purchase, so an order already sent is not sent again.
+		Trackr_BD_WC_Helpers::instance()->send_purchase_webhook_once( $order, 'order_paid', 'trackr_bd_processing_webhook_payload' );
 	}
 }

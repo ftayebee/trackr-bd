@@ -405,6 +405,9 @@ class Trackr_BD_Helpers {
 	 * @return void
 	 */
 	public static function print_data_layer_event( $data_layer ) {
+		if ( empty( $data_layer['event_id'] ) && ! empty( $data_layer['event'] ) ) {
+			$data_layer['event_id'] = self::event_id( self::get_raw_event_name( $data_layer['event'] ) );
+		}
 		?>
 		<script type="text/javascript">
 			window.dataLayer = window.dataLayer || [];
@@ -474,13 +477,22 @@ class Trackr_BD_Helpers {
 	 * @return array|false|WP_Error The response or WP_Error on failure.
 	 */
 	public static function send_webhook_request( $body ) {
-		$container_url = self::get_option( TRACKR_BD_FIELD_WEBHOOKS_CONTAINER_URL );
-		if ( empty( $container_url ) ) {
+		$server_url = self::get_option( TRACKR_BD_FIELD_WEBHOOKS_CONTAINER_URL );
+		if ( empty( $server_url ) ) {
+			$server_url = self::get_raw_gtm_container_url();
+		}
+
+		$url = self::webhook_url( $server_url );
+		if ( null === $url ) {
 			return false;
 		}
 
+		if ( isset( $body['user_data'] ) && is_array( $body['user_data'] ) ) {
+			$body['user_data'] = self::normalize_user_data_phones( $body['user_data'] );
+		}
+
 		return wp_remote_post(
-			$container_url,
+			$url,
 			array(
 				'headers' => array(
 					'cache-control'           => 'no-cache',
@@ -490,6 +502,20 @@ class Trackr_BD_Helpers {
 				'body'    => wp_json_encode( $body ),
 			)
 		);
+	}
+
+	/**
+	 * The event name without the optional "_trackr" suffix.
+	 *
+	 * @param  string $event_name Event name as pushed.
+	 * @return string
+	 */
+	public static function get_raw_event_name( $event_name ) {
+		$suffix = TRACKR_BD_DATA_LAYER_CUSTOM_EVENT_NAME;
+		if ( substr( $event_name, -strlen( $suffix ) ) === $suffix ) {
+			return substr( $event_name, 0, -strlen( $suffix ) );
+		}
+		return $event_name;
 	}
 
 	/**
@@ -603,5 +629,121 @@ class Trackr_BD_Helpers {
 	 */
 	public static function delete_cache_field( $key ) {
 		delete_transient( $key . '__generated' );
+	}
+
+	/**
+	 * Write a phone number the way Meta and Google match it: digits only, Bangladeshi numbers as 8801XXXXXXXXX.
+	 *
+	 * @param  string $raw Phone number as the shopper typed it.
+	 * @return string Digits, or '' when there are none.
+	 */
+	public static function normalize_bd_phone( $raw ) {
+		$digits = preg_replace( '/\D+/', '', (string) $raw );
+
+		if ( '' === $digits ) {
+			return '';
+		}
+
+		if ( 0 === strpos( $digits, '00' ) ) {
+			$digits = substr( $digits, 2 );
+		}
+
+		if ( 14 === strlen( $digits ) && 0 === strpos( $digits, '8800' ) ) {
+			return '880' . substr( $digits, 4 );
+		}
+
+		if ( 11 === strlen( $digits ) && 0 === strpos( $digits, '01' ) ) {
+			return '88' . $digits;
+		}
+
+		if ( 10 === strlen( $digits ) && 0 === strpos( $digits, '1' ) ) {
+			return '880' . $digits;
+		}
+
+		return $digits;
+	}
+
+	/**
+	 * Normalise every phone field in a user data array (keys ending in "phone").
+	 *
+	 * @param  array $user_data User data.
+	 * @return array
+	 */
+	public static function normalize_user_data_phones( $user_data ) {
+		foreach ( $user_data as $key => $value ) {
+			if ( is_string( $value ) && preg_match( '/phone$/', (string) $key ) ) {
+				$user_data[ $key ] = self::normalize_bd_phone( $value );
+			}
+		}
+
+		return array_filter(
+			$user_data,
+			function( $value ) {
+				return '' !== $value;
+			}
+		);
+	}
+
+	/**
+	 * An event ID shared by the browser and server copies of an event, so Meta counts it once.
+	 *
+	 * @param  string     $event Event name, e.g. purchase.
+	 * @param  string|int $seed  Something both copies know (the order ID); without it the ID is random.
+	 * @return string Letters, digits, dots, dashes and underscores only: safe inside a JS string.
+	 */
+	public static function event_id( $event, $seed = '' ) {
+		$event = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $event );
+		$seed  = preg_replace( '/[^A-Za-z0-9_.-]/', '', (string) $seed );
+
+		if ( '' === $seed ) {
+			$seed = bin2hex( random_bytes( 8 ) );
+		}
+
+		return $event . '_' . $seed;
+	}
+
+	/**
+	 * Where order webhooks go: the server URL plus the Trackr Webhook Client's path.
+	 *
+	 * @param  string $server_url Server URL, e.g. https://data.yoursite.com.
+	 * @return string|null Null when no server URL is set.
+	 */
+	public static function webhook_url( $server_url ) {
+		$server_url = rtrim( trim( (string) $server_url ), '/' );
+
+		if ( '' === $server_url ) {
+			return null;
+		}
+
+		return $server_url . TRACKR_BD_WEBHOOK_PATH;
+	}
+
+	/**
+	 * The shop's Purchase timing setting: checkout (default) or confirmed.
+	 *
+	 * @return string
+	 */
+	public static function purchase_timing() {
+		$value = self::get_option( TRACKR_BD_FIELD_PURCHASE_TIMING, TRACKR_BD_PURCHASE_TIMING_CHECKOUT );
+
+		return TRACKR_BD_PURCHASE_TIMING_CONFIRMED === $value ? TRACKR_BD_PURCHASE_TIMING_CONFIRMED : TRACKR_BD_PURCHASE_TIMING_CHECKOUT;
+	}
+
+	/**
+	 * Whether Purchase waits until the order is confirmed (processing or completed).
+	 *
+	 * @return bool
+	 */
+	public static function is_purchase_on_confirmation() {
+		return TRACKR_BD_PURCHASE_TIMING_CONFIRMED === self::purchase_timing();
+	}
+
+	/**
+	 * Whether WooCommerce is loaded. Every WooCommerce-dependent class checks this first.
+	 *
+	 * @return bool
+	 */
+	public static function has_woocommerce() {
+		return class_exists( 'WooCommerce' );
 	}
 }

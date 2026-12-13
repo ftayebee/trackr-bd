@@ -45,11 +45,16 @@ class Trackr_BD_Admin_Ajax {
 
 		remove_action( 'wp_ajax_trackr_bd_webhook_test', array( $this, 'trackr_bd_webhook_test' ) );
 
-		$this->container_url = Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_WEBHOOKS_CONTAINER_URL );
-		if ( empty( $this->container_url ) ) {
+		$server_url = Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_WEBHOOKS_CONTAINER_URL );
+		if ( empty( $server_url ) ) {
+			$server_url = Trackr_BD_Helpers::get_raw_gtm_container_url();
+		}
+
+		$this->container_url = Trackr_BD_Helpers::webhook_url( $server_url );
+		if ( null === $this->container_url ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'GTM server container URL is required.', 'trackr-bd' ),
+					'message' => __( 'Enter your Trackr BD server URL first.', 'trackr-bd' ),
 				)
 			);
 		}
@@ -112,6 +117,7 @@ class Trackr_BD_Admin_Ajax {
 	private function send_webhook_purchase() {
 		$request = array(
 			'event'     => 'purchase',
+			'event_id'  => Trackr_BD_Helpers::event_id( 'purchase', 'test' ),
 			'ecommerce' => $this->get_ecommerce_data(),
 		);
 
@@ -135,6 +141,7 @@ class Trackr_BD_Admin_Ajax {
 	private function send_webhook_processing() {
 		$request = array(
 			'event'     => 'order_paid',
+			'event_id'  => Trackr_BD_Helpers::event_id( 'purchase', 'test' ),
 			'ecommerce' => $this->get_ecommerce_data(),
 		);
 
@@ -158,6 +165,7 @@ class Trackr_BD_Admin_Ajax {
 	private function send_webhook_completed() {
 		$request = array(
 			'event'     => 'order_completed',
+			'event_id'  => Trackr_BD_Helpers::event_id( 'purchase', 'test' ),
 			'ecommerce' => $this->get_ecommerce_data(),
 		);
 
@@ -181,6 +189,7 @@ class Trackr_BD_Admin_Ajax {
 	private function send_webhook_refund() {
 		$request = array(
 			'event'     => 'refund',
+			'event_id'  => Trackr_BD_Helpers::event_id( 'refund', 'test' ),
 			'ecommerce' => array(
 				'transaction_id' => '358',
 				'value'          => 18.00,

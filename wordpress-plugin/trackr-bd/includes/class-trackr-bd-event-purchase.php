@@ -42,7 +42,12 @@ class Trackr_BD_Event_Purchase {
 	 * @return void
 	 */
 	public function init() {
-		if ( ! Trackr_BD_WC_Helpers::instance()->is_enable_ecommerce() ) {
+		if ( ! Trackr_BD_Helpers::has_woocommerce() || ! Trackr_BD_WC_Helpers::instance()->is_enable_ecommerce() ) {
+			return;
+		}
+
+		// With "when the order is confirmed", only the server sends Purchase, once the shop confirms the order.
+		if ( Trackr_BD_Helpers::is_purchase_on_confirmation() ) {
 			return;
 		}
 
@@ -127,6 +132,7 @@ class Trackr_BD_Event_Purchase {
 
 		$data_layer = array(
 			'event'          => Trackr_BD_Helpers::get_data_layer_event_name( 'purchase' ),
+			'event_id'       => Trackr_BD_Helpers::event_id( 'purchase', $order->get_id() ),
 			'ecomm_pagetype' => 'purchase',
 			'ecommerce'      => array(
 				'transaction_id'  => esc_attr( Trackr_BD_Advanced_Params::instance()->resolve_transaction_id( $order ) ),

@@ -21,7 +21,7 @@ class Trackr_BD_Frontend_Ajax {
 	 * @return void
 	 */
 	public function init() {
-		if ( Trackr_BD_Helpers::is_enable_data_layer_custom_event_name() ) {
+		if ( Trackr_BD_Helpers::has_woocommerce() && Trackr_BD_Helpers::is_enable_data_layer_custom_event_name() ) {
 			add_action( 'wp_ajax_trackr_bd_state_cart_data', array( $this, 'state_cart_data' ) );
 			add_action( 'wp_ajax_nopriv_trackr_bd_state_cart_data', array( $this, 'state_cart_data' ) );
 		}
