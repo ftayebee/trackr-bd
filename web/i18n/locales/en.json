@@ -31,7 +31,8 @@
       "journey": "How a hit travels",
       "tour": "Product",
       "compare": "Compare",
-      "plans": "Plans"
+      "plans": "Plans",
+      "docs": "Docs"
     }
   },
   "footer": {
@@ -48,7 +49,8 @@
       "compare": "How Trackr compares",
       "migrate": "Migrate",
       "security": "Security",
-      "faq": "FAQ"
+      "faq": "FAQ",
+      "docs": "Setup guide"
     },
     "copyright": "© {year} Trackr (working name)",
     "trademark": "Google Tag Manager is a trademark of Google LLC. Trackr is not affiliated with Google.",
@@ -544,5 +546,53 @@
     "itp": "WebKit, Intelligent Tracking Prevention 2.1",
     "easyprivacy": "EasyPrivacy filter list",
     "thirdPartyJs": "web.dev, Loading third-party JavaScript"
+  },
+  "docs": {
+    "title": "Setup guide",
+    "description": "Set up server-side Google Tag Manager with Trackr BD, step by step: GTM server container, your own subdomain, Meta Conversions API and the WordPress plugin.",
+    "intro": "Seven steps take you from nothing to server-side tracking on your own subdomain, with Meta's Conversions API and deduplicated browser and server events. Most shops finish in under an hour; the slowest part is waiting for DNS.",
+    "menu": "Steps",
+    "prev": "Previous",
+    "next": "Next",
+    "stepOf": "Step {n} of {total}",
+    "start": "Start with step 1",
+    "help": "Stuck? Use Help in the app's top bar to email or WhatsApp support.",
+    "steps": {
+      "gtm_server": {
+        "title": "Create a GTM server container",
+        "summary": "Make a server container in Google Tag Manager and copy its config string.",
+        "body": "Trackr BD runs Google's tagging server for you. It needs a **server** container from Google Tag Manager to know which tags to run.\n\n## In Google Tag Manager\n1. Open tagmanager.google.com and choose your account.\n2. Open Admin, then click the plus button to create a container.\n3. Name it after your site, for example yourshop.com server, and choose **Server** as the target platform.\n4. Click Create. When Google asks how to set up the tagging server, choose **Manually provision tagging server**.\n5. Copy the **Container Config** value. It is a long string of letters and numbers.\n\n> Keep the config string private: anyone with it can run your server container. You can find it again any time in Admin, then Container Settings.\n\nYou also need your **web** container, the one already on your site (its ID looks like GTM-XXXXXXX). If you don't have one yet, create a container with Web as the target platform."
+      },
+      "container": {
+        "title": "Create your Trackr container",
+        "summary": "Create the container in Trackr BD, choose Global and save the API key.",
+        "body": "## In Trackr BD\n1. Sign in and click New container.\n2. Give it a name, usually your website.\n3. Choose a region. **Global is recommended for Bangladesh and Asia.** The region can't be changed later.\n4. Paste the Container Config from step 1. You can also add it later on the container page.\n5. Click Create container.\n\nThe page shows **starting** while your tagging server boots, usually within a minute, then **running**.\n\n## Save the API key\nThe container's API key is shown **only once**. Copy it or download it as a text file, then tick **I've saved this key**. The WordPress plugin uses it to connect. If you lose it, make a new key on the container page; the old one stops working."
+      },
+      "domain": {
+        "title": "Connect your own subdomain",
+        "summary": "Point a subdomain like data.yoursite.com at Trackr with one DNS record.",
+        "body": "Tracking from your own subdomain keeps cookies first-party, so Safari and ad blockers drop far fewer events.\n\n## In Trackr BD\n1. On the container page, click **Add custom domain**.\n2. Enter a subdomain of your site, such as data.yoursite.com or sst.yoursite.com. Avoid names ad blockers look for, like tracking or gtm.\n3. Click **Add and check DNS**. Trackr shows the exact record to add: a CNAME from your subdomain to your container's address.\n\n## Add the record where your DNS lives\n- **cPanel:** Zone Editor, then Manage next to your domain, then Add Record. Choose CNAME, enter the name and the target Trackr shows, and save.\n- **Cloudflare:** DNS, then Add record. Choose CNAME, enter the name and target, and set Proxy status to **DNS only** (grey cloud). An orange cloud stops verification.\n- **Other providers:** add a CNAME record with the name and target Trackr shows.\n\nTrackr checks the record by itself. When it is found, Trackr gets an HTTPS certificate for your subdomain and the domain turns **Active**. That usually takes a few minutes; DNS can take up to a few hours to spread.\n\n> Until your domain is active you can test with the container's built-in URL."
+      },
+      "server_url": {
+        "title": "Point GTM at your subdomain",
+        "summary": "Set the server container URL in GTM and add the clients that receive your data.",
+        "body": "## Set the server container URL\n1. In Google Tag Manager, open your **server** container.\n2. Go to Admin, then Container Settings, then Server container URLs, then **Add URL**.\n3. Paste the Server container URL from your Trackr container page. Once your domain is active it is your own subdomain, like https://data.yoursite.com.\n4. Save.\n\n## Load GTM itself from your domain\nAdd the **Google Tag Manager: Web Container** client so gtm.js loads first-party:\n1. In the server container, open Clients, then New.\n2. Choose Google Tag Manager: Web Container.\n3. Add your web container ID (GTM-XXXXXXX) to the allowed container IDs and save.\n\n## Using the WordPress plugin? Add the Trackr Webhook Client\nThe plugin sends orders and refunds straight to your server container. A small client receives them:\n1. Download trackr-webhook-client.tpl from trackr.bd/downloads.\n2. In the server container, open Templates. Under Client Templates click New, open the three-dot menu, choose Import and pick the file. Save.\n3. Open Clients, then New, choose **Trackr Webhook Client** and save.\n\nThen click **Submit** to publish the server container."
+      },
+      "meta": {
+        "title": "Add Meta (Facebook) Conversions API",
+        "summary": "Send events to Meta from the server, and keep the browser Pixel with the same event ID.",
+        "body": "## On the server: the Conversions API tag\n1. In the server container, open Templates, then Search Gallery under Tag Templates.\n2. Add **Conversions API Tag** by facebookincubator.\n3. Open Tags, then New, and choose the Conversions API Tag.\n4. Enter your Pixel ID (Meta Events Manager, Data Sources).\n5. Enter an access token: in Events Manager open your Pixel, then Settings, then Conversions API, and generate a token. Choose the option **without Dataset Quality API**.\n6. For the trigger, create a Custom trigger that fires on Some Events where **Client Name equals GA4**. Make a second one where **Client Name equals Trackr Webhook Client** if you use the WordPress plugin, and add both.\n7. Save.\n\n## In the browser: the Meta Pixel\nKeep the Pixel in your **web** container, and give each event the same event ID the server copy carries. Meta then counts each purchase once and marks it Deduplicated.\n- With the Trackr BD plugin, every ecommerce event in the dataLayer has an event_id. Read it with a Data Layer Variable named event_id and put it in the Pixel tag's Event ID field.\n- Without the plugin, push the same unique ID with each event yourself.\n\nSubmit both containers when you are done."
+      },
+      "install": {
+        "title": "Install on your website",
+        "summary": "Use the Trackr BD WordPress plugin, or paste two snippets on any other site.",
+        "body": "## WordPress and WooCommerce (recommended)\n1. On your Trackr container page, click **Download the WordPress plugin**.\n2. In WordPress, go to Plugins, then Add New, then Upload Plugin. Choose the zip, install and activate it.\n3. Open Settings, then Trackr BD. Paste your container API key and click **Connect**. The plugin fills in your server URL.\n4. Enter your GTM web container ID and save.\n5. Choose when Purchase is sent: **at checkout** (default), or **when the order is confirmed**, which suits cash on delivery shops that confirm orders by phone.\n\nThe plugin loads GTM from your subdomain, sends ecommerce events with an event_id, formats Bangladeshi phone numbers as 880, and sends orders and refunds to your server container.\n\n## Any other site\nPaste the two snippets below, with your server URL and web container ID. The container page in Trackr shows them ready to copy.\n- The first goes as high in the head as possible.\n- The second goes right after the opening body tag.\n\n> Remove the old googletagmanager.com snippet so GTM does not load twice."
+      },
+      "test": {
+        "title": "Test and go live",
+        "summary": "Check events in Meta Test events and GTM Preview, then remove the test code.",
+        "body": "## Watch the events arrive\n1. In Meta Events Manager open your Pixel, then **Test events**, and copy the test code.\n2. Paste it in the Conversions API tag's Test event code field.\n3. In the server container, click **Preview**. In the web container, click Preview too and open your site.\n4. Browse a product, add it to the cart and place a test order.\n5. In Test events, each event should show both Browser and Server, marked **Deduplicated**.\n\nIn Trackr, the Install step ticks itself when the first request arrives. On Pro and Business plans the Requests panel shows each request as it comes in.\n\n## Go live\n1. Remove the test event code from the Conversions API tag.\n2. Submit both containers.\n3. Tick **Test and go live** on your container page.\n\n> If an event is missing, check that its trigger's Client Name matches, and that the server container URL in GTM is your active subdomain."
+      }
+    }
   }
 }

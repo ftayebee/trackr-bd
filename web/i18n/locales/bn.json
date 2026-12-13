@@ -31,7 +31,8 @@
       "journey": "হিট কীভাবে যায়",
       "tour": "প্রোডাক্ট",
       "compare": "তুলনা",
-      "plans": "প্ল্যান"
+      "plans": "প্ল্যান",
+      "docs": "ডকস"
     }
   },
   "footer": {
@@ -48,7 +49,8 @@
       "compare": "অন্যদের সঙ্গে তুলনা",
       "migrate": "মাইগ্রেশন",
       "security": "নিরাপত্তা",
-      "faq": "প্রশ্নোত্তর"
+      "faq": "প্রশ্নোত্তর",
+      "docs": "সেটআপ গাইড"
     },
     "copyright": "© {year} Trackr (অস্থায়ী নাম)",
     "trademark": "Google Tag Manager হলো Google LLC-এর ট্রেডমার্ক। Google-এর সঙ্গে Trackr-এর কোনো সংশ্লিষ্টতা নেই।",
@@ -544,5 +546,53 @@
     "itp": "WebKit, Intelligent Tracking Prevention 2.1",
     "easyprivacy": "EasyPrivacy ফিল্টার লিস্ট",
     "thirdPartyJs": "web.dev, Loading third-party JavaScript"
+  },
+  "docs": {
+    "title": "সেটআপ গাইড",
+    "description": "ধাপে ধাপে Trackr BD দিয়ে সার্ভার-সাইড Google Tag Manager সেটআপ করুন: GTM সার্ভার কন্টেইনার, নিজের সাবডোমেইন, Meta Conversions API আর WordPress প্লাগইন।",
+    "intro": "সাতটি ধাপে শূন্য থেকে নিজের সাবডোমেইনে সার্ভার-সাইড ট্র্যাকিং চালু হবে, সাথে Meta Conversions API আর ডুপ্লিকেট-মুক্ত ব্রাউজার ও সার্ভার ইভেন্ট। বেশিরভাগ শপ এক ঘণ্টার কম সময়ে শেষ করে; সবচেয়ে বেশি সময় লাগে DNS-এর জন্য অপেক্ষায়।",
+    "menu": "ধাপসমূহ",
+    "prev": "আগের ধাপ",
+    "next": "পরের ধাপ",
+    "stepOf": "ধাপ {n} / {total}",
+    "start": "ধাপ 1 দিয়ে শুরু করুন",
+    "help": "আটকে গেছেন? অ্যাপের উপরের বারে Help থেকে ইমেইল বা WhatsApp-এ সাপোর্টে যোগাযোগ করুন।",
+    "steps": {
+      "gtm_server": {
+        "title": "একটি GTM সার্ভার কন্টেইনার তৈরি করুন",
+        "summary": "Google Tag Manager-এ একটি সার্ভার কন্টেইনার বানিয়ে তার config স্ট্রিং কপি করুন।",
+        "body": "Trackr BD আপনার হয়ে Google-এর ট্যাগিং সার্ভার চালায়। কোন ট্যাগ চলবে তা জানতে এর দরকার Google Tag Manager-এর একটি **সার্ভার** কন্টেইনার।\n\n## Google Tag Manager-এ\n1. tagmanager.google.com খুলে আপনার অ্যাকাউন্ট বেছে নিন।\n2. Admin খুলুন, তারপর প্লাস বাটনে ক্লিক করে নতুন কন্টেইনার তৈরি করুন।\n3. সাইটের নামে নাম দিন, যেমন yourshop.com server, আর target platform হিসেবে **Server** বেছে নিন।\n4. Create-এ ক্লিক করুন। ট্যাগিং সার্ভার কীভাবে সেটআপ করবেন জানতে চাইলে **Manually provision tagging server** বেছে নিন।\n5. **Container Config**-এর মানটি কপি করুন। এটি অক্ষর আর সংখ্যার একটি লম্বা স্ট্রিং।\n\n> config স্ট্রিং গোপন রাখুন: এটি যার কাছে থাকবে সে-ই আপনার সার্ভার কন্টেইনার চালাতে পারবে। পরে যেকোনো সময় Admin থেকে Container Settings-এ গিয়ে আবার পাবেন।\n\nআপনার **ওয়েব** কন্টেইনারও লাগবে, যেটি এখন আপনার সাইটে আছে (এর ID দেখতে GTM-XXXXXXX এর মতো)। না থাকলে Web target platform দিয়ে একটি কন্টেইনার তৈরি করুন।"
+      },
+      "container": {
+        "title": "আপনার Trackr কন্টেইনার তৈরি করুন",
+        "summary": "Trackr BD-তে কন্টেইনার তৈরি করুন, Global বেছে নিন আর API key সংরক্ষণ করুন।",
+        "body": "## Trackr BD-তে\n1. সাইন ইন করে New container-এ ক্লিক করুন।\n2. একটি নাম দিন, সাধারণত আপনার ওয়েবসাইটের নাম।\n3. একটি রিজিয়ন বেছে নিন। **বাংলাদেশ ও এশিয়ার জন্য Global রিজিয়ন সুপারিশ করা হয়।** রিজিয়ন পরে বদলানো যায় না।\n4. ধাপ 1-এর Container Config পেস্ট করুন। চাইলে পরে কন্টেইনার পেজেও যোগ করতে পারেন।\n5. Create container-এ ক্লিক করুন।\n\nআপনার ট্যাগিং সার্ভার চালু হওয়ার সময় পেজে **starting** দেখাবে, সাধারণত এক মিনিটের মধ্যে, তারপর **running**।\n\n## API key সংরক্ষণ করুন\nকন্টেইনারের API key **শুধু একবার** দেখানো হয়। এটি কপি করুন বা টেক্সট ফাইল হিসেবে ডাউনলোড করুন, তারপর **I've saved this key** টিক দিন। WordPress প্লাগইন এটি দিয়েই কানেক্ট হয়। হারিয়ে গেলে কন্টেইনার পেজ থেকে নতুন key বানান; পুরনোটি তখনই বন্ধ হয়ে যাবে।"
+      },
+      "domain": {
+        "title": "নিজের সাবডোমেইন যুক্ত করুন",
+        "summary": "একটি DNS রেকর্ড দিয়ে data.yoursite.com এর মতো সাবডোমেইন Trackr-এর দিকে পয়েন্ট করুন।",
+        "body": "নিজের সাবডোমেইন থেকে ট্র্যাকিং করলে কুকি first-party থাকে, তাই Safari আর অ্যাড ব্লকারে অনেক কম ইভেন্ট হারায়।\n\n## Trackr BD-তে\n1. কন্টেইনার পেজে **Add custom domain**-এ ক্লিক করুন।\n2. আপনার সাইটের একটি সাবডোমেইন লিখুন, যেমন data.yoursite.com বা sst.yoursite.com। tracking বা gtm এর মতো নাম এড়িয়ে চলুন, অ্যাড ব্লকার এগুলো খোঁজে।\n3. **Add and check DNS**-এ ক্লিক করুন। Trackr ঠিক কোন রেকর্ড যোগ করতে হবে তা দেখাবে: আপনার সাবডোমেইন থেকে কন্টেইনারের ঠিকানায় একটি CNAME।\n\n## যেখানে আপনার DNS আছে সেখানে রেকর্ডটি যোগ করুন\n- **cPanel:** Zone Editor, তারপর ডোমেইনের পাশে Manage, তারপর Add Record। CNAME বেছে নিয়ে Trackr-এ দেখানো নাম আর টার্গেট লিখে সেভ করুন।\n- **Cloudflare:** DNS, তারপর Add record। CNAME বেছে নিয়ে নাম আর টার্গেট লিখুন, আর Proxy status রাখুন **DNS only** (ধূসর মেঘ)। কমলা মেঘ থাকলে ভেরিফিকেশন হবে না।\n- **অন্য প্রোভাইডার:** Trackr-এ দেখানো নাম আর টার্গেট দিয়ে একটি CNAME রেকর্ড যোগ করুন।\n\nTrackr নিজেই রেকর্ডটি চেক করে। পাওয়া গেলে Trackr আপনার সাবডোমেইনের জন্য HTTPS সার্টিফিকেট নেয় আর ডোমেইনটি **Active** হয়। সাধারণত কয়েক মিনিট লাগে; DNS ছড়াতে কয়েক ঘণ্টা পর্যন্ত লাগতে পারে।\n\n> ডোমেইন active না হওয়া পর্যন্ত কন্টেইনারের built-in URL দিয়ে টেস্ট করতে পারেন।"
+      },
+      "server_url": {
+        "title": "GTM-কে আপনার সাবডোমেইনে পয়েন্ট করুন",
+        "summary": "GTM-এ server container URL সেট করুন আর ডেটা গ্রহণকারী client যোগ করুন।",
+        "body": "## Server container URL সেট করুন\n1. Google Tag Manager-এ আপনার **সার্ভার** কন্টেইনার খুলুন।\n2. Admin, তারপর Container Settings, তারপর Server container URLs, তারপর **Add URL**-এ যান।\n3. Trackr কন্টেইনার পেজ থেকে Server container URL পেস্ট করুন। ডোমেইন active হলে এটি আপনার নিজের সাবডোমেইন, যেমন https://data.yoursite.com।\n4. সেভ করুন।\n\n## GTM নিজেই আপনার ডোমেইন থেকে লোড করুন\ngtm.js যেন first-party হিসেবে লোড হয়, তাই **Google Tag Manager: Web Container** client যোগ করুন:\n1. সার্ভার কন্টেইনারে Clients খুলে New-এ ক্লিক করুন।\n2. Google Tag Manager: Web Container বেছে নিন।\n3. allowed container IDs-এ আপনার ওয়েব কন্টেইনার ID (GTM-XXXXXXX) যোগ করে সেভ করুন।\n\n## WordPress প্লাগইন ব্যবহার করছেন? Trackr Webhook Client যোগ করুন\nপ্লাগইন অর্ডার আর রিফান্ড সরাসরি আপনার সার্ভার কন্টেইনারে পাঠায়। একটি ছোট client এগুলো গ্রহণ করে:\n1. trackr.bd/downloads থেকে trackr-webhook-client.tpl ডাউনলোড করুন।\n2. সার্ভার কন্টেইনারে Templates খুলুন। Client Templates-এর নিচে New-এ ক্লিক করুন, তিন-ডটের মেনু থেকে Import বেছে ফাইলটি দিন। সেভ করুন।\n3. Clients খুলে New-এ ক্লিক করুন, **Trackr Webhook Client** বেছে নিয়ে সেভ করুন।\n\nতারপর **Submit**-এ ক্লিক করে সার্ভার কন্টেইনার পাবলিশ করুন।"
+      },
+      "meta": {
+        "title": "Meta (Facebook) Conversions API যোগ করুন",
+        "summary": "সার্ভার থেকে Meta-তে ইভেন্ট পাঠান, আর একই event ID দিয়ে ব্রাউজারের Pixel রাখুন।",
+        "body": "## সার্ভারে: Conversions API ট্যাগ\n1. সার্ভার কন্টেইনারে Templates খুলুন, তারপর Tag Templates-এর নিচে Search Gallery।\n2. facebookincubator-এর **Conversions API Tag** যোগ করুন।\n3. Tags খুলে New-এ ক্লিক করুন আর Conversions API Tag বেছে নিন।\n4. আপনার Pixel ID দিন (Meta Events Manager-এর Data Sources-এ পাবেন)।\n5. একটি access token দিন: Events Manager-এ আপনার Pixel খুলুন, তারপর Settings, তারপর Conversions API, আর একটি token তৈরি করুন। **without Dataset Quality API** অপশনটি বেছে নিন।\n6. ট্রিগার হিসেবে একটি Custom ট্রিগার বানান যা Some Events-এ চলবে যেখানে **Client Name equals GA4**। WordPress প্লাগইন ব্যবহার করলে আরেকটি বানান যেখানে **Client Name equals Trackr Webhook Client**, আর দুটোই যোগ করুন।\n7. সেভ করুন।\n\n## ব্রাউজারে: Meta Pixel\nPixel আপনার **ওয়েব** কন্টেইনারেই রাখুন, আর প্রতিটি ইভেন্টে সার্ভারের কপির মতো একই event ID দিন। তাহলে Meta প্রতিটি পারচেস একবারই গোনে আর Deduplicated চিহ্ন দেয়।\n- Trackr BD প্লাগইন থাকলে dataLayer-এর প্রতিটি ইকমার্স ইভেন্টে একটি event_id থাকে। event_id নামের একটি Data Layer Variable দিয়ে এটি পড়ুন আর Pixel ট্যাগের Event ID ঘরে দিন।\n- প্লাগইন না থাকলে প্রতিটি ইভেন্টের সাথে নিজেই একই ইউনিক ID পুশ করুন।\n\nশেষ হলে দুটো কন্টেইনারই Submit করুন।"
+      },
+      "install": {
+        "title": "আপনার ওয়েবসাইটে ইনস্টল করুন",
+        "summary": "Trackr BD WordPress প্লাগইন ব্যবহার করুন, অথবা অন্য যেকোনো সাইটে দুটি স্নিপেট পেস্ট করুন।",
+        "body": "## WordPress আর WooCommerce (সুপারিশকৃত)\n1. Trackr কন্টেইনার পেজে **Download the WordPress plugin**-এ ক্লিক করুন।\n2. WordPress-এ Plugins, তারপর Add New, তারপর Upload Plugin-এ যান। zip ফাইলটি বেছে ইনস্টল ও অ্যাক্টিভেট করুন।\n3. Settings, তারপর Trackr BD খুলুন। কন্টেইনারের API key পেস্ট করে **Connect**-এ ক্লিক করুন। প্লাগইন নিজেই আপনার server URL বসিয়ে দেবে।\n4. আপনার GTM ওয়েব কন্টেইনার ID লিখে সেভ করুন।\n5. Purchase কখন পাঠানো হবে বেছে নিন: **at checkout** (ডিফল্ট), অথবা **when the order is confirmed**, যা ফোনে অর্ডার কনফার্ম করা ক্যাশ অন ডেলিভারি শপের জন্য ভালো।\n\nপ্লাগইন আপনার সাবডোমেইন থেকে GTM লোড করে, event_id সহ ইকমার্স ইভেন্ট পাঠায়, বাংলাদেশি ফোন নম্বর 880 ফরম্যাটে সাজায়, আর অর্ডার ও রিফান্ড আপনার সার্ভার কন্টেইনারে পাঠায়।\n\n## অন্য যেকোনো সাইট\nনিচের দুটি স্নিপেট আপনার server URL আর ওয়েব কন্টেইনার ID দিয়ে পেস্ট করুন। Trackr-এর কন্টেইনার পেজে এগুলো কপি করার জন্য তৈরি থাকে।\n- প্রথমটি head-এর যত উপরে সম্ভব বসান।\n- দ্বিতীয়টি body ট্যাগ খোলার ঠিক পরে বসান।\n\n> পুরনো googletagmanager.com স্নিপেট সরিয়ে দিন, যেন GTM দুবার লোড না হয়।"
+      },
+      "test": {
+        "title": "টেস্ট করে লাইভ করুন",
+        "summary": "Meta Test events আর GTM Preview-তে ইভেন্ট দেখুন, তারপর টেস্ট কোড সরিয়ে দিন।",
+        "body": "## ইভেন্ট আসা দেখুন\n1. Meta Events Manager-এ আপনার Pixel খুলুন, তারপর **Test events**, আর টেস্ট কোডটি কপি করুন।\n2. এটি Conversions API ট্যাগের Test event code ঘরে পেস্ট করুন।\n3. সার্ভার কন্টেইনারে **Preview**-এ ক্লিক করুন। ওয়েব কন্টেইনারেও Preview-এ ক্লিক করে আপনার সাইট খুলুন।\n4. একটি প্রোডাক্ট দেখুন, কার্টে যোগ করুন আর একটি টেস্ট অর্ডার দিন।\n5. Test events-এ প্রতিটি ইভেন্টে Browser আর Server দুটোই দেখাবে, আর **Deduplicated** চিহ্ন থাকবে।\n\nপ্রথম রিকোয়েস্ট এলে Trackr-এ Install ধাপটি নিজেই টিক হয়ে যায়। Pro আর Business প্ল্যানে Requests প্যানেলে প্রতিটি রিকোয়েস্ট আসার সাথে সাথে দেখা যায়।\n\n## লাইভ করুন\n1. Conversions API ট্যাগ থেকে test event code সরিয়ে দিন।\n2. দুটো কন্টেইনারই Submit করুন।\n3. কন্টেইনার পেজে **Test and go live** টিক দিন।\n\n> কোনো ইভেন্ট না এলে দেখুন ট্রিগারের Client Name মিলছে কি না, আর GTM-এ server container URL আপনার active সাবডোমেইন কি না।"
+      }
+    }
   }
 }

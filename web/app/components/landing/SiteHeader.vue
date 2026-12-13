@@ -4,6 +4,10 @@ const { t, locale } = useI18n()
 // It also steps aside between lg and xl, where the centred section nav needs the room.
 const signInFrom = computed(() => (locale.value === 'bn' ? 'min-[400px]:inline-flex' : 'min-[360px]:inline-flex'))
 const localePath = useLocalePath()
+const route = useRoute()
+// On the landing page the section links scroll; elsewhere (the docs) they go back to that section of the home page.
+const onHome = computed(() => route.path === localePath('/'))
+const sectionHref = (id: string) => (onHome.value ? `#${id}` : `${localePath('/')}#${id}`)
 const links = computed(() => [
   { id: 'journey', label: t('header.nav.journey') },
   { id: 'tour', label: t('header.nav.tour') },
@@ -109,7 +113,7 @@ onBeforeUnmount(() => cleanup?.())
           <li v-for="(l, i) in links" :key="l.id">
             <a
               :ref="(el) => { linkEls[i] = el as HTMLElement | null }"
-              :href="`#${l.id}`"
+              :href="sectionHref(l.id)"
               :aria-current="active === l.id ? 'location' : undefined"
               class="nav-link relative block rounded-full px-3.5 py-2 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none"
               :class="active === l.id ? 'text-fg' : 'text-muted hover:text-fg'"
@@ -119,6 +123,7 @@ onBeforeUnmount(() => cleanup?.())
       </nav>
 
       <div class="flex items-center justify-self-end gap-1.5 sm:gap-2">
+        <NuxtLink :to="localePath('/docs')" class="btn hidden px-3 text-muted hover:text-fg md:inline-flex" data-testid="docs-link">{{ t('header.nav.docs') }}</NuxtLink>
         <LandingLangSwitch />
         <NuxtLink to="/login" class="btn hidden px-3 text-muted hover:text-fg lg:hidden xl:inline-flex" :class="signInFrom">{{ t('common.signIn') }}</NuxtLink>
         <NuxtLink to="/register" class="btn-primary px-3.5 py-2">{{ t('common.startFree') }}</NuxtLink>

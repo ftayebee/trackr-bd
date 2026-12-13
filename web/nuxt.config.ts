@@ -1,4 +1,8 @@
 import tailwindcss from '@tailwindcss/vite'
+import { DOC_STEPS } from './app/data/docs/steps'
+
+// The setup guide's pages in both languages, prerendered as static HTML.
+const docsRoutes = ['', '/bn'].flatMap(prefix => [`${prefix}/docs`, ...DOC_STEPS.map(s => `${prefix}/docs/${s.slug}`)])
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -16,9 +20,9 @@ export default defineNuxtConfig({
   // The OG PNG is prerendered at build time; zeroRuntime drops the runtime renderer (satori, sharp) from the server bundle.
   ogImage: { zeroRuntime: true, defaults: { width: 1200, height: 630 } },
   // Auth screens are kept out of the index with noindex (routeRules) and the sitemap, not Disallow: a blocked URL cannot show its noindex.
-  // autoI18n off: only the landing page is localised, so there is no /bn/app to disallow.
+  // autoI18n off: only the landing page and /docs are localised, so there is no /bn/app to disallow.
   robots: { disallow: ['/app', '/admin', '/__tabs-fixture'], autoI18n: false },
-  // One sitemap (not one per locale) listing / and /bn, each with its hreflang alternates.
+  // One sitemap (not one per locale) listing /, /bn and the docs in both languages, each with its hreflang alternates.
   sitemap: { sitemaps: false, exclude: ['/app/**', '/admin', '/admin/**', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/two-factor', '/invitations/**', '/__tabs-fixture'] },
   // Images are prerendered into /_ipx at build time. ipxStatic serves only those files and registers no runtime image
   // transformer, so arbitrary resize/format requests cannot reach the server.
@@ -40,18 +44,19 @@ export default defineNuxtConfig({
     experimental: { prerenderMessages: true },
   },
   hooks: {
-    // Only the landing page is localised. Marking every other page `i18n: false` keeps /login, /register, /app/**
-    // and the rest at their English-only URLs, with no /bn/... copies.
+    // Only the landing page and the setup guide (/docs) are localised. Marking every other page `i18n: false` keeps
+    // /login, /register, /app/** and the rest at their English-only URLs, with no /bn/... copies.
     'pages:extend'(pages) {
       const optOut = (list: typeof pages) => {
         for (const page of list) {
-          if (page.path !== '/') page.meta = { ...page.meta, i18n: false }
+          if (page.path !== '/' && !page.path.startsWith('/docs')) page.meta = { ...page.meta, i18n: false }
           if (page.children?.length) optOut(page.children)
         }
       }
       optOut(pages)
     },
   },
+  nitro: { prerender: { routes: docsRoutes } },
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
 
@@ -89,6 +94,7 @@ export default defineNuxtConfig({
     // Marketing pages render on the server; the dashboard and auth screens are client-only.
     '/': { prerender: true },
     '/bn': { prerender: true },
+    ...Object.fromEntries(docsRoutes.map(r => [r, { prerender: true }])),
     '/app/**': { ssr: false, robots: false },
     '/admin': { ssr: false, robots: false },
     '/admin/**': { ssr: false, robots: false },

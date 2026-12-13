@@ -1,8 +1,26 @@
 import { test, expect } from '@playwright/test'
 import { FAQ_IDS } from '../../app/data/landing/faq'
+import { DOC_STEPS } from '../../app/data/docs/steps'
 import { LOCALES, makeT, PATHS } from '../messages'
 
 test.describe('SEO on the built landing page', () => {
+  for (const locale of LOCALES) {
+    test(`docs page has its language, canonical and hreflang (${locale})`, async ({ page }) => {
+      const prefix = locale === 'bn' ? '/bn' : ''
+      await page.goto(`${prefix}/docs/connect-domain`)
+      await expect(page.locator('html')).toHaveAttribute('lang', locale)
+      await expect(page.locator('h1')).toHaveText(makeT(locale)('docs.steps.domain.title'))
+      await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', `https://trackr.bd${prefix}/docs/connect-domain`)
+      const alternates = await page.locator('link[rel=alternate][hreflang]').evaluateAll(els =>
+        Object.fromEntries(els.map(e => [e.getAttribute('hreflang'), e.getAttribute('href')])))
+      expect(alternates).toEqual({
+        'en': 'https://trackr.bd/docs/connect-domain',
+        'bn': 'https://trackr.bd/bn/docs/connect-domain',
+        'x-default': 'https://trackr.bd/docs/connect-domain',
+      })
+    })
+  }
+
   for (const locale of LOCALES) {
     test(`JSON-LD parses, has FAQPage and one Question per FAQ item (${locale})`, async ({ page }) => {
       await page.goto(PATHS[locale])
@@ -61,7 +79,7 @@ test.describe('SEO on the built landing page', () => {
     expect(d?.toLowerCase()).not.toContain('auto-upgrade')
   })
 
-  test('sitemap lists / and /bn, and not /app', async ({ request }, info) => {
+  test('sitemap lists /, /bn and the docs in both languages, and not /app', async ({ request }, info) => {
     test.skip(info.project.name !== 'desktop', 'static resource, checked once')
     const res = await request.get('/sitemap.xml')
     expect(res.status()).toBe(200)
@@ -69,7 +87,14 @@ test.describe('SEO on the built landing page', () => {
     const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname)
     expect(paths).toContain('/')
     expect(paths).toContain('/bn')
-    expect(paths.filter(p => p.startsWith('/bn/'))).toEqual([])
+    // Only the docs exist in Bangla below /bn.
+    expect(paths.filter(p => p.startsWith('/bn/') && !p.startsWith('/bn/docs'))).toEqual([])
+    for (const step of DOC_STEPS) {
+      expect(paths).toContain(`/docs/${step.slug}`)
+      expect(paths).toContain(`/bn/docs/${step.slug}`)
+    }
+    expect(paths).toContain('/docs')
+    expect(paths).toContain('/bn/docs')
     expect(xml).toContain('<xhtml:link rel="alternate" href="https://trackr.bd/bn" hreflang="bn" />')
     expect(xml).toContain('<xhtml:link rel="alternate" href="https://trackr.bd/" hreflang="x-default" />')
     expect(paths.filter(p => p.startsWith('/app'))).toEqual([])

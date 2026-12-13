@@ -1,6 +1,10 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const year = new Date().getFullYear()
+const localePath = useLocalePath()
+const route = useRoute()
+// Section links scroll on the landing page and go back to it from other pages (the docs).
+const home = computed(() => (route.path === localePath('/') ? '' : localePath('/')))
 
 // Every link points at a section of this page or an existing route; the footer adds no pages of its own.
 const columns = computed(() => [
@@ -8,26 +12,27 @@ const columns = computed(() => [
     id: 'product',
     title: t('footer.product'),
     links: [
-      { href: '#journey', label: t('footer.links.journey') },
-      { href: '#tour', label: t('footer.links.tour') },
-      { href: '#integrations', label: t('footer.links.integrations') },
-      { href: '#plans', label: t('footer.links.plans') },
+      { href: `${home.value}#journey`, label: t('footer.links.journey') },
+      { href: `${home.value}#tour`, label: t('footer.links.tour') },
+      { href: `${home.value}#integrations`, label: t('footer.links.integrations') },
+      { href: `${home.value}#plans`, label: t('footer.links.plans') },
     ],
   },
   {
     id: 'compare',
     title: t('footer.compare'),
     links: [
-      { href: '#compare', label: t('footer.links.compare') },
-      { href: '#migrate', label: t('footer.links.migrate') },
+      { href: `${home.value}#compare`, label: t('footer.links.compare') },
+      { href: `${home.value}#migrate`, label: t('footer.links.migrate') },
     ],
   },
   {
     id: 'resources',
     title: t('footer.resources'),
     links: [
-      { href: '#security', label: t('footer.links.security') },
-      { href: '#faq', label: t('footer.links.faq') },
+      { href: `${home.value}#security`, label: t('footer.links.security') },
+      { href: `${home.value}#faq`, label: t('footer.links.faq') },
+      { to: localePath('/docs'), label: t('footer.links.docs') },
     ],
   },
   {
