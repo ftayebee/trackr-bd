@@ -83,7 +83,7 @@ class ReconcileContainers extends Command
                 } else {
                     continue;
                 }
-            } elseif ($live && $port && $provisioner->isHealthy($port)) {
+            } elseif ($live && $port && $provisioner->isHealthy($container->public_id, $port)) {
                 $done = $this->guarded($container, ContainerStatus::Error, [
                     'status' => ContainerStatus::Running->value,
                     'status_reason' => null,

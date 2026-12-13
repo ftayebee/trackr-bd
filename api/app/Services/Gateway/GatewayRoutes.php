@@ -6,6 +6,7 @@ use App\Enums\ContainerStatus;
 use App\Enums\DomainStatus;
 use App\Models\Container;
 use App\Models\Domain;
+use App\Services\Runtime\DockerProvisioner;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -29,7 +30,7 @@ class GatewayRoutes
             'state' => $state,
             'limit_state' => $container->limit_state ?? 'ok',
             'upstream' => $state === ContainerStatus::Running->value && $port
-                ? config('platform.docker.bind_host').':'.$port
+                ? DockerProvisioner::address($container->public_id, (int) $port)
                 : '',
         ];
     }

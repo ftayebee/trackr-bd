@@ -58,7 +58,7 @@ class DockerProvisioner implements ContainerProvisioner
             $this->docker->ensureNetwork(config('platform.docker.network'));
             $this->docker->removeIfExists($name);
             $port = $this->startOnFreePort($container, $name, $image);
-            $failure = $this->waitUntilHealthy($name, $port);
+            $failure = $this->waitUntilHealthy($container->public_id, $port);
         } catch (DockerUnavailable $e) {
             Log::warning('Docker unavailable during provisioning', ['container' => $container->public_id, 'error' => $e->getMessage()]);
             $this->transition($container, ContainerStatus::Error, 'Docker is not reachable on this machine.', null);
@@ -92,11 +92,19 @@ class DockerProvisioner implements ContainerProvisioner
         return false;
     }
 
+    /** host:port at which the API and the gateway reach this container's tagging server. */
+    public static function address(string $publicId, int $port): string
+    {
+        return config('platform.docker.reach') === 'network'
+            ? self::containerName($publicId).':8080'
+            : config('platform.docker.bind_host').':'.$port;
+    }
+
     /** True when the container answers /healthz. Used by the reconciler. */
-    public function isHealthy(int $port): bool
+    public function isHealthy(string $publicId, int $port): bool
     {
         try {
-            return Http::timeout(2)->get('http://'.config('platform.docker.bind_host').":{$port}/healthz")->successful();
+            return Http::timeout(2)->get('http://'.self::address($publicId, $port).'/healthz')->successful();
         } catch (ConnectionException) {
             return false;
         }
@@ -230,13 +238,14 @@ class DockerProvisioner implements ContainerProvisioner
     }
 
     /** Null when healthy, otherwise a short technical reason. */
-    private function waitUntilHealthy(string $name, int $port): ?string
+    private function waitUntilHealthy(string $publicId, int $port): ?string
     {
+        $name = self::containerName($publicId);
         $timeout = (int) config('platform.docker.ready_timeout');
         $deadline = now()->addSeconds($timeout);
 
         while (now()->lt($deadline)) {
-            if ($this->isHealthy($port)) {
+            if ($this->isHealthy($publicId, $port)) {
                 return null;
             }
             $state = $this->docker->state($name);

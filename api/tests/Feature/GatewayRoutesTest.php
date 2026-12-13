@@ -47,6 +47,14 @@ class GatewayRoutesTest extends TestCase
         ], app(GatewayRoutes::class)->routeFor($container));
     }
 
+    public function test_network_reach_routes_to_the_container_name(): void
+    {
+        config(['platform.docker.reach' => 'network']);
+        $container = $this->runningContainer();
+
+        $this->assertSame("trackr-{$container->public_id}:8080", app(GatewayRoutes::class)->routeFor($container)['upstream']);
+    }
+
     public function test_route_for_non_running_container_has_empty_upstream(): void
     {
         $container = $this->runningContainer();

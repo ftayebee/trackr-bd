@@ -53,6 +53,11 @@ return [
         'image' => env('SGTM_IMAGE', 'gcr.io/cloud-tagging-10302018/gtm-cloud-image@sha256:59ef3fa649e2aebf831e354d42454cf80700a445bd9199acc3fcdd0a30fa3749'),
         'network' => env('DOCKER_NETWORK', 'trackr'),
         'bind_host' => env('DOCKER_BIND_HOST', '127.0.0.1'),
+        // How the API and the gateway reach a tagging server: 'published' = bind_host and
+        // the published port (API outside Docker, e.g. local dev); 'network' = the
+        // container's name on the runtime network, port 8080 (API and gateway in Docker;
+        // also works where a host firewall drops bridge-to-host traffic).
+        'reach' => env('DOCKER_REACH', 'published'),
         'ready_timeout' => (int) env('SGTM_READY_TIMEOUT', 120),
         // Each container gets a fixed host port from this range (127.0.0.1 only).
         'port_range' => [(int) env('SGTM_PORT_MIN', 20000), (int) env('SGTM_PORT_MAX', 29999)],

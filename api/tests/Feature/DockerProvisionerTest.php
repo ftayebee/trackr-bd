@@ -126,6 +126,24 @@ class DockerProvisionerTest extends TestCase
         $this->assertSame('127.0.0.1:20000', $route['upstream']);
     }
 
+    public function test_network_reach_checks_health_and_routes_by_container_name(): void
+    {
+        // On a server whose host firewall drops bridge-to-host traffic, only the
+        // container's own name on the runtime network is reachable from the API and gateway.
+        config(['platform.docker.reach' => 'network']);
+        Http::fake([
+            '127.0.0.1:*' => Http::response('blocked', 503),
+            'trackr-*:8080/healthz' => Http::response('ok'),
+        ]);
+
+        $container = $this->provision($this->containerWithConfig());
+
+        $this->assertSame(ContainerStatus::Running, $container->status);
+        $this->assertSame(20000, $container->runtime['port'], 'the port is still published for local tools');
+        $this->assertSame("trackr-{$container->public_id}:8080", $this->bus()->routes[$container->builtinHost()]['upstream']);
+        Http::assertSent(fn ($request) => $request->url() === "http://trackr-{$container->public_id}:8080/healthz");
+    }
+
     public function test_unready_container_becomes_error_with_scrubbed_logs_and_is_removed(): void
     {
         Http::fake(['127.0.0.1:*/healthz' => Http::response('', 503)]);
