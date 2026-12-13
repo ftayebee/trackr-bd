@@ -19,6 +19,8 @@ export type CompareCell =
 
 const cell = (key: string, params?: Record<string, string>): CompareCell => ({ key, params })
 const FREE_REQUESTS = shortCount(PLANS.find(p => p.code === 'free')!.requests)
+/** The smallest plan that covers the row's ~500k requests a month. */
+const PLAN_500K = PLANS.find(p => p.requests >= 500_000)!
 
 export const COMPARE: {
   checkedOn: string
@@ -37,7 +39,7 @@ export const COMPARE: {
     {
       id: 'around500k',
       cells: [
-        cell('proPrice', { price: `$${PLANS.find(p => p.code === 'pro')!.usdMonth}` }),
+        cell('planPrice', { plan: PLAN_500K.name, price: `৳${PLAN_500K.bdtMonth.toLocaleString('en-US')}` }),
         cell('billedYearly', { price: '$17' }),
         cell('tierBilledYearly', { tier: '750k', price: '€22' }),
         cell('approxUsd', { price: '৳1,200', usd: '$10' }),

@@ -357,7 +357,7 @@
       "tierBilledYearly": "{tier}: {price}/mo billed yearly",
       "approxUsd": "{price}/mo (about {usd})",
       "notShownPublicly": "Not shown publicly",
-      "proPrice": "Pro, {price}/mo"
+      "planPrice": "{plan}, {price}/mo"
     },
     "sourceNames": {
       "pricing": "{name} pricing",
@@ -387,11 +387,12 @@
   "plans": {
     "eyebrow": "Plans",
     "title": "Limits first. Simple monthly pricing.",
-    "lede": "Every plan has the same features; you pay for traffic, custom domains and log history. Taka amounts are approximate, at today's rate.",
+    "lede": "Every plan has the same features; you pay for traffic, custom domains and log history. Prices are in taka; card payments are in dollars.",
     "blurbs": {
       "free": "One site, getting started.",
-      "pro": "Production traffic and debugging.",
-      "business": "Many sites, one workspace."
+      "pro": "One store with production traffic.",
+      "plus": "Growing stores: more traffic, three domains.",
+      "business": "High traffic, longest logs, two instances."
     },
     "requestsPerMonth": "requests / month",
     "customDomains": "custom domains",
@@ -409,11 +410,20 @@
     "formula": "visitors × {pages} pages × {perPage} requests",
     "builtIn": "Every container gets a built-in URL, on every plan.",
     "perMonth": "/ month",
-    "approxBdt": "about ৳{amount} a month",
-    "perYear": "or {price} a year (2 months free)",
+    "perYear": "or ৳{price} a year (2 months free)",
     "freeForever": "free, no card needed",
     "choose": "Choose {plan}",
-    "chooseAria": "Start on the {plan} plan"
+    "chooseAria": "Start on the {plan} plan",
+    "mostPopular": "Most popular",
+    "perThousand": "৳{amount} per 1k requests",
+    "byCard": "{price} a month by card",
+    "enterprise": {
+      "title": "Enterprise",
+      "from": "from ৳{amount} a month",
+      "body": "{requests}+ requests a month, with custom domains, log history and uptime set for you.",
+      "cta": "Contact us",
+      "ctaAria": "Contact us about an Enterprise plan"
+    }
   },
   "security": {
     "eyebrow": "Security",
@@ -595,7 +605,7 @@
       "test": {
         "title": "Test and go live",
         "summary": "Check events in Meta Test events and GTM Preview, then remove the test code.",
-        "body": "## Watch the events arrive\n1. In Meta Events Manager open your Pixel, then **Test events**, and copy the test code.\n2. Paste it in the Conversions API tag's Test event code field.\n3. In the server container, click **Preview**. In the web container, click Preview too and open your site.\n4. Browse a product, add it to the cart and place a test order.\n5. In Test events, each event should show both Browser and Server, marked **Deduplicated**.\n\nIn Trackr, the Install step ticks itself when the first request arrives. On Pro and Business plans the Requests panel shows each request as it comes in.\n\n## Go live\n1. Remove the test event code from the Conversions API tag.\n2. Submit both containers.\n3. Tick **Test and go live** on your container page.\n\n> If an event is missing, check that its trigger's Client Name matches, and that the server container URL in GTM is your active subdomain."
+        "body": "## Watch the events arrive\n1. In Meta Events Manager open your Pixel, then **Test events**, and copy the test code.\n2. Paste it in the Conversions API tag's Test event code field.\n3. In the server container, click **Preview**. In the web container, click Preview too and open your site.\n4. Browse a product, add it to the cart and place a test order.\n5. In Test events, each event should show both Browser and Server, marked **Deduplicated**.\n\nIn Trackr, the Install step ticks itself when the first request arrives. On Pro, Plus and Business plans the Requests panel shows each request as it comes in.\n\n## Go live\n1. Remove the test event code from the Conversions API tag.\n2. Submit both containers.\n3. Tick **Test and go live** on your container page.\n\n> If an event is missing, check that its trigger's Client Name matches, and that the server container URL in GTM is your active subdomain."
       }
     }
   }

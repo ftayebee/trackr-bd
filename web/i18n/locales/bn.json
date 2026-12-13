@@ -357,7 +357,7 @@
       "tierBilledYearly": "{tier}: {price}/মাস, বার্ষিক বিলিংয়ে",
       "approxUsd": "{price}/মাস (প্রায় {usd})",
       "notShownPublicly": "প্রকাশ্যে দেখানো হয় না",
-      "proPrice": "Pro, {price}/মাস"
+      "planPrice": "{plan}, {price}/মাস"
     },
     "sourceNames": {
       "pricing": "{name}-এর দাম",
@@ -387,11 +387,12 @@
   "plans": {
     "eyebrow": "প্ল্যান",
     "title": "আগে লিমিট। সহজ মাসিক দাম।",
-    "lede": "সব প্ল্যানে একই ফিচার; আপনি দেন ট্রাফিক, কাস্টম ডোমেইন আর লগ ইতিহাসের জন্য। টাকার অঙ্ক আজকের রেটে আনুমানিক।",
+    "lede": "সব প্ল্যানে একই ফিচার; আপনি দেন ট্রাফিক, কাস্টম ডোমেইন আর লগ ইতিহাসের জন্য। দাম টাকায়; কার্ডে পেমেন্ট ডলারে।",
     "blurbs": {
       "free": "একটি সাইট, শুরু করার জন্য।",
-      "pro": "প্রোডাকশন ট্রাফিক আর ডিবাগিং।",
-      "business": "অনেক সাইট, এক workspace।"
+      "pro": "প্রোডাকশন ট্রাফিকসহ একটি স্টোর।",
+      "plus": "বাড়তে থাকা স্টোর: বেশি ট্রাফিক, তিনটি ডোমেইন।",
+      "business": "বেশি ট্রাফিক, সবচেয়ে লম্বা লগ, দুটি instance।"
     },
     "requestsPerMonth": "request / মাস",
     "customDomains": "কাস্টম ডোমেইন",
@@ -409,11 +410,20 @@
     "formula": "ভিজিটর × {pages} পেজ × {perPage} request",
     "builtIn": "প্রতিটি প্ল্যানে প্রতিটি container পায় একটি built-in URL।",
     "perMonth": "/ মাস",
-    "approxBdt": "মাসে প্রায় ৳{amount}",
-    "perYear": "অথবা বছরে {price} (2 মাস ফ্রি)",
+    "perYear": "অথবা বছরে ৳{price} (2 মাস ফ্রি)",
     "freeForever": "ফ্রি, কার্ড লাগবে না",
     "choose": "{plan} বেছে নিন",
-    "chooseAria": "{plan} প্ল্যানে শুরু করুন"
+    "chooseAria": "{plan} প্ল্যানে শুরু করুন",
+    "mostPopular": "সবচেয়ে জনপ্রিয়",
+    "perThousand": "প্রতি 1k request-এ ৳{amount}",
+    "byCard": "কার্ডে মাসে {price}",
+    "enterprise": {
+      "title": "Enterprise",
+      "from": "মাসে ৳{amount} থেকে",
+      "body": "মাসে {requests}+ request; কাস্টম ডোমেইন, লগ ইতিহাস আর আপটাইম আপনার জন্য ঠিক করা।",
+      "cta": "যোগাযোগ করুন",
+      "ctaAria": "Enterprise প্ল্যান নিয়ে যোগাযোগ করুন"
+    }
   },
   "security": {
     "eyebrow": "নিরাপত্তা",
@@ -595,7 +605,7 @@
       "test": {
         "title": "টেস্ট করে লাইভ করুন",
         "summary": "Meta Test events আর GTM Preview-তে ইভেন্ট দেখুন, তারপর টেস্ট কোড সরিয়ে দিন।",
-        "body": "## ইভেন্ট আসা দেখুন\n1. Meta Events Manager-এ আপনার Pixel খুলুন, তারপর **Test events**, আর টেস্ট কোডটি কপি করুন।\n2. এটি Conversions API ট্যাগের Test event code ঘরে পেস্ট করুন।\n3. সার্ভার কন্টেইনারে **Preview**-এ ক্লিক করুন। ওয়েব কন্টেইনারেও Preview-এ ক্লিক করে আপনার সাইট খুলুন।\n4. একটি প্রোডাক্ট দেখুন, কার্টে যোগ করুন আর একটি টেস্ট অর্ডার দিন।\n5. Test events-এ প্রতিটি ইভেন্টে Browser আর Server দুটোই দেখাবে, আর **Deduplicated** চিহ্ন থাকবে।\n\nপ্রথম রিকোয়েস্ট এলে Trackr-এ Install ধাপটি নিজেই টিক হয়ে যায়। Pro আর Business প্ল্যানে Requests প্যানেলে প্রতিটি রিকোয়েস্ট আসার সাথে সাথে দেখা যায়।\n\n## লাইভ করুন\n1. Conversions API ট্যাগ থেকে test event code সরিয়ে দিন।\n2. দুটো কন্টেইনারই Submit করুন।\n3. কন্টেইনার পেজে **Test and go live** টিক দিন।\n\n> কোনো ইভেন্ট না এলে দেখুন ট্রিগারের Client Name মিলছে কি না, আর GTM-এ server container URL আপনার active সাবডোমেইন কি না।"
+        "body": "## ইভেন্ট আসা দেখুন\n1. Meta Events Manager-এ আপনার Pixel খুলুন, তারপর **Test events**, আর টেস্ট কোডটি কপি করুন।\n2. এটি Conversions API ট্যাগের Test event code ঘরে পেস্ট করুন।\n3. সার্ভার কন্টেইনারে **Preview**-এ ক্লিক করুন। ওয়েব কন্টেইনারেও Preview-এ ক্লিক করে আপনার সাইট খুলুন।\n4. একটি প্রোডাক্ট দেখুন, কার্টে যোগ করুন আর একটি টেস্ট অর্ডার দিন।\n5. Test events-এ প্রতিটি ইভেন্টে Browser আর Server দুটোই দেখাবে, আর **Deduplicated** চিহ্ন থাকবে।\n\nপ্রথম রিকোয়েস্ট এলে Trackr-এ Install ধাপটি নিজেই টিক হয়ে যায়। Pro, Plus আর Business প্ল্যানে Requests প্যানেলে প্রতিটি রিকোয়েস্ট আসার সাথে সাথে দেখা যায়।\n\n## লাইভ করুন\n1. Conversions API ট্যাগ থেকে test event code সরিয়ে দিন।\n2. দুটো কন্টেইনারই Submit করুন।\n3. কন্টেইনার পেজে **Test and go live** টিক দিন।\n\n> কোনো ইভেন্ট না এলে দেখুন ট্রিগারের Client Name মিলছে কি না, আর GTM-এ server container URL আপনার active সাবডোমেইন কি না।"
       }
     }
   }

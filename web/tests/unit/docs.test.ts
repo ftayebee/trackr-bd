@@ -81,3 +81,9 @@ describe('the guide routes browser events through the server', () => {
     }
   })
 })
+
+describe('the guide names the plans with a request log', () => {
+  it.each(['en', 'bn'] as const)('%s test step mentions Plus', (lang) => {
+    expect((MESSAGES as any)[lang].docs.steps.test.body).toMatch(/Pro, Plus/)
+  })
+})

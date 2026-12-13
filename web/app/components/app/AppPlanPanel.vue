@@ -65,7 +65,7 @@ function isCurrent(p: BillingPlanOption) {
   return !!b && b.plan.code === p.code && (p.code === 'free' || (b.interval ?? local.value?.interval) === interval.value)
 }
 function priceLabel(p: BillingPlanOption) {
-  return planPriceLabel({ code: p.code, amount: amountFor(p), currency: currency.value, interval: interval.value, bdt: p.bdt_estimate?.[interval.value] ?? null })
+  return planPriceLabel({ code: p.code, amount: amountFor(p), currency: currency.value, interval: interval.value, bdt: p.bdt_estimate?.[interval.value] ?? null, bdtExact: p.bdt[interval.value] !== null })
 }
 
 function message(e: unknown) {
@@ -249,7 +249,7 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
           </button>
         </div>
       </div>
-      <div class="mt-5 grid gap-3 sm:grid-cols-3">
+      <div class="mt-5 grid gap-3 sm:grid-cols-2">
         <div v-for="p in options" :key="p.code" class="flex flex-col rounded-xl border p-4" :class="isCurrent(p) ? 'border-signal' : 'border-line'">
           <p class="font-semibold">{{ p.name }}</p>
           <p class="mt-1 text-sm text-muted">{{ priceLabel(p) }}</p>

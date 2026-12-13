@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { limitPolicySentence } from '~/data/landing/limits'
-import { DEFAULT_BDT_PER_USD, PLANS, homepageBdt, type CatalogBdt } from '~/data/landing/plans'
+import { ENTERPRISE, PLANS, bdtPer1k, homepageBdt, shortCount, type CatalogBdt, type PlanInfo } from '~/data/landing/plans'
+import { supportLinks } from '~/utils/support'
 import {
   PAGES_PER_VISIT,
   REQUESTS_PER_PAGE,
@@ -26,19 +27,23 @@ const recommended = computed(() => {
 })
 const days = (n: number) => t(n === 1 ? 'plans.dayOne' : 'plans.dayMany', { n })
 
-// Taka beside dollars: the prerendered page uses the default rate; once loaded, the price list's taka (an admin-set
-// taka price, else dollars at the admin's rate), so the homepage matches the plan picker and taka checkout.
+// Taka is the headline price. The page is built with the list prices; once the price list loads, its taka (an admin's
+// change wins) so the homepage matches the plan picker and taka checkout. Dollars (card) are shown smaller.
 const { info: platform, load: loadPlatform } = usePlatform()
 const catalog = ref<CatalogBdt>()
 onMounted(() => {
   loadPlatform()
   $fetch<{ data: { code: string, bdt: CatalogBdt[string] }[] }>('/api/v1/plans')
     .then(r => { catalog.value = Object.fromEntries(r.data.map(p => [p.code, p.bdt])) })
-    .catch(() => {}) // keep the rate estimate
+    .catch(() => {}) // keep the list prices
 })
-const rate = computed(() => platform.value?.bdt_per_usd || DEFAULT_BDT_PER_USD)
-const bdt = (code: string, usd: number) => fmt(homepageBdt(code, usd, rate.value, catalog.value))
+const bdt = (p: PlanInfo) => fmt(homepageBdt(p, catalog.value))
 const usd = (n: number) => `$${fmt(n)}`
+// Enterprise: support email first, then WhatsApp; the docs' help page until the platform loads.
+const contact = computed(() => {
+  const links = supportLinks(platform.value?.company)
+  return links.email ?? links.whatsapp ?? '/docs'
+})
 </script>
 
 <template>
@@ -48,7 +53,7 @@ const usd = (n: number) => `$${fmt(n)}`
         {{ t('plans.lede') }}
       </LandingSectionHeading>
 
-      <ul class="mt-14 grid gap-4 md:grid-cols-3">
+      <ul class="mt-14 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <li
           v-for="p in PLANS"
           :key="p.code"
@@ -57,15 +62,18 @@ const usd = (n: number) => `$${fmt(n)}`
         >
           <div class="flex items-baseline justify-between gap-3">
             <h3 class="font-display text-2xl font-semibold text-fg">{{ p.name }}</h3>
+            <span v-if="p.featured" class="mono rounded-full bg-signal px-2.5 py-0.5 text-[11px] font-semibold text-ink" data-testid="plan-most-popular">
+              {{ t('plans.mostPopular') }}
+            </span>
           </div>
           <p class="mt-1.5 text-sm text-muted">{{ t(`plans.blurbs.${p.code}`) }}</p>
 
           <p class="mt-5 flex items-baseline gap-1.5">
-            <span class="font-display text-4xl font-semibold tracking-tight text-fg">{{ usd(p.usdMonth) }}</span>
+            <span class="font-display text-4xl font-semibold tracking-tight text-fg" data-testid="plan-price">৳{{ bdt(p) }}</span>
             <span class="text-sm text-muted">{{ t('plans.perMonth') }}</span>
           </p>
           <p class="mono mt-1 text-xs text-muted" data-testid="plan-price-note">
-            <template v-if="p.usdMonth">{{ t('plans.approxBdt', { amount: bdt(p.code, p.usdMonth) }) }} · {{ t('plans.perYear', { price: usd(p.usdYear) }) }}</template>
+            <template v-if="p.bdtMonth">{{ t('plans.perYear', { price: fmt(p.bdtYear) }) }}<br>{{ t('plans.byCard', { price: usd(p.usdMonth) }) }}</template>
             <template v-else>{{ t('plans.freeForever') }}</template>
           </p>
 
@@ -73,6 +81,9 @@ const usd = (n: number) => `$${fmt(n)}`
             <div class="flex items-baseline justify-between py-3">
               <dt class="text-muted">{{ t('plans.requestsPerMonth') }}</dt>
               <dd class="text-lg text-fg">{{ fmt(p.requests) }}</dd>
+            </div>
+            <div v-if="bdtPer1k(p)" class="py-2 text-right text-xs text-muted" data-testid="plan-per-1k">
+              {{ t('plans.perThousand', { amount: bdtPer1k(p) }) }}
             </div>
             <div class="flex items-baseline justify-between py-3">
               <dt class="text-muted">{{ t('plans.customDomains') }}</dt>
@@ -103,6 +114,17 @@ const usd = (n: number) => `$${fmt(n)}`
           </NuxtLink>
         </li>
       </ul>
+
+      <div class="card mt-4 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7" data-testid="plan-enterprise">
+        <div>
+          <h3 class="font-display text-2xl font-semibold text-fg">
+            {{ t('plans.enterprise.title') }}
+            <span class="mono ml-2 text-sm font-normal text-muted">{{ t('plans.enterprise.from', { amount: fmt(ENTERPRISE.fromBdt) }) }}</span>
+          </h3>
+          <p class="mt-1.5 text-sm text-muted">{{ t('plans.enterprise.body', { requests: shortCount(ENTERPRISE.requests) }) }}</p>
+        </div>
+        <a :href="contact" class="btn-ghost shrink-0" :aria-label="t('plans.enterprise.ctaAria')">{{ t('plans.enterprise.cta') }}</a>
+      </div>
 
       <p class="mt-8 text-sm leading-relaxed text-muted">
         {{ limitPolicySentence(t) }}

@@ -9,3 +9,10 @@ describe('Requests panel scope', () => {
     expect(requestLogScope(1)).toBe('Last 1,000 requests, up to 1 day')
   })
 })
+
+describe('Requests panel upgrade hint', () => {
+  it('names every paid plan with its log days, from the plan list', async () => {
+    const { requestLogPlans } = await import('~/utils/request-log')
+    expect(requestLogPlans()).toBe('Pro (3 days), Plus (7 days) and Business (30 days)')
+  })
+})

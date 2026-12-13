@@ -3,19 +3,25 @@ import { homepageBdt } from '~/data/landing/plans'
 import { planPriceLabel } from '~/utils/plan-price'
 
 describe('taka on the homepage', () => {
-  it('uses the price list from the API, which carries an admin-set taka price', () => {
-    expect(homepageBdt('pro', 20, 122, { pro: { month: 2500, year: 25000 } })).toBe(2500)
+  const pro = { code: 'pro', bdtMonth: 999 }
+
+  it('uses the price list from the API, so an admin\'s change shows', () => {
+    expect(homepageBdt(pro, { pro: { month: 1099, year: 10990 } })).toBe(1099)
   })
 
-  it('falls back to dollars times the rate before the price list loads', () => {
-    expect(homepageBdt('pro', 20, 122)).toBe(2440)
-    expect(homepageBdt('pro', 20, 122, { pro: { month: null, year: null } })).toBe(2440)
+  it('shows the list price before the price list loads', () => {
+    expect(homepageBdt(pro)).toBe(999)
+    expect(homepageBdt(pro, { pro: { month: null, year: null } })).toBe(999)
   })
 })
 
 describe('plan picker price', () => {
   it('shows taka beside a dollar price', () => {
     expect(planPriceLabel({ code: 'pro', amount: 2000, currency: 'USD', interval: 'month', bdt: 2440 })).toBe('$20 / month · ≈ ৳2,440')
+  })
+
+  it('drops the ≈ when the taka is a set price, not a conversion', () => {
+    expect(planPriceLabel({ code: 'pro', amount: 900, currency: 'USD', interval: 'month', bdt: 999, bdtExact: true })).toBe('$9 / month · ৳999')
   })
 
   it('shows only taka for a taka subscription', () => {

@@ -72,7 +72,7 @@ test('compare table has 4 data columns, 5 rows, a dated caption and external sou
   expect(await page.locator('#compare a[href^="http"]').count()).toBeGreaterThanOrEqual(3)
   await expect(page.locator('#compare table tbody tr').nth(3)).toContainText('110%')
   await expect(page.locator('#compare table tbody tr').nth(3)).not.toContainText('at launch')
-  await expect(page.locator('#compare table tbody tr').nth(2)).toContainText('Pro, $20/mo')
+  await expect(page.locator('#compare table tbody tr').nth(2)).toContainText('Plus, ৳1,999/mo')
 })
 
 test('migration has three steps', async ({ page }) => {

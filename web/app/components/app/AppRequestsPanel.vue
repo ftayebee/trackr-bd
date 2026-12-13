@@ -50,7 +50,7 @@ function tone(s: number) { return s >= 500 ? 'text-bad' : s >= 400 ? 'text-warn'
     <div v-if="loading" class="card mt-4 h-32 animate-pulse" />
     <p v-else-if="error" class="mt-4 text-sm text-bad">{{ error }}</p>
     <div v-else-if="retention === 0" class="card mt-4 p-5 text-sm text-muted">
-      The request log is part of Pro (3 days) and Business (10 days). Upgrade this container to see each request your server receives: path, status and GA4 event.
+      The request log is part of {{ requestLogPlans() }}. Upgrade this container to see each request your server receives: path, status and GA4 event.
     </div>
     <div v-else-if="!entries.length" class="card mt-4 p-5 text-sm text-muted">
       No requests yet. Once your site sends tracking through this container, each request shows here within a few seconds.

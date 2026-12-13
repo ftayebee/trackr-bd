@@ -39,3 +39,17 @@ describe('locale messages', () => {
     for (const row of COMPARE.rows) for (const cell of row.cells) expect(compareCellText(t, cell)).toBeTruthy()
   })
 })
+
+describe('plan lineup copy', () => {
+  it.each(LOCALES)('%s has a blurb for every plan and the Enterprise card', (locale) => {
+    const keys = flatten(MESSAGES[locale]).map(([k]) => k)
+    for (const k of ['plans.blurbs.free', 'plans.blurbs.pro', 'plans.blurbs.plus', 'plans.blurbs.business', 'plans.mostPopular', 'plans.perThousand', 'plans.byCard', 'plans.enterprise.title', 'plans.enterprise.from', 'plans.enterprise.body', 'plans.enterprise.cta']) {
+      expect(keys, `${locale} ${k}`).toContain(k)
+    }
+  })
+
+  it('shows Plus in the compare table for about 500k requests', () => {
+    const row = COMPARE.rows.find(r => r.id === 'around500k')!
+    expect(row.cells[0]).toEqual({ key: 'planPrice', params: { plan: 'Plus', price: '৳1,999' } })
+  })
+})
