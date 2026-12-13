@@ -237,7 +237,7 @@ class SubscriptionFlowTest extends TestCase
         $res->assertJsonPath('plan.code', 'pro')
             ->assertJsonPath('interval', 'month')
             ->assertJsonPath('status', 'active')
-            ->assertJsonPath('next_amount_cents', 2000)
+            ->assertJsonPath('next_amount_cents', 900)
             ->assertJsonPath('scheduled', null)
             ->assertJsonPath('cancel_at', null)
             ->assertJsonPath('past_due', false)
@@ -245,8 +245,8 @@ class SubscriptionFlowTest extends TestCase
             ->assertJsonPath('can_manage', true);
         $this->assertNotNull($res->json('next_billed_at'));
         $available = collect($res->json('available'));
-        $this->assertSame(['free', 'pro', 'business'], $available->pluck('code')->all());
-        $this->assertSame(10000, $available->firstWhere('code', 'business')['prices']['month']['amount_cents']);
+        $this->assertSame(['free', 'pro', 'plus', 'business'], $available->pluck('code')->all());
+        $this->assertSame(4900, $available->firstWhere('code', 'business')['prices']['month']['amount_cents']);
 
         $viewer = User::factory()->create();
         $this->ws->addMember($viewer, WorkspaceRole::Viewer);
@@ -308,8 +308,8 @@ class SubscriptionFlowTest extends TestCase
         $this->assertSame($sub->id, $row['id']);
         $this->assertSame('pro', $row['plan']['code']);
         $this->assertSame('month', $row['interval']);
-        $this->assertSame(2000, $row['amount_cents']);
-        $this->assertSame(2000, $row['mrr_cents']);
+        $this->assertSame(900, $row['amount_cents']);
+        $this->assertSame(900, $row['mrr_cents']);
         $this->assertSame($this->container->id, $row['container']['id']);
         $this->assertSame($this->ws->id, $row['customer']['id']);
         $this->assertSame('https://sandbox-vendors.paddle.com/subscriptions-v2/sub_1', $row['paddle_url']);
@@ -317,7 +317,7 @@ class SubscriptionFlowTest extends TestCase
         $this->assertCount(1, $this->getJson('/api/v1/admin/subscriptions?q='.urlencode($this->ws->name))->json('data'));
 
         $customer = collect($this->getJson('/api/v1/admin/customers')->json('data'))->firstWhere('id', $this->ws->id);
-        $this->assertSame(2000, $customer['mrr_cents']);
+        $this->assertSame(900, $customer['mrr_cents']);
         $this->assertSame(1, $customer['paid_containers']);
         $this->getJson("/api/v1/admin/customers/{$this->ws->id}")->assertJsonPath('data.subscriptions.0.paddle_id', 'sub_1');
         $this->getJson("/api/v1/admin/containers/{$this->container->id}")->assertJsonPath('data.subscription.paddle_id', 'sub_1');

@@ -180,7 +180,7 @@ class DomainVerificationTest extends TestCase
     public function test_scheduler_rechecks_due_domains_and_expires_old_ones(): void
     {
         Notification::fake();
-        [, $container] = $this->setUpContainer('pro');
+        [, $container] = $this->setUpContainer('plus'); // two custom domains
         $this->fakeDns(['A a.shop.com' => 'NX', 'A b.shop.com' => 'NX']);
 
         $this->postJson("/api/v1/containers/{$container->id}/domains", ['host' => 'a.shop.com']);

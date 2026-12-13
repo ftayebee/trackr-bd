@@ -66,12 +66,17 @@ class SettingsTest extends TestCase
     {
         $plans = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->keyBy('code');
 
-        $this->assertSame(['month' => 2440, 'year' => 24400], $plans['pro']['bdt']);
-        $this->assertSame(['month' => 12200, 'year' => 122000], $plans['business']['bdt']);
+        // Seeded plans carry admin taka prices, which win.
+        $this->assertSame(['month' => 999, 'year' => 9990], $plans['pro']['bdt']);
+        $this->assertSame(['month' => 4999, 'year' => 49990], $plans['business']['bdt']);
         $this->assertSame(['month' => 0, 'year' => 0], $plans['free']['bdt']);
 
+        // Without one, dollars at the rate, to the nearest ৳10.
+        Plan::where('code', 'pro')->update(['price_bdt_month' => null, 'price_bdt_year' => null]);
+        $pro = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->firstWhere('code', 'pro');
+        $this->assertSame(['month' => 1100, 'year' => 10980], $pro['bdt'], '9 × 122 = 1098 → 1100');
         Settings::set(['billing.bdt_per_usd' => 121.5]);
-        $this->assertSame(2430, BdtPrice::for(Plan::where('code', 'pro')->first(), 'month'), '20 × 121.5 = 2430');
+        $this->assertSame(1090, BdtPrice::for(Plan::where('code', 'pro')->first(), 'month'), '9 × 121.5 = 1093.5 → 1090');
         Plan::where('code', 'pro')->first()->prices()->update(['active' => false]);
         $this->assertNull(BdtPrice::for(Plan::where('code', 'pro')->first(), 'month'), 'no USD price and no admin price: nothing to show');
     }
@@ -82,7 +87,7 @@ class SettingsTest extends TestCase
 
         $pro = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->firstWhere('code', 'pro');
 
-        $this->assertSame(['month' => 2500, 'year' => 24400], $pro['bdt']);
+        $this->assertSame(['month' => 2500, 'year' => 10980], $pro['bdt'], 'the year has no admin price: $90 × 122');
         $this->assertSame(2500, BdtPrice::for(Plan::where('code', 'pro')->first(), 'month'));
     }
 

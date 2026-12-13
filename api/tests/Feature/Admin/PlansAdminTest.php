@@ -162,7 +162,7 @@ class PlansAdminTest extends TestCase
         $this->assertNull(PlanPrice::where('plan_id', $free->id)->whereNotNull('paddle_price_id')->first());
         $prices = collect($this->paddle->sent('POST /prices'))->pluck('unit_price.amount')->all();
         $this->assertNotContains('0', $prices);
-        $this->assertEqualsCanonicalizing(['2000', '20000', '10000', '100000'], $prices);
+        $this->assertEqualsCanonicalizing(['900', '9000', '1900', '19000', '4900', '49000'], $prices);
     }
 
     public function test_catalog_exposes_active_prices(): void
@@ -170,9 +170,9 @@ class PlansAdminTest extends TestCase
         $this->postJson('/api/v1/admin/plans/sync')->assertOk();
 
         $pro = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->firstWhere('code', 'pro');
-        $this->assertSame(2000, $pro['prices']['month']['amount_cents']);
+        $this->assertSame(900, $pro['prices']['month']['amount_cents']);
         $this->assertStringStartsWith('pri_', $pro['prices']['month']['price_id']);
-        $this->assertSame(20000, $pro['prices']['year']['amount_cents']);
+        $this->assertSame(9000, $pro['prices']['year']['amount_cents']);
         $this->assertArrayNotHasKey('price_monthly_cents', $pro);
     }
 
@@ -194,8 +194,8 @@ class PlansAdminTest extends TestCase
     {
         $pro = Plan::where('code', 'pro')->first();
 
-        $this->assertSame(2000, PlanPrice::where('plan_id', $pro->id)->where('interval', 'month')->where('active', true)->value('amount_cents'));
-        $this->assertSame(20000, PlanPrice::where('plan_id', $pro->id)->where('interval', 'year')->where('active', true)->value('amount_cents'));
+        $this->assertSame(900, PlanPrice::where('plan_id', $pro->id)->where('interval', 'month')->where('active', true)->value('amount_cents'));
+        $this->assertSame(9000, PlanPrice::where('plan_id', $pro->id)->where('interval', 'year')->where('active', true)->value('amount_cents'));
         $this->assertNotContains('grace_period', Plan::where('code', 'business')->first()->features);
         $this->assertNotContains('soft_block_over_limit', Plan::where('code', 'free')->first()->features);
     }

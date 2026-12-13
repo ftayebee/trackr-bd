@@ -37,8 +37,9 @@ class CustomerBillingTest extends TestCase
         ]);
         Settings::put('payments.bkash.enabled', true);
         Settings::put('payments.sslcommerz.enabled', true);
-        Plan::where('code', 'pro')->update(['price_bdt_month' => 250000]);
-        Plan::where('code', 'business')->update(['price_bdt_month' => 500000]);
+        // Fixture taka prices (poisha), month only: these tests check what happens without a yearly taka price.
+        Plan::where('code', 'pro')->update(['price_bdt_month' => 250000, 'price_bdt_year' => null]);
+        Plan::where('code', 'business')->update(['price_bdt_month' => 500000, 'price_bdt_year' => null]);
         [$this->owner, $this->ws] = $this->userWithWorkspace();
         $this->container = $this->makeContainer($this->ws);
         Http::fake([

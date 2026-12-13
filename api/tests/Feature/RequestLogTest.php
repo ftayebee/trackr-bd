@@ -53,20 +53,20 @@ class RequestLogTest extends TestCase
         ]);
     }
 
-    public function test_business_keeps_ten_days(): void
+    public function test_business_keeps_thirty_days(): void
     {
         [$user, $c] = $this->containerOn('business');
         $this->source()->entries[$c->public_id] = [
             $this->entry(now()->subDays(4)),
-            $this->entry(now()->subDays(9), '/nine', null),
-            $this->entry(now()->subDays(11), '/eleven'),
+            $this->entry(now()->subDays(29), '/twenty-nine', null),
+            $this->entry(now()->subDays(31), '/thirty-one'),
         ];
 
         $res = $this->actingAs($user)->getJson("/api/v1/containers/{$c->id}/requests")->assertOk();
 
-        $res->assertJsonPath('retention_days', 10);
+        $res->assertJsonPath('retention_days', 30);
         $res->assertJsonCount(2, 'entries');
-        $res->assertJsonPath('entries.1.path', '/nine');
+        $res->assertJsonPath('entries.1.path', '/twenty-nine');
         $res->assertJsonPath('entries.1.event', null);
     }
 
