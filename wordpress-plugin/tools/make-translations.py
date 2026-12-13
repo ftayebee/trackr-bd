@@ -89,6 +89,7 @@ BN = {
     'Paste your container API key first.': 'আগে আপনার কন্টেইনারের API key পেস্ট করুন।',
     'Trackr BD answered with an error (%d). Try again in a minute.': 'Trackr BD একটি এরর দিয়েছে (%d)। এক মিনিট পরে আবার চেষ্টা করুন।',
     'Only administrators can connect the plugin.': 'শুধু অ্যাডমিনিস্ট্রেটররা প্লাগইন কানেক্ট করতে পারেন।',
+    'Only administrators can send test webhooks.': 'শুধু অ্যাডমিনিস্ট্রেটররা টেস্ট webhook পাঠাতে পারেন।',
     'Connected to %1$s (%2$s, %3$s). Server URL set to %4$s.': '%1$s-এর সাথে কানেক্টেড (%2$s, %3$s)। Server URL বসানো হয়েছে: %4$s।',
     'The cart item as the GTM Server Side data layer reports it.': 'সার্ভার-সাইড data layer যেভাবে কার্ট আইটেমটি দেখায়।',
     'New to server-side tracking? Follow the': 'সার্ভার-সাইড ট্র্যাকিং-এ নতুন? দেখুন',

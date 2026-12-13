@@ -124,6 +124,57 @@ function plugin_dir_url( $file ) {
 
 function add_action() {}
 
+function add_option( $name, $value = '' ) {
+	if ( ! array_key_exists( $name, $GLOBALS['trackr_bd_test_options'] ) ) {
+		$GLOBALS['trackr_bd_test_options'][ $name ] = $value;
+	}
+	return true;
+}
+
+/** AJAX: the nonce action checked, the current user's capability, and responses thrown so a test can catch them. */
+$GLOBALS['trackr_bd_test_nonce_action'] = null;
+$GLOBALS['trackr_bd_test_can']          = true;
+
+class Trackr_BD_Test_Json_Response extends Exception {
+	public $success;
+	public $data;
+	public $status;
+
+	public function __construct( $success, $data, $status ) {
+		parent::__construct( 'json response' );
+		$this->success = $success;
+		$this->data    = $data;
+		$this->status  = $status;
+	}
+}
+
+function check_ajax_referer( $action, $query_arg = false ) {
+	$GLOBALS['trackr_bd_test_nonce_action'] = $action;
+	return 1;
+}
+
+function current_user_can( $capability ) {
+	return $GLOBALS['trackr_bd_test_can'];
+}
+
+function wp_send_json_error( $data = null, $status = null ) {
+	throw new Trackr_BD_Test_Json_Response( false, $data, $status );
+}
+
+function wp_send_json_success( $data = null, $status = null ) {
+	throw new Trackr_BD_Test_Json_Response( true, $data, $status );
+}
+
+function remove_action() {}
+
+function sanitize_text_field( $text ) {
+	return trim( (string) $text );
+}
+
+function wp_unslash( $value ) {
+	return $value;
+}
+
 /** Each test sets $GLOBALS['trackr_bd_test_did'] to the actions that have run in this "request". */
 $GLOBALS['trackr_bd_test_did'] = array();
 

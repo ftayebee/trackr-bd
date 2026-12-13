@@ -40,7 +40,7 @@ class Trackr_BD_Admin_Assets {
 			'varTrackrBd',
 			array(
 				'ajax'     => admin_url( 'admin-ajax.php' ),
-				'security' => wp_create_nonce( TRACKR_BD_AJAX_SECURITY ),
+				'security' => wp_create_nonce( TRACKR_BD_ADMIN_AJAX_SECURITY ),
 			)
 		);
 	}

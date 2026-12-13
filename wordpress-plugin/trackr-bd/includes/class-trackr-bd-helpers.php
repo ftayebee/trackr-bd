@@ -405,14 +405,30 @@ class Trackr_BD_Helpers {
 	 * @return void
 	 */
 	public static function print_data_layer_event( $data_layer ) {
+		// An ID the browser and server copies share (purchase_{order id}) is printed as is. Any other ID is made in
+		// the browser: a cached page would otherwise give every visitor the same one, and Meta drops the repeats.
+		$id_prefix = '';
 		if ( empty( $data_layer['event_id'] ) && ! empty( $data_layer['event'] ) ) {
-			$data_layer['event_id'] = self::event_id( self::get_raw_event_name( $data_layer['event'] ) );
+			$id_prefix = preg_replace( '/[^A-Za-z0-9_]/', '', self::get_raw_event_name( $data_layer['event'] ) ) . '_';
 		}
 		?>
 		<script type="text/javascript">
 			window.dataLayer = window.dataLayer || [];
-			dataLayer.push( { ecommerce: null } );
-			dataLayer.push(<?php echo self::array_to_json( $data_layer ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>);
+			(function () {
+				var event = <?php echo self::array_to_json( $data_layer ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>;
+				<?php if ( '' !== $id_prefix ) : ?>
+				var hex = '', c = window.crypto, i;
+				if ( c && c.getRandomValues ) {
+					var bytes = c.getRandomValues( new Uint8Array( 8 ) );
+					for ( i = 0; i < bytes.length; i++ ) { hex += ( '0' + bytes[ i ].toString( 16 ) ).slice( -2 ); }
+				} else {
+					while ( hex.length < 16 ) { hex += Math.floor( Math.random() * 16 ).toString( 16 ); }
+				}
+				event.event_id = <?php echo wp_json_encode( $id_prefix ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> + hex;
+				<?php endif; ?>
+				window.dataLayer.push( { ecommerce: null } );
+				window.dataLayer.push( event );
+			})();
 		</script>
 		<?php
 	}
@@ -471,6 +487,21 @@ class Trackr_BD_Helpers {
 	}
 
 	/**
+	 * Whether the server container accepted a webhook (a 2xx answer).
+	 *
+	 * @param  array|false|WP_Error $response What send_webhook_request returned.
+	 * @return bool
+	 */
+	public static function is_webhook_delivered( $response ) {
+		if ( ! is_array( $response ) ) {
+			return false;
+		}
+		$code = (int) wp_remote_retrieve_response_code( $response );
+
+		return $code >= 200 && $code < 300;
+	}
+
+	/**
 	 * Send request to webhook.
 	 *
 	 * @param  array $body post data.
@@ -500,6 +531,8 @@ class Trackr_BD_Helpers {
 					'x-trackr-plugin-version' => trackr_bd_version(),
 				),
 				'body'    => wp_json_encode( $body ),
+				// Sent inside the shopper's checkout request: a slow server container must not hold it up for long.
+				'timeout' => 3,
 			)
 		);
 	}

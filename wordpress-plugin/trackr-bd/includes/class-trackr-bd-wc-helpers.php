@@ -380,8 +380,8 @@ class Trackr_BD_WC_Helpers {
 		 */
 		$request = apply_filters( $filter, $request, $order );
 
-		$response = Trackr_BD_Helpers::send_webhook_request( $request );
-		if ( false === $response || is_wp_error( $response ) ) {
+		// Marked sent only when the server container accepted it: a later Processing or Completed retries otherwise.
+		if ( ! Trackr_BD_Helpers::is_webhook_delivered( Trackr_BD_Helpers::send_webhook_request( $request ) ) ) {
 			return false;
 		}
 

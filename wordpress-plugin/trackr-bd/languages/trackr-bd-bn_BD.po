@@ -8,47 +8,51 @@ msgstr ""
 "Language: bn_BD\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: includes/class-trackr-bd-admin-ajax.php:57
+#: includes/class-trackr-bd-admin-ajax.php:47
+msgid "Only administrators can send test webhooks."
+msgstr "শুধু অ্যাডমিনিস্ট্রেটররা টেস্ট webhook পাঠাতে পারেন।"
+
+#: includes/class-trackr-bd-admin-ajax.php:61
 msgid "Enter your Trackr BD server URL first."
 msgstr "আগে আপনার Trackr BD server URL লিখুন।"
 
-#: includes/class-trackr-bd-admin-ajax.php:74
+#: includes/class-trackr-bd-admin-ajax.php:78
 msgid "Purchase or order paid processing or order paid completed or refund webhook is required."
 msgstr "Purchase, order paid processing, order paid completed অথবা refund, অন্তত একটি webhook চালু করতে হবে।"
 
-#: includes/class-trackr-bd-admin-ajax.php:105
+#: includes/class-trackr-bd-admin-ajax.php:109
 msgid "An error occurred during data processing."
 msgstr "ডেটা প্রসেস করার সময় একটি সমস্যা হয়েছে।"
 
-#: includes/class-trackr-bd-admin-ajax.php:128
+#: includes/class-trackr-bd-admin-ajax.php:132
 msgid "Some problem with Purchase webhook."
 msgstr "Purchase webhook-এ সমস্যা হয়েছে।"
 
-#: includes/class-trackr-bd-admin-ajax.php:133
+#: includes/class-trackr-bd-admin-ajax.php:137
 msgid "Purchase webhook sent."
 msgstr "Purchase webhook পাঠানো হয়েছে।"
 
-#: includes/class-trackr-bd-admin-ajax.php:152
+#: includes/class-trackr-bd-admin-ajax.php:156
 msgid "Some problem with order paid processing webhook."
 msgstr "Order paid processing webhook-এ সমস্যা হয়েছে।"
 
-#: includes/class-trackr-bd-admin-ajax.php:157
+#: includes/class-trackr-bd-admin-ajax.php:161
 msgid "Order paid processing webhook sent."
 msgstr "Order paid processing webhook পাঠানো হয়েছে।"
 
-#: includes/class-trackr-bd-admin-ajax.php:176
+#: includes/class-trackr-bd-admin-ajax.php:180
 msgid "Some problem with order paid completed webhook."
 msgstr "Order paid completed webhook-এ সমস্যা হয়েছে।"
 
-#: includes/class-trackr-bd-admin-ajax.php:181
+#: includes/class-trackr-bd-admin-ajax.php:185
 msgid "Order paid completed webhook sent."
 msgstr "Order paid completed webhook পাঠানো হয়েছে।"
 
-#: includes/class-trackr-bd-admin-ajax.php:217
+#: includes/class-trackr-bd-admin-ajax.php:221
 msgid "Some problem with Refund webhook."
 msgstr "Refund webhook-এ সমস্যা হয়েছে।"
 
-#: includes/class-trackr-bd-admin-ajax.php:222
+#: includes/class-trackr-bd-admin-ajax.php:226
 msgid "Refund webhook sent."
 msgstr "Refund webhook পাঠানো হয়েছে।"
 

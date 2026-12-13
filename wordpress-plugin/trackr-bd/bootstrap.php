@@ -11,7 +11,9 @@ defined( 'ABSPATH' ) || exit;
 define( 'TRACKR_BD_PATH', plugin_dir_path( __FILE__ ) );
 define( 'TRACKR_BD_URL', plugin_dir_url( __FILE__ ) );
 
+// Nonce action for the storefront's AJAX (printed for every visitor) and a separate one for wp-admin's.
 define( 'TRACKR_BD_AJAX_SECURITY', 'trackr-bd-admin__xyz' );
+define( 'TRACKR_BD_ADMIN_AJAX_SECURITY', 'trackr-bd-admin-ajax' );
 
 define( 'TRACKR_BD_ADMIN_SLUG', 'trackr-bd-admin-settings' );
 

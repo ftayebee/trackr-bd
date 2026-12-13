@@ -23,5 +23,13 @@ class Trackr_BD_Plugin_Activate {
 		// add_option() writes only when the option doesn't exist yet, so a value the admin saved survives
 		// reactivation. The event-name suffix stays off: Trackr's guide sets up triggers on the plain GA4 names.
 		add_option( TRACKR_BD_FIELD_PLACEMENT, TRACKR_BD_FIELD_PLACEMENT_VALUE_CODE );
+
+		// What the setup guide promises out of the box: ecommerce events with the shopper's data for matching, and
+		// purchases and refunds sent from the server. Webhooks send nothing until a server URL is set.
+		add_option( TRACKR_BD_FIELD_DATA_LAYER_ECOMMERCE, TRACKR_BD_FIELD_VALUE_YES );
+		add_option( TRACKR_BD_FIELD_DATA_LAYER_USER_DATA, TRACKR_BD_FIELD_VALUE_YES );
+		add_option( TRACKR_BD_FIELD_WEBHOOKS_ENABLE, TRACKR_BD_FIELD_VALUE_YES );
+		add_option( TRACKR_BD_FIELD_WEBHOOKS_PURCHASE, TRACKR_BD_FIELD_VALUE_YES );
+		add_option( TRACKR_BD_FIELD_WEBHOOKS_REFUND, TRACKR_BD_FIELD_VALUE_YES );
 	}
 }

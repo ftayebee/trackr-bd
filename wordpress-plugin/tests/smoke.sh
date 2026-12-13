@@ -66,19 +66,18 @@ echo "2. With WooCommerce"
 wp plugin install woocommerce --activate >/dev/null 2>&1
 wp option update woocommerce_default_country BD:BD-13 >/dev/null
 wp option update woocommerce_currency BDT >/dev/null
-wp option update trackr_bd_data_layer_ecommerce yes >/dev/null
-wp option update trackr_bd_data_layer_user_data yes >/dev/null
 wp wc payment_gateway update cod --enabled=true --user=admin >/dev/null
 PRODUCT=$(wp wc product create --name="Smoke Book" --regular_price=500 --user=admin --porcelain)
 PRODUCT_HTML=$(curl -s "$BASE/?post_type=product&p=$PRODUCT")
 check "product page pushes view_item" '[[ "$PRODUCT_HTML" == *view_item* ]]'
-VIEW_ITEM_ID='"event_id": ?"view_item_[a-f0-9]{16}"'
-check "view_item has an event_id" '[[ $PRODUCT_HTML =~ $VIEW_ITEM_ID ]]'
+# Activation turns ecommerce events and order webhooks on, as the guide promises: nothing is switched on by hand.
+BAKED_ID='view_item_[a-f0-9]{16}'
+check "view_item gets its event_id in the browser" '[[ $PRODUCT_HTML == *getRandomValues* && $PRODUCT_HTML == *\"view_item_\"* ]]'
+check "no event_id is baked into the cacheable page" '! [[ $PRODUCT_HTML =~ $BAKED_ID ]]'
 
 echo "3. Purchase at checkout"
-wp option update trackr_bd_webhooks_enable yes >/dev/null
+# The catcher stands in for the server container; the processing/completed webhooks are optional extras, on to test send-once.
 wp option update trackr_bd_webhooks_container_url http://catcher:8080 >/dev/null
-wp option update trackr_bd_webhooks_purchase yes >/dev/null
 wp option update trackr_bd_webhooks_processing yes >/dev/null
 wp option update trackr_bd_webhooks_completed yes >/dev/null
 clear_catches

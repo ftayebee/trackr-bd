@@ -114,7 +114,7 @@ class Trackr_BD_Connect {
 	 * @return void
 	 */
 	public function ajax_connect() {
-		check_ajax_referer( TRACKR_BD_AJAX_SECURITY, 'security' );
+		check_ajax_referer( TRACKR_BD_ADMIN_AJAX_SECURITY, 'security' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Only administrators can connect the plugin.', 'trackr-bd' ) ), 403 );

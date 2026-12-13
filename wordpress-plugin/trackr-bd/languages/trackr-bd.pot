@@ -6,47 +6,51 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Domain: trackr-bd\n"
 
-#: includes/class-trackr-bd-admin-ajax.php:57
+#: includes/class-trackr-bd-admin-ajax.php:47
+msgid "Only administrators can send test webhooks."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-ajax.php:61
 msgid "Enter your Trackr BD server URL first."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-ajax.php:74
+#: includes/class-trackr-bd-admin-ajax.php:78
 msgid "Purchase or order paid processing or order paid completed or refund webhook is required."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-ajax.php:105
+#: includes/class-trackr-bd-admin-ajax.php:109
 msgid "An error occurred during data processing."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-ajax.php:128
+#: includes/class-trackr-bd-admin-ajax.php:132
 msgid "Some problem with Purchase webhook."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-ajax.php:133
+#: includes/class-trackr-bd-admin-ajax.php:137
 msgid "Purchase webhook sent."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-ajax.php:152
+#: includes/class-trackr-bd-admin-ajax.php:156
 msgid "Some problem with order paid processing webhook."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-ajax.php:157
+#: includes/class-trackr-bd-admin-ajax.php:161
 msgid "Order paid processing webhook sent."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-ajax.php:176
+#: includes/class-trackr-bd-admin-ajax.php:180
 msgid "Some problem with order paid completed webhook."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-ajax.php:181
+#: includes/class-trackr-bd-admin-ajax.php:185
 msgid "Order paid completed webhook sent."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-ajax.php:217
+#: includes/class-trackr-bd-admin-ajax.php:221
 msgid "Some problem with Refund webhook."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-ajax.php:222
+#: includes/class-trackr-bd-admin-ajax.php:226
 msgid "Refund webhook sent."
 msgstr ""
 

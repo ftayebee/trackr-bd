@@ -41,7 +41,11 @@ class Trackr_BD_Admin_Ajax {
 	 * @return void
 	 */
 	public function trackr_bd_webhook_test() {
-		check_ajax_referer( TRACKR_BD_AJAX_SECURITY, 'security' );
+		check_ajax_referer( TRACKR_BD_ADMIN_AJAX_SECURITY, 'security' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Only administrators can send test webhooks.', 'trackr-bd' ) ), 403 );
+		}
 
 		remove_action( 'wp_ajax_trackr_bd_webhook_test', array( $this, 'trackr_bd_webhook_test' ) );
 
