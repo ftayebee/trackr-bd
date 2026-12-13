@@ -5,6 +5,7 @@ import type { ShellNavSection } from '~/components/app/AppShell.vue'
 const auth = useAuth()
 const route = useRoute()
 const platform = usePlatform()
+const { resend, sending } = useVerificationResend()
 onMounted(() => platform.load())
 
 const sections = computed<ShellNavSection[]>(() => [
@@ -37,6 +38,12 @@ const sections = computed<ShellNavSection[]>(() => [
     <template #banners>
       <div v-if="platform.info.value?.maintenance.enabled && platform.info.value.maintenance.message" class="mb-6 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm font-medium text-warn" role="status">
         {{ platform.info.value.maintenance.message }}
+      </div>
+      <div v-if="auth.user?.needs_verification" class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm" role="status">
+        <p class="min-w-0 flex-1 text-fg">
+          Check your inbox to verify <strong class="font-semibold">{{ auth.user.email }}</strong>. You can create containers once it's verified.
+        </p>
+        <button class="btn-ghost h-9 px-3 text-xs" :disabled="sending" @click="resend"><UiSpinner v-if="sending" /> Resend email</button>
       </div>
       <div v-if="auth.workspace?.suspended" class="mb-6 rounded-2xl border border-bad/30 bg-bad/10 px-4 py-3 text-sm text-bad" role="alert">
         <p class="font-semibold">This workspace is suspended.</p>

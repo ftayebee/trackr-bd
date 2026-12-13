@@ -7,7 +7,7 @@ useSeoMeta({ title: 'Settings · Admin · Trackr' })
 interface Secret { set: boolean, hint: string }
 interface SettingsData {
   company: { legal_name: string, address: string, tax_id: string, support_email: string, logo_url: string }
-  signup: { open: boolean, allowed_domains: string[] }
+  signup: { open: boolean, require_verification: boolean, allowed_domains: string[] }
   defaults: { region: string, plan: string }
   limits: { warn_percent: number, warn2_percent: number, block_percent: number, grace_days: number }
   maintenance: { enabled: boolean, message: string }
@@ -66,7 +66,7 @@ async function save(section: string, body: Record<string, any>) {
   } finally { saving.value = null }
 }
 function saveSignup() {
-  save('signup', { signup: { open: data.value!.signup.open, allowed_domains: domainsText.value.split(/[\s,]+/).filter(Boolean) } })
+  save('signup', { signup: { open: data.value!.signup.open, require_verification: data.value!.signup.require_verification, allowed_domains: domainsText.value.split(/[\s,]+/).filter(Boolean) } })
 }
 function saveMail() {
   const { password: _p, ...mail } = data.value!.mail
@@ -123,6 +123,11 @@ const err = (k: string) => errors.value[k]
           Anyone can create an account
         </label>
         <p class="mt-1 text-xs text-faint">When closed, only people with a pending invitation can sign up.</p>
+        <label class="mt-4 flex items-center gap-3 text-sm">
+          <input v-model="data.signup.require_verification" type="checkbox" class="h-4 w-4 accent-[var(--color-signal)]">
+          Require email verification for new sign-ups
+        </label>
+        <p class="mt-1 text-xs text-faint">Turn on only after a test email reaches a Gmail inbox. Existing users stay verified.</p>
         <UiField id="s-domains" class="mt-4" label="Allowed email domains (optional)" hint="One per line. Leave empty to allow any domain." :error="err('signup.allowed_domains')">
           <textarea id="s-domains" v-model="domainsText" rows="3" class="input mono mt-1.5 w-full text-xs" placeholder="acme.com" />
         </UiField>

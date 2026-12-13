@@ -100,9 +100,10 @@ async function submit() {
         </UiField>
       </div>
 
+      <p v-if="auth.user?.needs_verification" class="text-right text-xs text-muted">Verify your email address to create containers.</p>
       <div class="flex justify-end gap-2">
         <NuxtLink to="/app" class="btn-ghost">Cancel</NuxtLink>
-        <button class="btn-primary" :disabled="busy || !form.region"><UiSpinner v-if="busy" /> Create container</button>
+        <button class="btn-primary" :disabled="busy || !form.region || auth.user?.needs_verification"><UiSpinner v-if="busy" /> Create container</button>
       </div>
     </form>
   </div>

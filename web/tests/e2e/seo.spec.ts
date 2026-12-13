@@ -98,12 +98,12 @@ test.describe('SEO on the built landing page', () => {
 
   test('auth screens are noindex and out of the sitemap', async ({ request }, info) => {
     test.skip(info.project.name !== 'desktop', 'server header, checked once')
-    for (const path of ['/login', '/register', '/forgot-password', '/reset-password', '/two-factor']) {
+    for (const path of ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/two-factor']) {
       const res = await request.get(path)
       expect(res.headers()['x-robots-tag'], path).toContain('noindex')
     }
     const xml = await (await request.get('/sitemap.xml')).text()
-    for (const path of ['/login', '/register', '/forgot-password', '/reset-password', '/two-factor', '/invitations']) {
+    for (const path of ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/two-factor', '/invitations']) {
       expect(xml, path).not.toContain(`trackr.bd${path}`)
     }
   })
