@@ -22,6 +22,10 @@ type Route struct {
 	// host; DomainState is "issuing" until the domain's certificate is confirmed.
 	TLS         string `json:"tls"`
 	DomainState string `json:"domain_state"`
+
+	// Role is "tagging" or "preview" (the container's GTM preview server). Preview
+	// traffic is proxied but neither counted for usage nor recorded in the request log.
+	Role string `json:"role"`
 }
 
 // TLSAllowed reports whether the control plane approved certificates for this host.

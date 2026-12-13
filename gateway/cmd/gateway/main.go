@@ -21,6 +21,7 @@ import (
 	"trackr/gateway/internal/edge"
 	"trackr/gateway/internal/logx"
 	"trackr/gateway/internal/proxy"
+	"trackr/gateway/internal/reqlog"
 	"trackr/gateway/internal/routes"
 	"trackr/gateway/internal/tlsmgr"
 	"trackr/gateway/internal/tlsstore"
@@ -80,7 +81,18 @@ func run(log *slog.Logger) error {
 	}()
 	defer func() { meterStop(); <-meterDone }()
 
-	handler := proxy.NewWithCounter(table, log, meter)
+	// Request log: privacy-safe entries per container, flushed every 2 s into capped
+	// Redis lists the control plane serves to customers. Best-effort: failures drop entries.
+	reqLog := reqlog.New(rdb)
+	reqLogCtx, reqLogStop := context.WithCancel(context.Background())
+	reqLogDone := make(chan struct{})
+	go func() {
+		reqLog.Run(reqLogCtx, 2*time.Second, func(err error) { log.Warn("request log flush failed; entries dropped", "err", err) })
+		close(reqLogDone)
+	}()
+	defer func() { reqLogStop(); <-reqLogDone }()
+
+	handler := proxy.NewWithOptions(table, log, proxy.Options{Counter: meter, Recorder: reqLog})
 	httpHandler := handler
 	var servers []*http.Server
 	errc := make(chan error, 3) // http, tls and ask servers

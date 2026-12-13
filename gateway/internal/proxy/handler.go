@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"trackr/gateway/internal/reqlog"
 	"trackr/gateway/internal/routes"
 )
 
@@ -35,21 +36,38 @@ type target struct {
 // Counter records one request for a container (usage.Counter in production).
 type Counter interface{ Add(publicID string) }
 
+// Recorder keeps a privacy-safe entry per proxied request (reqlog.Log in production).
+type Recorder interface {
+	Record(publicID string, e reqlog.Entry)
+}
+
+// Options are the optional per-request side effects. Both see only requests that reach
+// a container's tagging upstream: not the gateway's own answers (health, unknown host,
+// blocked, disabled, not ready) and not preview traffic.
+type Options struct {
+	Counter  Counter
+	Recorder Recorder
+}
+
 type handler struct {
-	table   Lookuper
-	log     *slog.Logger
-	rp      *httputil.ReverseProxy
-	counter Counter
+	table    Lookuper
+	log      *slog.Logger
+	rp       *httputil.ReverseProxy
+	counter  Counter
+	recorder Recorder
 }
 
 func New(t Lookuper, log *slog.Logger) http.Handler {
-	return NewWithCounter(t, log, nil)
+	return NewWithOptions(t, log, Options{})
 }
 
-// NewWithCounter counts every request that reaches a container's upstream: not the
-// gateway's own answers (health, unknown host, blocked, disabled, not ready).
+// NewWithCounter counts every request that reaches a container's tagging upstream.
 func NewWithCounter(t Lookuper, log *slog.Logger, c Counter) http.Handler {
-	h := &handler{table: t, log: log, counter: c}
+	return NewWithOptions(t, log, Options{Counter: c})
+}
+
+func NewWithOptions(t Lookuper, log *slog.Logger, opts Options) http.Handler {
+	h := &handler{table: t, log: log, counter: opts.Counter, recorder: opts.Recorder}
 	h.rp = &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			tg := pr.In.Context().Value(ctxKey{}).(target)
@@ -103,7 +121,8 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Retry-After", "30")
 		writeJSON(rec, http.StatusServiceUnavailable, map[string]string{"error": "container_not_running", "state": route.State})
 	default:
-		if h.counter != nil {
+		metered := route.Role != "preview"
+		if metered && h.counter != nil {
 			h.counter.Add(route.Container)
 		}
 		ctx := context.WithValue(r.Context(), ctxKey{}, target{
@@ -111,7 +130,27 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			requestID: reqID,
 		})
 		h.rp.ServeHTTP(rec, r.WithContext(ctx))
+		if metered && h.recorder != nil {
+			h.recorder.Record(route.Container, reqlog.Entry{
+				T:      start.UnixMilli(),
+				Method: r.Method,
+				Path:   r.URL.Path,
+				Host:   routes.NormalizeHost(r.Host),
+				Status: rec.status,
+				DurMs:  float64(time.Since(start).Microseconds()) / 1000,
+				Bytes:  rec.bytes,
+				Event:  ga4Event(r),
+			})
+		}
 	}
+}
+
+// ga4Event is the GA4 event name (`en`) of a /g/collect hit: the only query value kept.
+func ga4Event(r *http.Request) string {
+	if !strings.HasSuffix(r.URL.Path, "/g/collect") {
+		return ""
+	}
+	return r.URL.Query().Get("en")
 }
 
 // logRequest writes one line per request. It never records the client IP or the
@@ -128,10 +167,8 @@ func (h *handler) logRequest(r *http.Request, route routes.Route, reqID string, 
 		slog.Float64("duration_ms", float64(time.Since(start).Microseconds())/1000),
 		slog.Bool("tls", r.TLS != nil),
 	}
-	if strings.HasSuffix(r.URL.Path, "/g/collect") {
-		if en := r.URL.Query().Get("en"); en != "" {
-			attrs = append(attrs, slog.String("ga4_event", en))
-		}
+	if en := ga4Event(r); en != "" {
+		attrs = append(attrs, slog.String("ga4_event", en))
 	}
 	h.log.LogAttrs(r.Context(), slog.LevelInfo, "request", attrs...)
 }

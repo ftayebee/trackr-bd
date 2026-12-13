@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"trackr/gateway/internal/logx"
+	"trackr/gateway/internal/reqlog"
 	"trackr/gateway/internal/routes"
 )
 
@@ -278,5 +279,91 @@ func TestHandlerWithoutCounter(t *testing.T) {
 	h, _ := setup(t, routes.Route{Container: "qqmc59sw", State: "running", LimitState: "ok", Upstream: strings.TrimPrefix(up.URL, "http://")})
 	if rr := do(h, "GET", "/g/collect", host); rr.Code != 200 {
 		t.Fatalf("status = %d", rr.Code)
+	}
+}
+
+type recorded struct {
+	id string
+	e  reqlog.Entry
+}
+
+type fakeRecorder struct{ got []recorded }
+
+func (f *fakeRecorder) Record(id string, e reqlog.Entry) { f.got = append(f.got, recorded{id, e}) }
+
+func TestProxiedRequestIsRecorded(t *testing.T) {
+	up := newUpstream(t)
+	upHost := strings.TrimPrefix(up.URL, "http://")
+	rec := &fakeRecorder{}
+	tb := &fakeTable{loaded: true, m: map[string]routes.Route{host: {Container: "qqmc59sw", State: "running", LimitState: "ok", Upstream: upHost}}}
+	h := NewWithOptions(tb, logx.New(io.Discard), Options{Recorder: rec})
+
+	do(h, "GET", "/g/collect?v=2&tid=G-ABC&en=page_view&cid=123.456", "QQMC59SW.eu.trk.localhost:443")
+
+	if len(rec.got) != 1 {
+		t.Fatalf("recorded %d entries, want 1", len(rec.got))
+	}
+	r := rec.got[0]
+	if r.id != "qqmc59sw" || r.e.Method != "GET" || r.e.Path != "/g/collect" || r.e.Host != host || r.e.Status != 200 || r.e.Event != "page_view" {
+		t.Fatalf("entry = %+v", r)
+	}
+	if r.e.T == 0 || r.e.Bytes == 0 || r.e.DurMs < 0 {
+		t.Fatalf("missing time/bytes: %+v", r.e)
+	}
+	b, _ := json.Marshal(r.e)
+	for _, leak := range []string{"tid", "G-ABC", "cid", "123.456", "203.0.113.9", "?"} {
+		if strings.Contains(string(b), leak) {
+			t.Fatalf("entry leaks %q: %s", leak, b)
+		}
+	}
+}
+
+func TestGatewayAnswersAreNotRecorded(t *testing.T) {
+	up := newUpstream(t)
+	upHost := strings.TrimPrefix(up.URL, "http://")
+	rec := &fakeRecorder{}
+	tb := &fakeTable{loaded: true, m: map[string]routes.Route{
+		host:                       {Container: "qqmc59sw", State: "running", LimitState: "ok", Upstream: upHost},
+		"blocked.eu.trk.localhost": {Container: "blocked1", State: "running", LimitState: "blocked", Upstream: upHost},
+		"paused.eu.trk.localhost":  {Container: "paused01", State: "paused", LimitState: "ok"},
+	}}
+	h := NewWithOptions(tb, logx.New(io.Discard), Options{Recorder: rec})
+
+	do(h, "GET", "/g/collect", "unknown.example")
+	do(h, "GET", "/g/collect", "blocked.eu.trk.localhost")
+	do(h, "GET", "/g/collect", "paused.eu.trk.localhost")
+	do(h, "GET", "/healthy", host)
+	do(h, "GET", "/_gw/health", host)
+
+	if len(rec.got) != 0 {
+		t.Fatalf("recorded %+v, want nothing", rec.got)
+	}
+}
+
+func TestPreviewRouteIsNeitherCountedNorRecorded(t *testing.T) {
+	up := newUpstream(t)
+	upHost := strings.TrimPrefix(up.URL, "http://")
+	rec := &fakeRecorder{}
+	counts := &countingTable{n: map[string]int{}}
+	preview := "qqmc59sw-preview.eu.trk.localhost"
+	tb := &fakeTable{loaded: true, m: map[string]routes.Route{
+		preview: {Container: "qqmc59sw", State: "running", LimitState: "ok", Upstream: upHost, Role: "preview"},
+	}}
+	h := NewWithOptions(tb, logx.New(io.Discard), Options{Counter: counts, Recorder: rec})
+
+	rr := do(h, "GET", "/gtm/debug?id=GTM-X", preview)
+
+	if rr.Code != 200 || !strings.Contains(rr.Body.String(), "/gtm/debug") {
+		t.Fatalf("preview not proxied: %d %s", rr.Code, rr.Body.String())
+	}
+	if len(counts.n) != 0 || len(rec.got) != 0 {
+		t.Fatalf("preview traffic metered: counts=%v recorded=%v", counts.n, rec.got)
+	}
+}
+
+func TestRouteRoleDecodes(t *testing.T) {
+	var r routes.Route
+	if err := json.Unmarshal([]byte(`{"container":"a","role":"preview"}`), &r); err != nil || r.Role != "preview" {
+		t.Fatalf("role = %q, err %v", r.Role, err)
 	}
 }
