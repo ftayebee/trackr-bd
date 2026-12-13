@@ -321,6 +321,8 @@ WordPress plugin, forked from Stape's GPL plugin.
   - `web/app/components/app/AppGtmSnippet.vue`
   - `web/app/utils/setup-steps.ts`
   - `web/app/utils/gtm-snippet.ts`
+  - `web/app/data/docs/steps.ts`: the docs slug map `DOC_STEPS: {key, slug}[]`, in the order listed under
+    Interfaces. Task 9 consumes it.
   - `api/database/migrations/2026_12_14_110000_add_setup_progress_to_containers.php`
 - Modify:
   - `web/app/pages/app/containers/[id].vue`, `web/app/pages/app/containers/new.vue`
@@ -334,6 +336,8 @@ WordPress plugin, forked from Stape's GPL plugin.
 
 **Interfaces:**
 - Consumes: `first_request_at` (Task 3), `GET …/requests` (Task 3).
+- Note: the BDT rule in Global Constraints refines the spec's "rate, default 122". Plans already carry
+  admin-set `price_bdt_*` values, so those take priority, and the rate is the fallback.
 - Produces:
   - `PATCH /api/v1/containers/{container}/setup` with `{step: string in SETUP_MANUAL_STEPS, done: bool}`
     (authorize `update`), stored in `containers.setup_progress` JSON.
@@ -404,20 +408,19 @@ WordPress plugin, forked from Stape's GPL plugin.
 **Files:**
 - Create:
   - `web/app/pages/docs/index.vue`, `web/app/pages/docs/[slug].vue`
-  - `web/app/data/docs/steps.ts`: slugs, order, and i18n key roots
   - `web/app/components/docs/DocsLayout.vue`: side menu, prev/next
 - Modify:
   - `web/i18n/locales/en.json` and `bn.json`: a `docs.*` tree
   - `web/nuxt.config.ts`: the `pages:extend` hook keeps i18n for `/docs*`; prerender `/docs/**` and `/bn/docs/**`
-  - `web/components/landing/SiteHeader.vue` and `SiteFooter.vue`: "Docs" links
+  - `web/app/components/landing/SiteHeader.vue` and `SiteFooter.vue`: "Docs" links
   - `web/tests/e2e/seo.spec.ts`
 - Test: `web/tests/unit/docs.test.ts`, the existing `web/tests/unit/i18n.test.ts` (parity)
 
 **Interfaces:**
-- Consumes: the slugs from Task 7, `gtm_server`, `container`, `domain`, `server_url`, `meta`, `install` and
-  `test`, mapped to URL slugs `create-gtm-server-container`, `create-trackr-container`, `connect-domain`,
-  `point-gtm-to-domain`, `add-meta`, `install-on-your-site` and `test-and-go-live`. The map is exported from
-  `steps.ts` and used by Task 7's `setupSteps`.
+- Consumes: `DOC_STEPS` from `web/app/data/docs/steps.ts`, created in Task 7. It maps the keys `gtm_server`,
+  `container`, `domain`, `server_url`, `meta`, `install` and `test` to the URL slugs
+  `create-gtm-server-container`, `create-trackr-container`, `connect-domain`, `point-gtm-to-domain`,
+  `add-meta`, `install-on-your-site` and `test-and-go-live`.
 - Content (EN, translated fully to BN): the spec's §3 steps 1–7, using the app's real labels. That includes:
   - the cPanel and Cloudflare notes
   - the "Google Tag Manager: Web Container" client and the first-party snippet
