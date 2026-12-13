@@ -217,6 +217,8 @@ async function toggleStep(step: ManualStep, done: boolean) {
             <AppDomainPanel v-if="builtin" :domain="builtin" :can-manage="false" />
           </div>
 
+          <AppGtmSnippet v-if="serverUrl" :container-id="id" :server-url="serverUrl" class="mt-10" />
+
           <AppRequestsPanel :container-id="id" class="mt-10" />
         </section>
 
@@ -246,7 +248,6 @@ async function toggleStep(step: ManualStep, done: boolean) {
             <p v-if="!customDomains.some(d => d.status === 'active')" class="mt-2 text-xs text-faint">This is the built-in URL. Once your own subdomain is active, this changes to it: update GTM then.</p>
           </div>
 
-          <AppGtmSnippet v-if="serverUrl" :container-id="id" :server-url="serverUrl" />
 
           <div class="card p-5">
             <h2 class="font-display font-semibold">Container API key</h2>
