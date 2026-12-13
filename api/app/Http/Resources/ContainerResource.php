@@ -41,6 +41,7 @@ class ContainerResource extends JsonResource
             'runtime_simulated' => app(ContainerProvisioner::class)->isSimulated(),
             'certificates_simulated' => app(CertificateIssuer::class)->isSimulated(),
             'provisioned_at' => $this->provisioned_at,
+            'first_request_at' => $this->first_request_at,
             'created_at' => $this->created_at,
         ];
     }

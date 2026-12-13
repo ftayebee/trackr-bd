@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MemberController;
 use App\Http\Controllers\Api\PlatformController;
+use App\Http\Controllers\Api\RequestLogController;
 use App\Http\Controllers\Api\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +51,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('containers/{container}', [ContainerController::class, 'destroy'])->middleware('not_suspended');
         Route::put('containers/{container}/config', [ContainerController::class, 'updateConfig'])->middleware('not_suspended');
         Route::post('containers/{container}/api-key', [ContainerController::class, 'rotateApiKey'])->middleware('not_suspended');
+        Route::get('containers/{container}/requests', [RequestLogController::class, 'index'])->middleware('throttle:60,1');
 
         Route::controller(BillingController::class)->prefix('containers/{container}')->group(function () {
             Route::get('billing', 'show');

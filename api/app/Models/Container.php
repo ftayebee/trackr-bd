@@ -36,6 +36,7 @@ class Container extends Model
             'gtm_config' => 'encrypted',
             'status' => ContainerStatus::class,
             'provisioned_at' => 'datetime',
+            'first_request_at' => 'datetime',
             'runtime' => 'array',
             'host_port' => 'integer',
             'comped_until' => 'datetime',

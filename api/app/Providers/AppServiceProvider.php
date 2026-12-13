@@ -17,8 +17,11 @@ use App\Services\Runtime\Docker\DockerCli;
 use App\Services\Runtime\DockerProvisioner;
 use App\Services\Runtime\SimulatedCertificateIssuer;
 use App\Services\Runtime\SimulatedProvisioner;
+use App\Services\Usage\InMemoryRequestLogSource;
 use App\Services\Usage\InMemoryUsageSource;
+use App\Services\Usage\RedisRequestLogSource;
 use App\Services\Usage\RedisUsageSource;
+use App\Services\Usage\RequestLogSource;
 use App\Services\Usage\UsageSource;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Model;
@@ -39,6 +42,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(UsageSource::class, fn () => config('platform.gateway.bus') === 'redis'
             ? new RedisUsageSource(config('platform.gateway.connection'))
             : new InMemoryUsageSource);
+        $this->app->singleton(RequestLogSource::class, fn () => config('platform.gateway.bus') === 'redis'
+            ? new RedisRequestLogSource(config('platform.gateway.connection'))
+            : new InMemoryRequestLogSource);
         $this->app->bind(TlsProbe::class, fn () => new TlsProbe(
             config('platform.tls.gateway_address'),
             (int) config('platform.tls.gateway_port'),

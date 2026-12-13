@@ -41,6 +41,11 @@ class UsageRollup
             if ($rows) {
                 DB::table('usage_hourly')->upsert($rows, ['container_id', 'hour'], ['requests']);
             }
+            $seen = $ids->filter(fn ($id, $publicId) => (int) $counts[$publicId] > 0)->values();
+            if ($seen->isNotEmpty()) {
+                // The first hour with traffic, not "now": a late rollup still reports when it began.
+                Container::whereIn('id', $seen)->whereNull('first_request_at')->update(['first_request_at' => $hour]);
+            }
         }
 
         $due = Container::query()
