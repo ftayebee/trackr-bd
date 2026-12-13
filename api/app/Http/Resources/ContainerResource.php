@@ -42,6 +42,7 @@ class ContainerResource extends JsonResource
             'certificates_simulated' => app(CertificateIssuer::class)->isSimulated(),
             'provisioned_at' => $this->provisioned_at,
             'first_request_at' => $this->first_request_at,
+            'setup_progress' => (object) ($this->setup_progress ?? []),
             'created_at' => $this->created_at,
         ];
     }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Container, Domain } from '~/utils/types'
+import { type ManualStep, setupSteps } from '~/utils/setup-steps'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 
@@ -100,10 +101,14 @@ async function saveConfig() {
 
 // --- api key / rename / delete
 const newKey = ref('')
+const keySaved = ref(false)
+const showRotate = ref(false)
 async function rotateKey() {
+  showRotate.value = false
   try {
     const res = await api<{ api_key: string, api_key_hint: string }>(`/api/v1/containers/${id}/api-key`, { method: 'POST' })
     newKey.value = res.api_key
+    keySaved.value = false
     if (container.value) container.value.api_key_hint = res.api_key_hint
   } catch (e) { toast.bad(toApiError(e).message) }
 }
@@ -118,15 +123,19 @@ async function destroy() {
   } catch (e) { toast.bad(toApiError(e).message) }
 }
 
-const steps = computed(() => {
-  const c = container.value
-  if (!c) return []
-  return [
-    { done: true, label: 'Container created', detail: `Built-in URL live at ${c.builtin_url.replace(/^https?:\/\//, '')}` },
-    { done: customDomains.value.some(d => d.status === 'active'), label: 'First-party domain', detail: customDomains.value.length ? customDomains.value.map(d => d.host).join(', ') : 'Add a subdomain of your site' },
-    { done: c.has_config, label: 'GTM config', detail: c.gtm_container_id ?? 'Paste your server container config' },
-  ]
-})
+// --- setup checklist: automatic steps tick from state, manual ones are saved per container
+const steps = computed(() => container.value ? setupSteps(container.value) : [])
+const doneCount = computed(() => steps.value.filter(s => s.done).length)
+async function toggleStep(step: ManualStep, done: boolean) {
+  const before = container.value?.setup_progress ?? {}
+  if (container.value) container.value.setup_progress = { ...before, [step]: done }
+  try {
+    await api(`/api/v1/containers/${id}/setup`, { method: 'PATCH', body: { step, done } })
+  } catch (e) {
+    if (container.value) container.value.setup_progress = before
+    toast.bad(toApiError(e).message)
+  }
+}
 </script>
 
 <template>
@@ -151,19 +160,29 @@ const steps = computed(() => {
         <p v-else class="text-muted"><span class="text-fg">Real runtime: Docker on this machine.</span> Your tagging server runs Google's image behind the local gateway. Certificates are simulated, so custom domains are not served over HTTPS yet.</p>
       </div>
 
-      <!-- Setup progress -->
-      <ol class="mt-6 grid gap-3 md:grid-cols-3">
-        <li v-for="(s, i) in steps" :key="s.label" class="card flex gap-3 p-4" :class="s.done ? '' : 'border-dashed'">
-          <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold" :class="s.done ? 'bg-signal text-ink' : 'bg-surface-2 text-muted ring-1 ring-line-2'">
-            <svg v-if="s.done" viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7" /></svg>
-            <template v-else>{{ i + 1 }}</template>
-          </span>
-          <div class="min-w-0">
-            <p class="text-sm font-medium">{{ s.label }}</p>
-            <p class="mono mt-0.5 truncate text-xs text-faint">{{ s.detail }}</p>
-          </div>
-        </li>
-      </ol>
+      <!-- Setup checklist -->
+      <section aria-labelledby="setup-h" class="card mt-6 p-5">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="setup-h" class="font-display font-semibold">Setup</h2>
+          <span class="text-xs text-faint">{{ doneCount }} of {{ steps.length }} done · steps with a box are yours to tick</span>
+        </div>
+        <ol class="mt-3 grid gap-x-6 gap-y-1 md:grid-cols-2">
+          <li v-for="(s, i) in steps" :key="s.key" class="flex items-center gap-3 rounded-lg px-1 py-1.5">
+            <label v-if="!s.auto && auth.canManageInfra" class="grid h-6 w-6 shrink-0 cursor-pointer place-items-center" :title="s.done ? 'Mark as not done' : 'Mark as done'">
+              <input type="checkbox" class="peer sr-only" :checked="s.done" :aria-label="`${s.title}: done`" @change="toggleStep(s.key as ManualStep, ($event.target as HTMLInputElement).checked)">
+              <span class="grid h-6 w-6 place-items-center rounded-md text-[11px] font-bold ring-1 peer-focus-visible:ring-2 peer-focus-visible:ring-signal" :class="s.done ? 'bg-signal text-ink ring-signal' : 'bg-surface-2 text-muted ring-line-2'">
+                <svg v-if="s.done" viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7" /></svg>
+              </span>
+            </label>
+            <span v-else class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold" :class="s.done ? 'bg-signal text-ink' : 'bg-surface-2 text-muted ring-1 ring-line-2'">
+              <svg v-if="s.done" viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3.5"><path d="m5 12 5 5L20 7" /></svg>
+              <template v-else>{{ i + 1 }}</template>
+            </span>
+            <span class="min-w-0 flex-1 text-sm" :class="s.done ? 'text-muted' : 'text-fg'">{{ s.title }}</span>
+            <a :href="s.docs" target="_blank" rel="noopener" class="shrink-0 text-xs text-muted underline-offset-2 hover:text-signal hover:underline">How?</a>
+          </li>
+        </ol>
+      </section>
 
       <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <!-- Domains -->
@@ -197,6 +216,8 @@ const steps = computed(() => {
 
             <AppDomainPanel v-if="builtin" :domain="builtin" :can-manage="false" />
           </div>
+
+          <AppRequestsPanel :container-id="id" class="mt-10" />
         </section>
 
         <!-- Side: config + keys -->
@@ -215,24 +236,29 @@ const steps = computed(() => {
 
           <div class="card p-5">
             <h2 class="font-display font-semibold">Server container URL</h2>
-            <p class="mt-1 text-xs text-muted">In GTM, set this as the container's server URL once your domain is active:</p>
+            <p class="mt-1 text-xs text-muted">In GTM, open your <span class="text-fg">server</span> container: <span class="text-fg">Admin → Container Settings → Server container URLs → Add URL</span>, then paste:</p>
             <div class="mt-3 flex items-center gap-1 rounded-lg border border-line bg-ink-2 px-3 py-2">
               <span class="mono min-w-0 flex-1 truncate text-xs text-server">
                 {{ serverUrl }}
               </span>
               <UiCopy :value="serverUrl" />
             </div>
+            <p v-if="!customDomains.some(d => d.status === 'active')" class="mt-2 text-xs text-faint">This is the built-in URL. Once your own subdomain is active, this changes to it: update GTM then.</p>
           </div>
+
+          <AppGtmSnippet v-if="serverUrl" :container-id="id" :server-url="serverUrl" />
 
           <div class="card p-5">
             <h2 class="font-display font-semibold">Container API key</h2>
-            <p class="mt-1 text-xs text-muted">Used by CMS plugins (WordPress, Shopify…).</p>
+            <p class="mt-1 text-xs text-muted">For the Trackr BD WordPress plugin: paste it in the plugin's Connect box and it fills in your server URL.</p>
+            <a href="/downloads/trackr-bd.zip" class="mt-2 inline-flex items-center gap-1.5 text-xs text-signal hover:underline" download>
+              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
+              Download the WordPress plugin
+            </a>
             <p class="mono mt-3 text-sm">{{ container.api_key_hint ?? '—' }}</p>
-            <div v-if="newKey" class="mt-3 rounded-lg border border-warn/30 bg-warn/5 p-3">
-              <p class="text-xs text-warn">New key, shown once:</p>
-              <div class="mt-1 flex items-center gap-1"><span class="mono min-w-0 flex-1 truncate text-xs">{{ newKey }}</span><UiCopy :value="newKey" /></div>
-            </div>
-            <button v-if="auth.canManageInfra" class="btn-ghost mt-4 w-full text-xs" @click="rotateKey">Rotate key</button>
+            <AppKeyReveal v-if="newKey" v-model:saved="keySaved" :api-key="newKey" :public-id="container.public_id" class="mt-3" />
+            <button v-if="newKey && keySaved" class="btn-ghost mt-3 w-full text-xs" @click="newKey = ''">Hide key</button>
+            <button v-else-if="auth.canManageInfra && !newKey" class="btn-ghost mt-4 w-full text-xs" @click="showRotate = true">Make a new key</button>
           </div>
 
           <button v-if="auth.canManageInfra" class="w-full rounded-lg px-3 py-2 text-left text-xs text-bad/80 hover:bg-bad/10 hover:text-bad" @click="showDelete = true">
@@ -256,6 +282,14 @@ const steps = computed(() => {
             <button class="btn-primary" :disabled="savingConfig"><UiSpinner v-if="savingConfig" /> Save and deploy</button>
           </div>
         </form>
+      </UiModal>
+
+      <UiModal v-model="showRotate" title="Make a new API key?">
+        <p class="text-sm text-muted">The current key stops working at once. Any site using it (like the WordPress plugin) disconnects until you paste the new key there.</p>
+        <div class="mt-6 flex justify-end gap-2">
+          <button class="btn-ghost" @click="showRotate = false">Cancel</button>
+          <button class="btn-primary" @click="rotateKey">Make a new key</button>
+        </div>
       </UiModal>
 
       <UiModal v-model="showDelete" title="Delete container">

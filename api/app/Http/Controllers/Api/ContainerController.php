@@ -94,6 +94,21 @@ class ContainerController extends Controller
         return new ContainerResource($container->load(['region', 'plan']));
     }
 
+    /** Setup checklist steps the customer ticks themselves; the others tick from container state. */
+    public const SETUP_MANUAL_STEPS = ['server_url', 'meta', 'test'];
+
+    public function setup(Request $request, Container $container)
+    {
+        $this->authorize('update', $container);
+        $data = $request->validate([
+            'step' => ['required', 'string', Rule::in(self::SETUP_MANUAL_STEPS)],
+            'done' => ['required', 'boolean'],
+        ]);
+        $container->forceFill(['setup_progress' => [...($container->setup_progress ?? []), $data['step'] => (bool) $data['done']]])->save();
+
+        return new ContainerResource($container->load(['region', 'plan']));
+    }
+
     public function updateConfig(Request $request, Container $container)
     {
         $this->authorize('update', $container);

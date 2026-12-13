@@ -37,6 +37,7 @@ class Container extends Model
             'status' => ContainerStatus::class,
             'provisioned_at' => 'datetime',
             'first_request_at' => 'datetime',
+            'setup_progress' => 'array',
             'runtime' => 'array',
             'host_port' => 'integer',
             'comped_until' => 'datetime',

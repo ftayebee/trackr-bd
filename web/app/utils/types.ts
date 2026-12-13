@@ -26,7 +26,7 @@ export interface Workspace {
 
 export interface Region { id: number, code: string, name: string, location: string, ingress_host: string }
 export interface PlanPrice { amount_cents: number, price_id: string | null }
-export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, log_retention_days: number, replicas: number, features: string[], prices: { month: PlanPrice | null, year: PlanPrice | null } }
+export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, log_retention_days: number, replicas: number, features: string[], prices: { month: PlanPrice | null, year: PlanPrice | null }, bdt?: { month: number | null, year: number | null } }
 
 export type ContainerStatus = 'awaiting_config' | 'provisioning' | 'running' | 'paused' | 'disabled' | 'error'
 export type DomainStatus = 'pending_dns' | 'dns_mismatch' | 'proxied_detected' | 'caa_blocked' | 'dns_ok' | 'issuing' | 'active' | 'acme_failed' | 'expired_unverified'
@@ -76,6 +76,10 @@ export interface Container {
   runtime_simulated: boolean
   certificates_simulated: boolean
   provisioned_at: string | null
+  /** When the gateway first counted a request (the checklist's "Install" step). */
+  first_request_at: string | null
+  /** Manual checklist ticks: server_url, meta, test. */
+  setup_progress: Partial<Record<'server_url' | 'meta' | 'test', boolean>>
   created_at: string
 }
 

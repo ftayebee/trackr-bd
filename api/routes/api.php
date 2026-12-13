@@ -55,6 +55,7 @@ Route::prefix('v1')->group(function () {
         Route::patch('containers/{container}', [ContainerController::class, 'update'])->middleware('not_suspended');
         Route::delete('containers/{container}', [ContainerController::class, 'destroy'])->middleware('not_suspended');
         Route::put('containers/{container}/config', [ContainerController::class, 'updateConfig'])->middleware('not_suspended');
+        Route::patch('containers/{container}/setup', [ContainerController::class, 'setup']);
         Route::post('containers/{container}/api-key', [ContainerController::class, 'rotateApiKey'])->middleware('not_suspended');
         Route::get('containers/{container}/requests', [RequestLogController::class, 'index'])->middleware('throttle:60,1');
 

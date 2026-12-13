@@ -51,6 +51,30 @@ class ContainerTest extends TestCase
             ->assertJsonPath('data.0.domains_count', 1);
     }
 
+    public function test_setup_progress_toggles_manual_steps_only(): void
+    {
+        [$user, $workspace] = $this->userWithWorkspace();
+        $container = $this->makeContainer($workspace);
+        $this->actingAs($user);
+
+        $this->patchJson("/api/v1/containers/{$container->id}/setup", ['step' => 'server_url', 'done' => true])->assertOk()
+            ->assertJsonPath('data.setup_progress', ['server_url' => true]);
+        $this->patchJson("/api/v1/containers/{$container->id}/setup", ['step' => 'meta', 'done' => true])->assertOk();
+        $this->patchJson("/api/v1/containers/{$container->id}/setup", ['step' => 'server_url', 'done' => false])->assertOk()
+            ->assertJsonPath('data.setup_progress', ['server_url' => false, 'meta' => true]);
+
+        foreach (['domain', 'install', 'gtm_server', 'container', 'bogus'] as $step) {
+            $this->patchJson("/api/v1/containers/{$container->id}/setup", ['step' => $step, 'done' => true])
+                ->assertUnprocessable()->assertJsonValidationErrors(['step']);
+        }
+        $this->patchJson("/api/v1/containers/{$container->id}/setup", ['step' => 'test'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['done']);
+
+        [$stranger] = $this->userWithWorkspace();
+        $this->actingAs($stranger)->patchJson("/api/v1/containers/{$container->id}/setup", ['step' => 'test', 'done' => true])->assertForbidden();
+        $this->assertSame(['server_url' => false, 'meta' => true], $container->fresh()->setup_progress);
+    }
+
     public function test_config_string_provisions_the_container(): void
     {
         [$user, $workspace] = $this->userWithWorkspace();

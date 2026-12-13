@@ -13,7 +13,30 @@ const form = reactive({ name: '', region: '', gtm_config: '' })
 const errors = ref<Record<string, string[]>>({})
 const busy = ref(false)
 const apiKey = ref('')
+const keySaved = ref(false)
 const created = ref<Container | null>(null)
+
+// After create, the tagging server takes a minute to start: poll until it's running
+// (or failed), for at most 2 minutes, so the page never claims "ready" too early.
+let poll: ReturnType<typeof setInterval> | undefined
+const waitingTooLong = ref(false)
+function watchStatus(containerId: string) {
+  clearInterval(poll)
+  const started = Date.now()
+  poll = setInterval(async () => {
+    if (Date.now() - started > 120_000) {
+      waitingTooLong.value = true
+      return clearInterval(poll)
+    }
+    try {
+      created.value = (await api<{ data: Container }>(`/api/v1/containers/${containerId}`)).data
+    } catch { /* keep the last known state and retry */ }
+    if (created.value && created.value.status !== 'provisioning') clearInterval(poll)
+  }, 3000)
+}
+onBeforeUnmount(() => clearInterval(poll))
+const starting = computed(() => created.value?.status === 'provisioning')
+const running = computed(() => created.value?.status === 'running')
 
 onMounted(async () => {
   const prefill = typeof route.query.site === 'string' ? normalizeSite(route.query.site) : null
@@ -34,6 +57,7 @@ async function submit() {
     created.value = res.data
     apiKey.value = res.api_key
     toast.ok('Container created')
+    if (res.data.status === 'provisioning') watchStatus(res.data.id)
   } catch (e) {
     const err = toApiError(e)
     errors.value = err.errors
@@ -49,23 +73,36 @@ async function submit() {
     <NuxtLink to="/app" class="text-xs text-muted hover:text-fg">← Containers</NuxtLink>
     <h1 class="mt-2 page-title">New container</h1>
 
-    <!-- Created: show the API key once -->
+    <!-- Created: show the API key once, and the real status while the server starts -->
     <div v-if="created" class="card mt-8 p-6">
       <div class="flex items-center gap-3">
         <UiStatusBadge :status="created.status" />
-        <h2 class="font-display text-lg font-semibold">{{ created.name }} is ready</h2>
+        <h2 class="font-display text-lg font-semibold">
+          <template v-if="running">{{ created.name }} is ready</template>
+          <template v-else-if="starting">{{ created.name }} is starting…</template>
+          <template v-else-if="created.status === 'error'">{{ created.name }} could not start</template>
+          <template v-else>{{ created.name }} is created</template>
+        </h2>
+        <UiSpinner v-if="starting && !waitingTooLong" />
       </div>
-      <p class="mt-3 text-sm text-muted">Built-in URL, live now:</p>
+      <p v-if="starting" class="mt-2 text-sm text-muted">
+        Your tagging server usually starts within a minute.
+        <template v-if="waitingTooLong">It's taking longer than usual; the container page keeps checking.</template>
+      </p>
+      <p v-else-if="created.status === 'error'" class="mt-2 text-sm text-bad">{{ created.status_reason ?? 'The tagging server did not start.' }} You can fix the config on the container page.</p>
+      <p v-else-if="created.status === 'awaiting_config'" class="mt-2 text-sm text-muted">It starts once you add your GTM server container config on the next page.</p>
+
+      <p class="mt-4 text-sm text-muted">Built-in URL<template v-if="running">, live now</template>:</p>
       <div class="mt-1.5 flex items-center gap-2 rounded-lg border border-line bg-ink-2 px-3 py-2">
         <span class="mono min-w-0 flex-1 truncate text-sm text-server">{{ created.builtin_url }}</span>
         <UiCopy :value="created.builtin_url" />
       </div>
-      <p class="mt-5 text-sm text-muted">Container API key, for CMS plugins. <strong class="text-warn">It is shown only once.</strong></p>
-      <div class="mt-1.5 flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/5 px-3 py-2">
-        <span class="mono min-w-0 flex-1 truncate text-sm">{{ apiKey }}</span>
-        <UiCopy :value="apiKey" label="Copy" />
-      </div>
-      <NuxtLink :to="`/app/containers/${created.id}`" class="btn-primary mt-6">Continue to setup →</NuxtLink>
+
+      <p class="mt-5 text-sm text-muted">Container API key, for the Trackr BD WordPress plugin:</p>
+      <AppKeyReveal v-model:saved="keySaved" :api-key="apiKey" :public-id="created.public_id" class="mt-1.5" />
+
+      <NuxtLink v-if="keySaved" :to="`/app/containers/${created.id}`" class="btn-primary mt-6">Go to container →</NuxtLink>
+      <button v-else class="btn-primary mt-6" disabled title="Save the API key first">Go to container →</button>
     </div>
 
     <form v-else class="mt-8 space-y-6" @submit.prevent="submit">
@@ -85,7 +122,7 @@ async function submit() {
               <input v-model="form.region" type="radio" name="region" :value="r.code" class="sr-only">
               <span class="block text-sm font-medium">{{ r.name }}</span>
               <span class="block text-xs text-faint">{{ r.location }}</span>
-              <span v-if="r.code === 'global'" class="mt-1 block text-xs text-muted">Best if your visitors are spread across countries.</span>
+              <span v-if="r.code === 'global'" class="mt-1 block text-xs font-medium text-signal">Recommended for Bangladesh &amp; Asia</span>
             </label>
           </div>
           <p v-if="errors.region" class="mt-1.5 text-xs text-bad">{{ errors.region[0] }}</p>
