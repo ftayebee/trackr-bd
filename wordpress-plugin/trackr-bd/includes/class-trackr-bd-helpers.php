@@ -1,0 +1,607 @@
+<?php
+/**
+ * Helper class.
+ *
+ * @since      2.0.0
+ * @package    Trackr_BD
+ * @subpackage Trackr_BD/includes
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Helper class.
+ */
+class Trackr_BD_Helpers {
+	/**
+	 * Enable or disable data layer ecommerce.
+	 *
+	 * @var bool
+	 */
+	private static $is_enable_data_layer_ecommerce;
+
+	/**
+	 * Enable or disable data layer user data.
+	 *
+	 * @var bool
+	 */
+	private static $is_enable_data_layer_user_data;
+
+	/**
+	 * Enable or disable data layer custom event name.
+	 *
+	 * @var bool
+	 */
+	private static $is_enable_data_layer_custom_event_name;
+
+	/**
+	 * Enable or disable webhook request.
+	 *
+	 * @var bool
+	 */
+	private static $is_enable_webhook;
+
+	/**
+	 * Enable or disable GTM exclude roles.
+	 *
+	 * @var bool
+	 */
+	private static $is_enable_gtm_exclude_roles;
+
+	/**
+	 * Get attr option.
+	 *
+	 * @param string $option The option ID.
+	 * @param string $default Default value.
+	 *
+	 * @return mixed
+	 */
+	public static function get_option( $option, $default = false ) {
+		return get_option( $option, $default );
+	}
+
+	/**
+	 * Return option container placement
+	 *
+	 * @return string
+	 */
+	public static function get_option_container_placement() {
+		return self::get_option( TRACKR_BD_FIELD_PLACEMENT );
+	}
+
+	/**
+	 * Return Raw GTM web container ID (Web Google Tag Manager ID).
+	 *
+	 * @return string
+	 */
+	public static function get_raw_gtm_container_id() {
+		return self::get_option( TRACKR_BD_FIELD_WEB_CONTAINER_ID );
+	}
+
+	/**
+	 * Return Raw GTM web container url (Server GTM container URL).
+	 *
+	 * @return string
+	 */
+	public static function get_raw_gtm_container_url() {
+		return self::get_option( TRACKR_BD_FIELD_WEB_CONTAINER_URL );
+	}
+
+
+	/**
+	 * Return data layer custom event name.
+	 *
+	 * @return string
+	 */
+	public static function get_data_layer_custom_event_name() {
+		return self::get_option( TRACKR_BD_FIELD_DATA_LAYER_CUSTOM_EVENT_NAME );
+	}
+
+	/**
+	 * Return gtm exclude list roles.
+	 *
+	 * @return array
+	 */
+	public static function get_gtm_exclude_list_roles() {
+		static $cache = null;
+
+		if ( null !== $cache ) {
+			return $cache;
+		}
+
+		$cache = self::get_option( TRACKR_BD_FIELD_GTM_EXCLUDE_LIST_ROLES, array() );
+		if ( ! is_array( $cache ) ) {
+			$cache = array();
+		}
+
+		return $cache;
+	}
+
+	/**
+	 * Return the GTM web container ID (GTM-XXXXXXX).
+	 *
+	 * @return string
+	 */
+	public static function get_gtm_container_id() {
+		return (string) self::get_raw_gtm_container_id();
+	}
+
+	/**
+	 * Return the server URL GTM loads from: the Trackr container URL, else Google.
+	 *
+	 * @return string Without a trailing slash.
+	 */
+	public static function get_gtm_container_url() {
+		$url = (string) self::get_raw_gtm_container_url();
+
+		if ( '' === $url ) {
+			return 'https://www.googletagmanager.com';
+		}
+
+		return rtrim( $url, '/' );
+	}
+
+	/**
+	 * Return the loader file name GTM is served under (gtm.js / ns.html).
+	 *
+	 * @return string
+	 */
+	public static function get_gtm_container_identifier() {
+		return 'gtm';
+	}
+
+
+	/**
+	 * Enable or disable data layer ecommerce.
+	 *
+	 * @return bool
+	 */
+	public static function is_enable_data_layer_ecommerce() {
+		if ( null === static::$is_enable_data_layer_ecommerce ) {
+			static::$is_enable_data_layer_ecommerce = TRACKR_BD_FIELD_VALUE_YES === self::get_option( TRACKR_BD_FIELD_DATA_LAYER_ECOMMERCE );
+		}
+
+		return static::$is_enable_data_layer_ecommerce;
+	}
+
+	/**
+	 * Enable or disable data layer user data.
+	 *
+	 * @return bool
+	 */
+	public static function is_enable_data_layer_user_data() {
+		if ( null === static::$is_enable_data_layer_user_data ) {
+			static::$is_enable_data_layer_user_data = TRACKR_BD_FIELD_VALUE_YES === self::get_option( TRACKR_BD_FIELD_DATA_LAYER_USER_DATA );
+		}
+
+		return static::$is_enable_data_layer_user_data;
+	}
+
+	/**
+	 * Enable or disable data layer custom event name.
+	 *
+	 * @return bool
+	 */
+	public static function is_enable_data_layer_custom_event_name() {
+		if ( null === static::$is_enable_data_layer_custom_event_name ) {
+			static::$is_enable_data_layer_custom_event_name = TRACKR_BD_FIELD_VALUE_YES === self::get_data_layer_custom_event_name();
+		}
+
+		return static::$is_enable_data_layer_custom_event_name;
+	}
+
+	/**
+	 * Enable or disable webhook request.
+	 *
+	 * @return bool
+	 */
+	public static function is_enable_webhook() {
+		if ( null === static::$is_enable_webhook ) {
+			static::$is_enable_webhook = TRACKR_BD_FIELD_VALUE_YES === self::get_option( TRACKR_BD_FIELD_WEBHOOKS_ENABLE );
+		}
+
+		return static::$is_enable_webhook;
+	}
+
+	/**
+	 * Enable or disable GTM exclude roles.
+	 *
+	 * @return bool
+	 */
+	public static function is_enable_gtm_exclude_roles() {
+		if ( null === static::$is_enable_gtm_exclude_roles ) {
+			static::$is_enable_gtm_exclude_roles = TRACKR_BD_FIELD_VALUE_YES === self::get_option( TRACKR_BD_FIELD_GTM_EXCLUDE_ROLES );
+		}
+
+		return static::$is_enable_gtm_exclude_roles;
+	}
+
+	/**
+	 * Whether "Exclude GTM for user roles" lists a role of the logged-in user.
+	 *
+	 * @return bool
+	 */
+	public static function is_current_user_gtm_excluded() {
+		if ( ! is_user_logged_in() || ! self::is_enable_gtm_exclude_roles() ) {
+			return false;
+		}
+
+		return (bool) array_intersect( self::get_gtm_exclude_list_roles(), wp_get_current_user()->roles );
+	}
+
+	/**
+	 * Check container placement is code or not.
+	 *
+	 * @return bool
+	 */
+	public static function is_enable_placement_code() {
+		return TRACKR_BD_FIELD_PLACEMENT_VALUE_CODE === self::get_option_container_placement();
+	}
+
+	/**
+	 * Check container placement is GTM Consent or not.
+	 *
+	 * @return bool
+	 */
+	public static function is_enable_placement_gtm_consent() {
+		return TRACKR_BD_FIELD_PLACEMENT_VALUE_GTM_CONSENT === self::get_option_container_placement();
+	}
+
+	/**
+	 * Set session.
+	 *
+	 * @param  mixed $name Name.
+	 * @param  mixed $value Value.
+	 * @return void
+	 */
+	public static function set_session( $name, $value ) {
+		self::set_cookie(
+			array(
+				'name'     => $name,
+				'value'    => $value,
+				'secure'   => false,
+				'samesite' => '',
+			)
+		);
+	}
+
+	/**
+	 * Return session.
+	 *
+	 * @param  mixed $name Name.
+	 * @param  mixed $default Default.
+	 * @return mixed
+	 */
+	public static function get_session( $name, $default = null ) {
+		if ( ! isset( $_COOKIE[ $name ] ) ) {
+			return $default;
+		}
+
+		return filter_input( INPUT_COOKIE, $name, FILTER_DEFAULT );
+	}
+
+	/**
+	 * Check exists session or not.
+	 *
+	 * @param  string $name Name.
+	 * @param  mixed  $value Value.
+	 * @return bool
+	 */
+	public static function exists_session( $name, $value ) {
+		if ( ! isset( $_COOKIE[ $name ] ) ) {
+			return false;
+		}
+
+		return $_COOKIE[ $name ] === $value;
+	}
+
+	/**
+	 * Delete session.
+	 *
+	 * @param  string $name Name.
+	 * @return void
+	 */
+	public static function delete_session( $name ) {
+		if ( isset( $_COOKIE[ $name ] ) ) {
+			self::delete_cookie( $name );
+		}
+	}
+
+	/**
+	 * Set cookie.
+	 *
+	 * @param  array $args Parameters.
+	 * @return void
+	 */
+	public static function set_cookie( $args ) {
+		$args = wp_parse_args(
+			$args,
+			self::get_default_cookie_options()
+		);
+
+		if ( version_compare( PHP_VERSION, '7.3.0', '>=' ) ) {
+			$name  = $args['name'];
+			$value = $args['value'];
+
+			unset( $args['name'] );
+			unset( $args['value'] );
+
+			setcookie(
+				$name,
+				$value,
+				$args,
+			);
+		} else {
+			setcookie(
+				$args['name'],
+				$args['value'],
+				$args['expires'],
+				$args['path'],
+				$args['domain'],
+				$args['secure'],
+				$args['httponly']
+			);
+		}
+	}
+
+	/**
+	 * Delete cookie.
+	 *
+	 * @param  string $name Name.
+	 * @return void
+	 */
+	public static function delete_cookie( $name ) {
+		self::set_cookie(
+			array(
+				'name'    => $name,
+				'value'   => '',
+				'expires' => -1,
+			)
+		);
+		unset( $_COOKIE[ $name ] );
+	}
+
+	/**
+	 * Return default cookie options.
+	 *
+	 * @return array
+	 */
+	private static function get_default_cookie_options() {
+		return array(
+			'name'     => '',
+			'value'    => '',
+			'expires'  => 0,
+			'path'     => '/',
+			'domain'   => '.' . wp_parse_url( home_url(), PHP_URL_HOST ),
+			'secure'   => true,
+			'httponly' => false,
+			'samesite' => 'lax',
+		);
+	}
+
+	/**
+	 * Delete cookie using javascript.
+	 *
+	 * @param  string $name Name.
+	 * @return void
+	 */
+	public static function javascript_delete_cookie( $name ) {
+		$options = self::get_default_cookie_options();
+		?>
+			<script>
+				document.cookie = '<?php echo esc_attr( $name ); ?>=; max-age=-1; path=<?php echo esc_attr( $options['path'] ); ?>; domain=<?php echo esc_attr( $options['domain'] ); ?>;';
+			</script>
+		<?php
+	}
+
+	/**
+	 * Print a data layer event, after clearing the previous ecommerce object.
+	 *
+	 * Only a GTM snippet creates dataLayer, and none is printed with placement
+	 * "Disable" or for an excluded role, so the push creates it if missing: a
+	 * GTM loaded later reads what is already there.
+	 *
+	 * @param  array $data_layer Event.
+	 * @return void
+	 */
+	public static function print_data_layer_event( $data_layer ) {
+		?>
+		<script type="text/javascript">
+			window.dataLayer = window.dataLayer || [];
+			dataLayer.push( { ecommerce: null } );
+			dataLayer.push(<?php echo self::array_to_json( $data_layer ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>);
+		</script>
+		<?php
+	}
+
+	/**
+	 * Sanitize bool.
+	 *
+	 * @param  string $value Bool.
+	 * @return string
+	 */
+	public static function sanitize_bool( $value ) {
+		return 'yes' === $value ? 'yes' : '';
+	}
+
+	/**
+	 * Check if GTM plugin is enabled.
+	 *
+	 * @return bool
+	 */
+	public static function is_plugin_gtm4wp_enabled() {
+		self::include_functions_plugin();
+
+		return is_plugin_active( 'duracelltomi-google-tag-manager/duracelltomi-google-tag-manager-for-wordpress.php' );
+	}
+
+	/**
+	 * Check if WooCommerce plugin is enabled.
+	 *
+	 * @return bool
+	 */
+	public static function is_plugin_wc_enabled() {
+		self::include_functions_plugin();
+
+		return is_plugin_active( 'woocommerce/woocommerce.php' );
+	}
+
+	/**
+	 * Include functions plugin
+	 *
+	 * @return void
+	 */
+	private static function include_functions_plugin() {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+	}
+
+	/**
+	 * Return maybe in json format or not
+	 *
+	 * @param  mixed $data Data.
+	 * @return mixed
+	 */
+	public static function array_to_json( $data ) {
+		return wp_json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION );
+	}
+
+	/**
+	 * Send request to webhook.
+	 *
+	 * @param  array $body post data.
+	 * @return array|false|WP_Error The response or WP_Error on failure.
+	 */
+	public static function send_webhook_request( $body ) {
+		$container_url = self::get_option( TRACKR_BD_FIELD_WEBHOOKS_CONTAINER_URL );
+		if ( empty( $container_url ) ) {
+			return false;
+		}
+
+		return wp_remote_post(
+			$container_url,
+			array(
+				'headers' => array(
+					'cache-control'           => 'no-cache',
+					'content-type'            => 'application/json',
+					'x-trackr-plugin-version' => trackr_bd_version(),
+				),
+				'body'    => wp_json_encode( $body ),
+			)
+		);
+	}
+
+	/**
+	 * Return data layer event name.
+	 *
+	 * @param  string $event_name Event name.
+	 * @return string
+	 */
+	public static function get_data_layer_event_name( $event_name ) {
+		if ( self::is_enable_data_layer_custom_event_name() ) {
+			return $event_name . TRACKR_BD_DATA_LAYER_CUSTOM_EVENT_NAME;
+		}
+		return $event_name;
+	}
+
+	/**
+	 * Return request cookies.
+	 *
+	 * @return array
+	 */
+	public static function get_request_cookies() {
+		$request_cookies = array(
+			'_fbp'                       => filter_input( INPUT_COOKIE, '_fbp', FILTER_DEFAULT ),
+			'_fbc'                       => filter_input( INPUT_COOKIE, '_fbc', FILTER_DEFAULT ),
+			'FPGCLAW'                    => filter_input( INPUT_COOKIE, 'FPGCLAW', FILTER_DEFAULT ),
+			'_gcl_aw'                    => filter_input( INPUT_COOKIE, '_gcl_aw', FILTER_DEFAULT ),
+			'ttclid'                     => filter_input( INPUT_COOKIE, 'ttclid', FILTER_DEFAULT ),
+			'_dcid'                      => filter_input( INPUT_COOKIE, '_dcid', FILTER_DEFAULT ),
+			'FPID'                       => filter_input( INPUT_COOKIE, 'FPID', FILTER_DEFAULT ),
+			'FPLC'                       => filter_input( INPUT_COOKIE, 'FPLC', FILTER_DEFAULT ),
+			'_ttp'                       => filter_input( INPUT_COOKIE, '_ttp', FILTER_DEFAULT ),
+			'FPGCLGB'                    => filter_input( INPUT_COOKIE, 'FPGCLGB', FILTER_DEFAULT ),
+			'li_fat_id'                  => filter_input( INPUT_COOKIE, 'li_fat_id', FILTER_DEFAULT ),
+			'taboola_cid'                => filter_input( INPUT_COOKIE, 'taboola_cid', FILTER_DEFAULT ),
+			'outbrain_cid'               => filter_input( INPUT_COOKIE, 'outbrain_cid', FILTER_DEFAULT ),
+			'impact_cid'                 => filter_input( INPUT_COOKIE, 'impact_cid', FILTER_DEFAULT ),
+			'_epik'                      => filter_input( INPUT_COOKIE, '_epik', FILTER_DEFAULT ),
+			'_scid'                      => filter_input( INPUT_COOKIE, '_scid', FILTER_DEFAULT ),
+			'_scclid'                    => filter_input( INPUT_COOKIE, '_scclid', FILTER_DEFAULT ),
+			'_uetmsclkid'                => filter_input( INPUT_COOKIE, '_uetmsclkid', FILTER_DEFAULT ),
+			'_ga'                        => filter_input( INPUT_COOKIE, '_ga', FILTER_DEFAULT ),
+			'euconsent-v2'               => filter_input( INPUT_COOKIE, 'euconsent-v2', FILTER_DEFAULT ),
+			'addtl_consent'              => filter_input( INPUT_COOKIE, 'addtl_consent', FILTER_DEFAULT ),
+			'usprivacy'                  => filter_input( INPUT_COOKIE, 'usprivacy', FILTER_DEFAULT ),
+			'OptanonConsent'             => filter_input( INPUT_COOKIE, 'OptanonConsent', FILTER_DEFAULT ),
+			'CookieConsent'              => filter_input( INPUT_COOKIE, 'CookieConsent', FILTER_DEFAULT ),
+			'didomi_token'               => filter_input( INPUT_COOKIE, 'didomi_token', FILTER_DEFAULT ),
+			'didomi_dcs'                 => filter_input( INPUT_COOKIE, 'didomi_dcs', FILTER_DEFAULT ),
+			'axeptio_cookies'            => filter_input( INPUT_COOKIE, 'axeptio_cookies', FILTER_DEFAULT ),
+			'axeptio_authorized_vendors' => filter_input( INPUT_COOKIE, 'axeptio_authorized_vendors', FILTER_DEFAULT ),
+			'cookieyes-consent'          => filter_input( INPUT_COOKIE, 'cookieyes-consent', FILTER_DEFAULT ),
+			'complianz_consent_status'   => filter_input( INPUT_COOKIE, 'complianz_consent_status', FILTER_DEFAULT ),
+			'borlabs-cookie'             => filter_input( INPUT_COOKIE, 'borlabs-cookie', FILTER_DEFAULT ),
+			'uc_settings'                => filter_input( INPUT_COOKIE, 'uc_settings', FILTER_DEFAULT ),
+		);
+
+		if ( ! empty( $_COOKIE ) ) {
+			$filtered_cookies = array_filter(
+				$_COOKIE,
+				function( $key ) {
+					if ( preg_match( '/^_ga_.+/', $key ) ) {
+						return true;
+					}
+
+					if ( 0 === strpos( $key, '_iub_cs-' ) ) {
+						return true;
+					}
+
+					if ( 0 === strpos( $key, 'cmplz_' ) ) {
+						return true;
+					}
+
+					return false;
+				},
+				ARRAY_FILTER_USE_KEY
+			);
+
+			$request_cookies = array_merge( $request_cookies, $filtered_cookies );
+		}
+
+		$request_cookies = array_filter( $request_cookies );
+
+		return $request_cookies;
+	}
+
+	/**
+	 * Return field from cahce.
+	 *
+	 * @param  string   $key      Cache key.
+	 * @param  callable $callback callback.
+	 * @return string
+	 */
+	public static function get_cache_field( $key, $callback ) {
+		$key   = $key . '__generated';
+		$cache = get_transient( $key );
+		if ( false !== $cache ) {
+			return $cache;
+		}
+
+		$value = call_user_func( $callback );
+		set_transient( $key, $value, YEAR_IN_SECONDS );
+
+		return $value;
+	}
+
+	/**
+	 * Delete field from cahce.
+	 *
+	 * @param  string $key Cache key.
+	 * @return void
+	 */
+	public static function delete_cache_field( $key ) {
+		delete_transient( $key . '__generated' );
+	}
+}
