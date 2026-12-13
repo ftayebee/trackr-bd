@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -49,7 +50,29 @@ func New(rdb *redis.Client) *Log {
 }
 
 // Record queues an entry without blocking; when the buffer is full the entry is dropped.
+// Longest path and GA4 event name kept, in bytes. Both come from the visitor, so they are capped before they reach
+// Redis; a cut value ends with "…".
+const (
+	MaxPath  = 256
+	MaxEvent = 64
+)
+
+// capField cuts s to at most max bytes on a UTF-8 boundary, ending with "…" when it was cut.
+func capField(s string, max int) string {
+	if len(s) <= max {
+		return s
+	}
+	const ellipsis = "…"
+	cut := max - len(ellipsis)
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut] + ellipsis
+}
+
 func (l *Log) Record(publicID string, e Entry) {
+	e.Path = capField(e.Path, MaxPath)
+	e.Event = capField(e.Event, MaxEvent)
 	select {
 	case l.ch <- item{publicID, e}:
 	default:

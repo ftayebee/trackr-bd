@@ -111,3 +111,27 @@ func TestEntryJSONHasNoIPOrQuery(t *testing.T) {
 		t.Fatalf("keys = %s, want b,d,e,h,m,p,s,t", got)
 	}
 }
+
+// A visitor controls the path and the GA4 event name: neither may bloat Redis or the Requests panel.
+func TestRecordCapsVisitorControlledFields(t *testing.T) {
+	l, _, rdb := setup(t)
+	l.Record("abc12345", Entry{T: 1, Method: "GET", Path: "/" + strings.Repeat("p", 5000), Event: strings.Repeat("e", 5000), Host: "h"})
+	l.Record("abc12345", Entry{T: 2, Method: "GET", Path: "/ok", Event: "page_view"})
+	if err := l.Flush(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	raw := rdb.LRange(context.Background(), "gw:log:abc12345", 0, -1).Val()
+	var long, short Entry
+	_ = json.Unmarshal([]byte(raw[1]), &long)
+	_ = json.Unmarshal([]byte(raw[0]), &short)
+	if len(long.Path) > MaxPath || len(long.Event) > MaxEvent {
+		t.Fatalf("not capped: path %d, event %d", len(long.Path), len(long.Event))
+	}
+	if !strings.HasSuffix(long.Path, "…") {
+		t.Fatalf("a cut path should say so: %q", long.Path[len(long.Path)-8:])
+	}
+	if short.Path != "/ok" || short.Event != "page_view" {
+		t.Fatalf("short values changed: %+v", short)
+	}
+}
