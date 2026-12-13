@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Notifications\WelcomeNotification;
 use App\Support\PlatformEvents;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +49,11 @@ class CreateNewUser implements CreatesNewUsers
                 'email' => strtolower($input['email']),
                 'password' => Hash::make($input['password']),
             ]);
+            // While verification isn't required, a new account starts verified, so turning it on
+            // later never blocks anyone who signed up before.
+            if (! Settings::get('signup.require_verification')) {
+                $user->forceFill(['email_verified_at' => now()])->save();
+            }
 
             // Every account starts with a personal workspace.
             $workspace = Workspace::createFor($user, trim(strtok($input['name'], ' '))."'s workspace");
@@ -62,6 +68,11 @@ class CreateNewUser implements CreatesNewUsers
 
             return $user;
         });
+
+        // With verification required, the welcome email follows verification (SendWelcomeEmail).
+        if ($user->hasVerifiedEmail()) {
+            $user->notify(new WelcomeNotification);
+        }
 
         PlatformEvents::fire('customer.signed_up', ['user_id' => $user->id, 'name' => $user->name, 'email' => $user->email]);
 

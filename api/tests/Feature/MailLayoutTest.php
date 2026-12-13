@@ -136,6 +136,8 @@ class MailLayoutTest extends TestCase
         $billing = "You're receiving this because you're a billing contact for Ada's workspace.";
 
         return [
+            'verify email' => ['verify-email', "You're receiving this because this address was used to sign up for Trackr."],
+            'welcome' => ['welcome', "You're receiving this because you just created a Trackr account."],
             'domain active' => ['domain-active', $manage],
             'domain failed' => ['domain-failed', $manage],
             'domain limit started' => ['domain-limit-started', $manage],

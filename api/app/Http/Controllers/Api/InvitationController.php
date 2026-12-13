@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use Illuminate\Auth\Events\Verified;
 use App\Enums\WorkspaceRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\InvitationResource;
@@ -84,6 +85,12 @@ class InvitationController extends Controller
         $user = $request->user();
         abort_unless(strcasecmp($user->email, $invitation->email) === 0, 403,
             "This invitation was sent to {$invitation->email}. Sign in with that address to accept it.");
+
+        // The invitation went to this address, so accepting it proves the address.
+        if (! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
+            event(new Verified($user));
+        }
 
         $workspace = $invitation->workspace;
         $workspace->addMember($user, WorkspaceRole::from($invitation->role));

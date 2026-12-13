@@ -22,6 +22,8 @@ use App\Notifications\Messages\TrackrMailMessage;
 use App\Notifications\PaymentFailed;
 use App\Notifications\PaymentReceived;
 use App\Notifications\UsageLimitNotification;
+use App\Notifications\VerifyEmailNotification;
+use App\Notifications\WelcomeNotification;
 use App\Notifications\WorkspaceInvitationNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -75,6 +77,8 @@ class MailPreviews
                 ->action('Open Trackr', rtrim(config('platform.frontend_url'), '/').'/app')
                 ->line('A closing line with anything the reader should know.')
                 ->reason('You are seeing this because you opened an email preview.'),
+            'verify-email' => fn () => (new VerifyEmailNotification)->toMail($s()->user),
+            'welcome' => fn () => (new WelcomeNotification)->toMail($s()->user),
             'domain-active' => fn () => (new DomainStatusChanged($s()->domain))->toMail($s()->user),
             'domain-failed' => function () use ($s) {
                 $domain = $s()->domain;

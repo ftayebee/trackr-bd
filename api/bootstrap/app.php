@@ -6,6 +6,7 @@ use App\Http\Controllers\Billing\StripeWebhookController;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureWorkspaceNotSuspended;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\ValidateRelativeSignature;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsurePlatformAdmin::class,
             'not_suspended' => EnsureWorkspaceNotSuspended::class,
+            'signed' => ValidateRelativeSignature::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
