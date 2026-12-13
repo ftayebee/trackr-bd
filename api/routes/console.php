@@ -11,6 +11,7 @@ Schedule::command('containers:reconcile')->everyMinute()->withoutOverlapping()
     ->when(fn () => config('platform.provisioner') === 'docker');
 
 Schedule::command('billing:expire-comps')->hourly()->withoutOverlapping();
+Schedule::command('plans:notify-ending')->hourly()->withoutOverlapping();
 Schedule::command('notifications:prune')->daily()->withoutOverlapping();
 Schedule::command('payments:renew')->hourly()->withoutOverlapping();
 Schedule::command('billing:apply-scheduled')->everyFifteenMinutes()->withoutOverlapping();

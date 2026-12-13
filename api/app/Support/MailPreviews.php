@@ -14,6 +14,8 @@ use App\Models\Region;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Notifications\MovedToFree;
+use App\Notifications\PlanEndingSoon;
 use App\Notifications\DomainLimitNotification;
 use App\Notifications\DomainStatusChanged;
 use App\Notifications\InvoiceIssued;
@@ -100,6 +102,9 @@ class MailPreviews
             'usage-warn' => $usage('warn_80'),
             'usage-grace' => $usage('grace'),
             'usage-paused' => $usage('blocked'),
+            'plan-ending-comp' => fn () => (new PlanEndingSoon($s()->container, $s()->container->plan, now()->addDays(3), 'comp'))->toMail($s()->user),
+            'plan-ending-cancelled' => fn () => (new PlanEndingSoon($s()->container, $s()->container->plan, now()->addDays(3), 'cancelled'))->toMail($s()->user),
+            'moved-to-free' => fn () => (new MovedToFree($s()->container, 'unpaid'))->toMail($s()->user),
             'invoice-issued' => fn () => (new InvoiceIssued($s()->invoice))->toMail($s()->user),
             'invoice-overdue' => fn () => (new InvoiceOverdue($s()->invoice, now()->addDays(3)))->toMail($s()->user),
             'payment-received' => function () use ($s) {

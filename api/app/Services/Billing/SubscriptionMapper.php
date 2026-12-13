@@ -110,6 +110,7 @@ class SubscriptionMapper
         }
         $this->setPlan($container, $default, ['billing_state' => null]);
         PlatformEvents::fire('subscription.canceled', $this->summary($container, $sub, $sub->status === 'paused' ? 'paused after failed payments' : 'canceled'));
+        app(PlanNotices::class)->movedToFree($container, $sub->status === 'paused' ? 'unpaid' : 'subscription_ended');
     }
 
     private function setPlan(Container $container, Plan $plan, array $extra): void
