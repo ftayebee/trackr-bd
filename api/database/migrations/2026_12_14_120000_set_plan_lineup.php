@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Plan;
+use App\Services\PlanLimitsChanged;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -9,6 +11,8 @@ use Illuminate\Support\Facades\DB;
  * migration. Old prices are deactivated, never deleted (subscriptions and Paddle IDs may point at them).
  * Values are written out here, not read from the seeder, so later seeder edits can't change history.
  * An empty catalog is left alone: fresh installs get the lineup from CatalogSeeder.
+ * Afterwards, containers on these plans get what an admin's limit change gives them: new limits at the
+ * gateway, usage re-checked, and the 14-day notice where custom domains are over the new limit.
  */
 return new class extends Migration
 {
@@ -53,6 +57,10 @@ return new class extends Migration
                 }
             }
         });
+
+        foreach (Plan::whereIn('code', array_keys(self::PLANS))->get() as $plan) {
+            app(PlanLimitsChanged::class)->apply($plan);
+        }
     }
 
     public function down(): void

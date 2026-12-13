@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Plan;
 use App\Models\PlanPrice;
+use App\Notifications\DomainLimitNotification;
+use App\Services\Gateway\RouteBus;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /** The 2026-12-14 lineup: Free, Pro, Plus, Business (spec: docs/superpowers/specs/2026-12-14-plan-lineup-design.md). */
@@ -73,6 +76,28 @@ class PlanLineupTest extends TestCase
         $this->migration()->up();
         $this->assertSame($rows, PlanPrice::count(), 'running it again adds nothing');
         $this->assertLineup();
+    }
+
+    public function test_the_migration_starts_the_domain_notice_and_republishes_routes_for_containers_over_the_new_limit(): void
+    {
+        Notification::fake();
+        // A Pro container with two custom domains, allowed under the old Pro (2 domains).
+        Plan::where('code', 'pro')->update(['domain_limit' => 2]);
+        [, $ws] = $this->userWithWorkspace();
+        $container = $this->makeContainer($ws, 'eu', 'pro');
+        foreach (['a.shop.com', 'b.shop.com'] as $host) {
+            $container->domains()->create(['host' => $host, 'kind' => 'custom', 'expected_target' => 'eu.trk.test', 'status' => 'active']);
+        }
+        $this->assertNull($container->fresh()->domains_grace_until);
+        $bus = app(RouteBus::class);
+        $before = count($bus->puts);
+
+        $this->migration()->up();
+
+        // New Pro allows 1: the 14-day notice starts, as when an admin lowers a limit.
+        $this->assertNotNull($container->fresh()->domains_grace_until);
+        Notification::assertSentTimes(DomainLimitNotification::class, 1);
+        $this->assertGreaterThan($before, count($bus->puts), 'routes republished with the new limits');
     }
 
     public function test_the_migration_does_nothing_on_an_empty_catalog(): void

@@ -7,7 +7,7 @@ use App\Http\Resources\Admin\AdminPlanResource;
 use App\Models\Container;
 use App\Models\Plan;
 use App\Services\Billing\PlanSync;
-use App\Services\Gateway\GatewayRoutes;
+use App\Services\PlanLimitsChanged;
 use App\Support\AdminAudit;
 use App\Support\PlanFeatures;
 use App\Support\Settings;
@@ -18,8 +18,6 @@ use Illuminate\Validation\ValidationException;
 class PlanAdminController extends Controller
 {
     /** Called with the containers on a plan whose limits changed (usage and domain limits re-check them). */
-    public static array $limitsChanged = [];
-
     public function __construct(private readonly PlanSync $sync) {}
 
     public function index()
@@ -67,7 +65,7 @@ class PlanAdminController extends Controller
             $this->sync->syncPlan($plan);
         }
         if ($plan->wasChanged(['request_limit', 'domain_limit'])) {
-            $this->limitsChanged($plan);
+            app(PlanLimitsChanged::class)->apply($plan);
         }
 
         return $this->resource($plan);
@@ -134,16 +132,6 @@ class PlanAdminController extends Controller
         Plan::whereNull('retired_at')->get()->each(fn (Plan $p) => $this->sync->syncPlan($p));
 
         return $this->index();
-    }
-
-    private function limitsChanged(Plan $plan): void
-    {
-        Container::where('plan_id', $plan->id)->each(function (Container $c) {
-            app(GatewayRoutes::class)->publishContainer($c);
-            foreach (self::$limitsChanged as $hook) {
-                $hook($c);
-            }
-        });
     }
 
     private function rules(bool $required): array
