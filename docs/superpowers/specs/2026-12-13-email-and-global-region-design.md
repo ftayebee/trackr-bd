@@ -66,13 +66,13 @@ The user chose the mail server already on the VPS (free) over a hosted provider.
 
 Setup (operations, not code):
 
-1. **Stalwart (the user does this, it needs the admin password):** add domain `trackr.bd`, create account `no-reply@trackr.bd`, generate a DKIM key for `trackr.bd`. The fastsheba owner must be OK with this.
+1. **Stalwart, over SSH:** add domain `trackr.bd`, create two mailboxes, `no-reply@trackr.bd` (Trackr's sender) and `support@trackr.bd` (a real inbox for customer replies and support), and generate a DKIM key for `trackr.bd`. Claude prepares the script and runs it over SSH in the user's own terminal. The script asks the user for the Stalwart admin password and each mailbox password (hidden input), so Claude never sees them. The fastsheba owner must be OK with this. (User's decision, 2026-12-13.)
 2. **Cloudflare DNS for `trackr.bd` (Claude, at the user's OK):**
    - SPF: `v=spf1 ip4:187.126.126.240 -all`
    - DKIM: the TXT record Stalwart gives.
-   - DMARC: `v=DMARC1; p=none; rua=mailto:<support email>`; tighten to `quarantine` after a few clean weeks.
-   - No MX: Trackr only sends. Replies go to the support address via Reply-To.
-3. **Trackr Admin → Settings → Email (the user enters it):** host `mail.fastsheba.com.bd`, port 465, encryption `ssl`, username/password of `no-reply@trackr.bd`, From `no-reply@trackr.bd`, From name "Trackr".
+   - DMARC: `v=DMARC1; p=none; rua=mailto:support@trackr.bd`; tighten to `quarantine` after a few clean weeks.
+   - MX: `trackr.bd` → `mail.fastsheba.com.bd` (priority 10), so `support@trackr.bd` receives mail. The user reads it in Stalwart's webmail or any IMAP client (`mail.fastsheba.com.bd`, port 993).
+3. **Trackr Admin → Settings → Email (the user enters it):** host `mail.fastsheba.com.bd`, port 465, encryption `ssl`, username/password of `no-reply@trackr.bd`, From `no-reply@trackr.bd`, From name "Trackr". Set `company.support_email` to `support@trackr.bd`, which makes it the Reply-To on every email.
 4. **Check before turning verification on in production:** send test emails to Gmail and Outlook addresses; confirm they arrive in the inbox and the headers show SPF, DKIM and DMARC pass. Confirm the API container can reach `mail.fastsheba.com.bd:465` from inside Docker.
 
 Known risks, accepted: Trackr and fastsheba share one sending IP, so either one's spam reputation affects the other; a new sending domain may land in spam at first.
@@ -95,7 +95,7 @@ Known risks, accepted: Trackr and fastsheba share one sending IP, so either one'
 ### Non-goals
 
 - No marketing or newsletter email, no unsubscribe management (all emails here are transactional or account-required).
-- No receiving mail on `trackr.bd`.
+- No receiving mail on `trackr.bd` beyond the `support@trackr.bd` inbox. `no-reply@` replies are not read.
 - No Bangla emails yet.
 - No change to when existing emails are triggered or who receives them.
 
@@ -117,15 +117,16 @@ For the templates: Laravel's markdown mail components with a published, customis
 
 ### Decided by the user
 
-- Send through the VPS Stalwart server, as `no-reply@trackr.bd`.
+- Send through the VPS Stalwart server, as `no-reply@trackr.bd`; `support@trackr.bd` is a real inbox and the Reply-To.
+- Mailboxes are created over SSH, and the script asks the user for passwords.
 - Global region selectable, first and preselected.
 - The list of new emails above; unverified users can't create containers; English only.
 
 ### Settled after the doc review (Claude's calls)
 
-- **Switching verification on.** A new admin setting `auth.require_verification` (default off) controls it at runtime, so the code can be deployed before the inbox check passes. A migration marks every existing user verified. While the setting is off, new sign-ups are marked verified on creation and no verification email is sent, so nobody who signs up before switch-on is ever blocked. While it is on, sign-ups get the verification email, the banner shows, and container creation is blocked until verified. The "Welcome" email goes out after verification when the setting is on, and straight after sign-up when it is off.
+- **Switching verification on.** A new admin setting `signup.require_verification` (on the existing Sign-up card) (default off) controls it at runtime, so the code can be deployed before the inbox check passes. A migration marks every existing user verified. While the setting is off, new sign-ups are marked verified on creation and no verification email is sent, so nobody who signs up before switch-on is ever blocked. While it is on, sign-ups get the verification email, the banner shows, and container creation is blocked until verified. The "Welcome" email goes out after verification when the setting is on, and straight after sign-up when it is off.
 - **Changing your email address.** Standard behaviour: the new address must be verified (when the setting is on). The block only stops *creating* containers; existing containers keep running. The old address gets a security alert ("Your email address was changed"). Same for an admin changing a user's email.
-- **Moved to Free alongside limit emails.** Moving to Free can trigger the existing domain-limit and usage-limit emails in the same run. They stay separate (each has its own grace date and action), as the doc keeps existing triggers unchanged. "Moved to Free" is sent first and says that separate emails about domain or usage limits may follow.
+- **Moved to Free alongside limit emails.** Moving to Free can trigger the existing domain-limit and usage-limit emails in the same run. They stay separate (each has its own grace date and action), as the doc keeps existing triggers unchanged. "Moved to Free" says that separate emails about domain or usage limits may also arrive.
 - **Recipients** of "Plan ends in 3 days" and "Moved to Free": `billingContacts` (workspace members with role `owner` or `billing`), like the other billing emails.
 - **If the API container can't reach `mail.fastsheba.com.bd:465`** through the public IP: add an `extra_hosts: mail.fastsheba.com.bd:host-gateway` entry in Trackr's own compose file. That changes nothing on fastsheba's side, and the TLS certificate name still matches.
 - **Global hosts:** containers in Global get hosts like `{public_id}.global.trk.trackr.bd`. These are covered by the existing `*.trk` DNS wildcard and the gateway's own certificates, so no infrastructure work is needed.
