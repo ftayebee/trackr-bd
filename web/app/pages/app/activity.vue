@@ -36,6 +36,10 @@ const labels: Record<string, string> = {
   'container.deleted': 'deleted container',
   'domain.added': 'added domain',
   'domain.removed': 'removed domain',
+  // Logged by the system: read as "System confirmed HTTPS for verified domain data.shop.com".
+  'domain.active': 'confirmed HTTPS for verified domain',
+  'domain.certificate_failed': 'could not get an HTTPS certificate for',
+  'container.config_set': 'set the GTM config',
 }
 function detail(e: AuditEntry) {
   const p = e.properties ?? {}

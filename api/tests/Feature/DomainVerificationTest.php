@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DomainStatus;
+use App\Models\AuditLog;
 use App\Models\Domain;
 use App\Notifications\DomainStatusChanged;
 use Illuminate\Support\Facades\Http;
@@ -37,6 +39,33 @@ class DomainVerificationTest extends TestCase
 
         $this->assertDatabaseCount('domain_checks', 2);
         Notification::assertSentTo($user, DomainStatusChanged::class);
+    }
+
+    public function test_activation_records_domain_active(): void
+    {
+        [, $container] = $this->setUpContainer();
+        $this->fakeDns(['CNAME sst.shop.com' => [['CNAME', self::TARGET.'.']]]);
+
+        $this->postJson("/api/v1/containers/{$container->id}/domains", ['host' => 'sst.shop.com'])->assertCreated()
+            ->assertJsonPath('data.status', 'active');
+
+        $log = AuditLog::where('action', 'domain.active')->sole();
+        $this->assertSame(['host' => 'sst.shop.com'], $log->properties);
+        $this->assertSame($container->workspace_id, $log->workspace_id);
+        $this->assertSame(1, AuditLog::where('action', 'domain.active')->count(), 'builtin domains record nothing');
+    }
+
+    public function test_acme_failure_records_certificate_failed(): void
+    {
+        [, $container] = $this->setUpContainer();
+        $domain = $container->domains()->create(['host' => 'sst.shop.com', 'kind' => 'custom', 'expected_target' => self::TARGET, 'status' => 'issuing']);
+
+        $domain->forceFill(['status' => DomainStatus::AcmeFailed, 'status_reason' => 'rate limited'])->save();
+        $domain->forceFill(['status_reason' => 'still rate limited'])->save();
+
+        $log = AuditLog::where('action', 'domain.certificate_failed')->sole();
+        $this->assertSame(['host' => 'sst.shop.com'], $log->properties);
+        $this->assertSame($container->workspace_id, $log->workspace_id);
     }
 
     public function test_missing_record_stays_pending_with_instructions(): void

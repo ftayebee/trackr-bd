@@ -27,7 +27,7 @@ class ContainerController extends Controller
         $this->authorize('view', $workspace);
 
         return ContainerResource::collection(
-            $workspace->containers()->with(['region', 'plan'])->withCount('domains')->latest()->get()
+            $workspace->containers()->with(['region', 'plan'])->withCount(['domains' => fn ($q) => $q->where('kind', 'custom')])->latest()->get()
         );
     }
 
@@ -65,11 +65,12 @@ class ContainerController extends Controller
 
         $apiKey = $container->rotateApiKey();
 
+        AuditLog::record('container.created', $container, $workspace, ['name' => $container->name, 'region' => $container->region->code]);
+
         if (! empty($data['gtm_config'])) {
             $this->applyConfig($container, $data['gtm_config']);
+            AuditLog::record('container.config_set', $container, $workspace, ['gtm_container_id' => $container->fresh()->gtm_container_id]);
         }
-
-        AuditLog::record('container.created', $container, $workspace, ['name' => $container->name, 'region' => $container->region->code]);
 
         return (new ContainerResource($container->fresh()->load(['region', 'plan', 'domains.container.region'])))
             ->additional(['api_key' => $apiKey])

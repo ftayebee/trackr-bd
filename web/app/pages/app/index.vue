@@ -45,7 +45,7 @@ watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { imm
     <div v-if="containers?.length" class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <UiStatCard label="Containers" :value="stats.total" :icon="Boxes" :hint="`${stats.running} running`" />
       <UiStatCard label="Running" :value="stats.running" :icon="Activity" tone="sky" :hint="stats.running === stats.total ? 'All healthy' : `${stats.total - stats.running} need attention`" />
-      <UiStatCard label="Domains" :value="stats.domains" :icon="Globe" tone="violet" hint="Custom first-party domains" />
+      <UiStatCard label="Custom domains" :value="stats.domains" :icon="Globe" tone="violet" hint="Custom first-party domains" />
       <UiStatCard label="Requests this month" :value="fmtNumber(stats.requests)" :icon="Activity" tone="amber" hint="Across all containers" />
     </div>
 
@@ -76,7 +76,7 @@ watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { imm
 
     <div v-else class="card overflow-hidden">
       <div class="hidden grid-cols-[minmax(0,2fr)_120px_minmax(0,1fr)_90px_minmax(0,1.4fr)] gap-4 border-b border-line bg-surface-2/70 px-5 py-3 md:grid">
-        <span class="th-label">Name</span><span class="th-label">Status</span><span class="th-label">GTM container</span><span class="th-label">Domains</span><span class="th-label">Requests this month</span>
+        <span class="th-label">Name</span><span class="th-label">Status</span><span class="th-label">GTM container</span><span class="th-label">Custom domains</span><span class="th-label">Requests this month</span>
       </div>
       <NuxtLink
         v-for="c in containers" :key="c.id" :to="`/app/containers/${c.id}`"
@@ -93,7 +93,7 @@ watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { imm
         </div>
         <div><UiStatusBadge :status="c.status" /></div>
         <p class="mono truncate text-xs text-muted">{{ c.gtm_container_id ?? 'No config yet' }}</p>
-        <p class="text-sm text-muted"><span class="md:hidden">Domains: </span>{{ c.domains_count ?? 0 }}</p>
+        <p class="text-sm text-muted"><span class="md:hidden">Custom domains: </span>{{ c.domains_count ?? 0 }}</p>
         <AppUsageMeter v-if="c.usage" :usage="c.usage" compact />
         <p v-else class="text-xs text-faint">{{ fmtNumber(c.plan?.request_limit ?? 0) }} / month</p>
       </NuxtLink>

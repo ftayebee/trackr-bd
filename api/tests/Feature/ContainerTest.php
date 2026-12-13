@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Container;
 use Tests\TestCase;
 
@@ -23,6 +24,31 @@ class ContainerTest extends TestCase
         $res->assertJsonPath('data.builtin_url', "https://{$container->public_id}.usw.trk.example.io");
         $this->assertStringStartsWith('ctk_', $res->json('api_key'));
         $this->assertSame(hash('sha256', $res->json('api_key')), $container->api_key_hash);
+    }
+
+    public function test_create_with_config_records_config_set(): void
+    {
+        [$user, $workspace] = $this->userWithWorkspace();
+
+        $this->actingAs($user)->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'Shop', 'gtm_config' => self::CONFIG])
+            ->assertCreated();
+        $this->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'Bare'])->assertCreated();
+
+        $log = AuditLog::where('action', 'container.config_set')->sole();
+        $this->assertSame($user->id, $log->actor_id);
+        $this->assertSame('Shop', Container::find($log->subject_id)->name);
+        $this->assertArrayHasKey('gtm_container_id', $log->properties);
+        $this->assertStringNotContainsString(self::CONFIG, json_encode($log->properties));
+    }
+
+    public function test_domains_count_excludes_builtin(): void
+    {
+        [$user, $workspace] = $this->userWithWorkspace();
+        $container = $this->makeContainer($workspace);
+        $container->domains()->create(['host' => 'data.shop.com', 'kind' => 'custom', 'expected_target' => 'eu.trk.example.io', 'status' => 'active']);
+
+        $this->actingAs($user)->getJson("/api/v1/workspaces/{$workspace->id}/containers")->assertOk()
+            ->assertJsonPath('data.0.domains_count', 1);
     }
 
     public function test_config_string_provisions_the_container(): void
