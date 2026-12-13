@@ -1,0 +1,342 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Trackr BD 1.0.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: trackr-bd\n"
+
+#: includes/class-trackr-bd-admin-ajax.php:57
+msgid "Enter your Trackr BD server URL first."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-ajax.php:74
+msgid "Purchase or order paid processing or order paid completed or refund webhook is required."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-ajax.php:105
+msgid "An error occurred during data processing."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-ajax.php:128
+msgid "Some problem with Purchase webhook."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-ajax.php:133
+msgid "Purchase webhook sent."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-ajax.php:152
+msgid "Some problem with order paid processing webhook."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-ajax.php:157
+msgid "Order paid processing webhook sent."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-ajax.php:176
+msgid "Some problem with order paid completed webhook."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-ajax.php:181
+msgid "Order paid completed webhook sent."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-ajax.php:217
+msgid "Some problem with Refund webhook."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-ajax.php:222
+msgid "Refund webhook sent."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:24 templates/class-trackr-bd-admin.php:35 templates/class-trackr-bd-admin.php:39
+msgid "Data Layer"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:38
+msgid "Add ecommerce Data Layer events"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:47
+msgid "This option only works with Woocommerce shops. Adds basic events and their data: Login, SignUp, ViewItem, AddToCart, BeginCheckout, Purchase."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:62
+msgid "Add user data to Data Layer events"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:71
+msgid "All events for authorised users will have their personal details (name, surname, email, etc.) available. Their billing details will be available on the purchase event."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:86
+msgid "Decorate dataLayer event name"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:95
+msgid "We will append '_trackr' to event names in your dataLayer to avoid potential conflicts and/or tag misfire with your existing events."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:111
+msgid "Advanced Data Layer settings"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:26 templates/class-trackr-bd-admin.php:30
+msgid "General"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:43
+msgid "Connect with Trackr BD"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:52
+msgid "Container API key"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:53
+msgid "Connect"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:54
+msgid "Connecting…"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:59
+#, php-format
+msgid "Connected to %1$s with the key %2$s."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:66
+msgid "Paste the API key from your container page in Trackr BD and press Connect: the server URL below is filled in for you, your tracking subdomain once it is active, otherwise the built-in URL."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:100
+msgid "Add web GTM script onto every page of your website"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:109
+msgid "Select this option if you want to embed the web GTM snippet code onto every page of your website."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:117
+msgid "Update existing web GTM script"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:127
+msgid "Use this option if you require or have already inserted the web GTM container code manually or through another plugin. In this case the Trackr BD plugin will not add web GTM code onto your website, it will only modify the existing GTM code. This selection becomes available only if the web GTM script has been successfully found on your website."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:135
+msgid "Load GTM with consent"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:144
+msgid "Select this option if you want GTM not to execute until the visitor consent management platform (CMP) grants ad_storage or analytics_storage consent."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:171
+msgid "Exclude GTM for user roles"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:181
+msgid "Select this option to prevent GTM from loading for specific logged-in user roles."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:208
+msgid "Disable"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:217
+msgid "Use this option if you do not want to insert web GTM snippet code onto your website."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:239
+msgid "Web Google Tag Manager ID: This field is required."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:249
+msgid "Web Google Tag Manager ID"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:258
+msgid "Enter the WEB Google Tag Manager ID, should be formatted as \"GTM-XXXXXX\"."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:277
+msgid "Server URL"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:288
+msgid "Your Trackr BD server URL: your tracking subdomain once it is active, otherwise the built-in URL. Both are on your container page in Trackr BD. GTM loads from here; leave it empty to load GTM from Google."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:26 templates/class-trackr-bd-admin.php:45 templates/class-trackr-bd-admin.php:49
+msgid "Webhooks"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:40
+msgid "Send webhooks to server GTM container"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:49
+#, php-format
+msgid "Sends orders and refunds from your server straight to your server GTM container, so a purchase is tracked even when the browser never fires it. <a href=\"%s\" target=\"_blank\">How to set this up</a>"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:66
+msgid "Server GTM container URL"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:74
+msgid "Leave empty to use the server URL from the General tab. Orders are sent to its /trackr/wp path, where the Trackr Webhook Client in your server container receives them."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:89
+msgid "Purchase webhook"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:98
+msgid "Purchase event will be sent whenever a new order is created."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:115
+msgid "When should Meta count a Purchase?"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:120
+msgid "At checkout"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:121
+msgid "When the shopper places the order. The browser and the server both send Purchase with the same event ID."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:124
+msgid "When the order is confirmed"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:125
+msgid "Only when you mark the order Processing or Completed, sent from the server once per order. Best for cash on delivery orders you confirm by phone: fake and cancelled orders are never counted. WooCommerce marks cash on delivery orders Processing by itself at checkout; that does not count, so for them Purchase is sent when you mark the order Completed (or Processing again after On hold)."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:136
+msgid "Refunds are always sent when the Refund webhook is on."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:152
+msgid "Order paid webhook - processing"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:161
+#, php-format
+msgid "order_paid event will be sent whenever an order is paid (has \"Processing\" status as per <a href=\"%s\" target=\"_blank\">Woocommerce documentation</a>)."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:176
+msgid "Order paid webhook - completed"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:185
+#, php-format
+msgid "order_completed event will be sent whenever order status becomes completed (has \"Completed\" status as per <a href=\"%s\" target=\"_blank\">Woocommerce documentation</a>)."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:200
+msgid "Refund webhook"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings.php:57 templates/class-trackr-bd-admin.php:17
+msgid "Trackr BD – Server-side Tracking"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings.php:58
+msgid "Trackr BD"
+msgstr ""
+
+#: includes/class-trackr-bd-advanced-params.php:237
+msgid "Choose what value goes into each field so it matches the key your ad catalog uses. Defaults match the current behaviour, nothing changes unless you edit a field. These settings apply to both your data layer and webhooks."
+msgstr ""
+
+#: includes/class-trackr-bd-advanced-params.php:252
+msgid "Reset to defaults"
+msgstr ""
+
+#: includes/class-trackr-bd-advanced-params.php:432
+msgid "Prefix"
+msgstr ""
+
+#: includes/class-trackr-bd-advanced-params.php:458
+msgid "Custom field key"
+msgstr ""
+
+#: includes/class-trackr-bd-advanced-params.php:461
+msgid "Remove"
+msgstr ""
+
+#: includes/class-trackr-bd-advanced-params.php:466
+msgid "+ Add"
+msgstr ""
+
+#: includes/class-trackr-bd-advanced-params.php:472
+msgid "Separator"
+msgstr ""
+
+#: includes/class-trackr-bd-advanced-params.php:480
+msgid "Result"
+msgstr ""
+
+#: includes/class-trackr-bd-connect.php:50
+msgid "Paste your container API key first."
+msgstr ""
+
+#: includes/class-trackr-bd-connect.php:68
+#, php-format
+msgid "Couldn't reach Trackr BD: %s"
+msgstr ""
+
+#: includes/class-trackr-bd-connect.php:74
+msgid "That API key wasn't accepted. Copy it again from your container page in Trackr BD."
+msgstr ""
+
+#: includes/class-trackr-bd-connect.php:83
+#, php-format
+msgid "Trackr BD answered with an error (%d). Try again in a minute."
+msgstr ""
+
+#: includes/class-trackr-bd-connect.php:120
+msgid "Only administrators can connect the plugin."
+msgstr ""
+
+#: includes/class-trackr-bd-connect.php:136
+#, php-format
+msgid "Connected to %1$s (%2$s, %3$s). Server URL set to %4$s."
+msgstr ""
+
+#: includes/class-trackr-bd-event-addtocart.php:422
+msgid "The cart item as the GTM Server Side data layer reports it."
+msgstr ""
+
+#: templates/class-trackr-bd-admin.php:21
+msgid "New to server-side tracking? Follow the"
+msgstr ""
+
+#: templates/class-trackr-bd-admin.php:23
+msgid "Trackr BD setup guide"
+msgstr ""
+
+#: templates/class-trackr-bd-admin.php:38 templates/class-trackr-bd-admin.php:48
+msgid "Activate WooCommerce plugin"
+msgstr ""
+
+#: templates/class-trackr-bd-admin.php:74
+msgid "Send test webhook"
+msgstr ""
+
+#: templates/class-trackr-bd-admin.php:77
+msgid "If you have made changes to the settings, first save them before sending the test."
+msgstr ""
+
+#: templates/class-trackr-bd-admin.php:80
+msgid "Sending..."
+msgstr ""

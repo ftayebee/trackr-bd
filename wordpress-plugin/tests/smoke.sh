@@ -7,6 +7,7 @@
 # 2. With WooCommerce: a product page has view_item with an event_id.
 # 3. Timing "at checkout": a COD checkout through the Store API sends one POST /trackr/wp, purchase_<order id>.
 # 4. Timing "confirmed": a COD checkout sends nothing; On hold -> Processing sends one purchase; Completed sends no more.
+# 5. With the site language set to bn_BD, the plugin's strings come out in Bangla.
 # Set KEEP=1 to leave the containers running afterwards.
 set -euo pipefail
 # Git Bash on Windows would rewrite container paths like /tmp/... into Windows paths.
@@ -100,6 +101,12 @@ check "it is purchase_$ORDER2" 'catches | grep "\"event\":\"purchase\",\"event_i
 wp wc shop_order update "$ORDER2" --status=completed --user=admin >/dev/null
 check "Completed sends no second purchase" '[ "$(count_posts)" = 1 ]'
 check "still no PHP notices from the plugin" '! debug_log | grep -i "trackr-bd" >/dev/null'
+
+echo "5. Bangla"
+# The site language only switches once the Bangla core language pack is installed, as on a real site.
+wp language core install bn_BD --activate >/dev/null 2>&1
+BN_LABEL=$(wp eval 'echo __( "Connect with Trackr BD", "trackr-bd" );')
+check "the plugin's strings load in Bangla" '[ "$BN_LABEL" = "Trackr BD-র সাথে কানেক্ট করুন" ]'
 
 if [ "$FAILS" -gt 0 ]; then
 	echo "smoke: $FAILS check(s) failed"

@@ -1,0 +1,344 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Trackr BD 1.0.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: trackr-bd\n"
+"Language: bn_BD\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: includes/class-trackr-bd-admin-ajax.php:57
+msgid "Enter your Trackr BD server URL first."
+msgstr "আগে আপনার Trackr BD server URL লিখুন।"
+
+#: includes/class-trackr-bd-admin-ajax.php:74
+msgid "Purchase or order paid processing or order paid completed or refund webhook is required."
+msgstr "Purchase, order paid processing, order paid completed অথবা refund, অন্তত একটি webhook চালু করতে হবে।"
+
+#: includes/class-trackr-bd-admin-ajax.php:105
+msgid "An error occurred during data processing."
+msgstr "ডেটা প্রসেস করার সময় একটি সমস্যা হয়েছে।"
+
+#: includes/class-trackr-bd-admin-ajax.php:128
+msgid "Some problem with Purchase webhook."
+msgstr "Purchase webhook-এ সমস্যা হয়েছে।"
+
+#: includes/class-trackr-bd-admin-ajax.php:133
+msgid "Purchase webhook sent."
+msgstr "Purchase webhook পাঠানো হয়েছে।"
+
+#: includes/class-trackr-bd-admin-ajax.php:152
+msgid "Some problem with order paid processing webhook."
+msgstr "Order paid processing webhook-এ সমস্যা হয়েছে।"
+
+#: includes/class-trackr-bd-admin-ajax.php:157
+msgid "Order paid processing webhook sent."
+msgstr "Order paid processing webhook পাঠানো হয়েছে।"
+
+#: includes/class-trackr-bd-admin-ajax.php:176
+msgid "Some problem with order paid completed webhook."
+msgstr "Order paid completed webhook-এ সমস্যা হয়েছে।"
+
+#: includes/class-trackr-bd-admin-ajax.php:181
+msgid "Order paid completed webhook sent."
+msgstr "Order paid completed webhook পাঠানো হয়েছে।"
+
+#: includes/class-trackr-bd-admin-ajax.php:217
+msgid "Some problem with Refund webhook."
+msgstr "Refund webhook-এ সমস্যা হয়েছে।"
+
+#: includes/class-trackr-bd-admin-ajax.php:222
+msgid "Refund webhook sent."
+msgstr "Refund webhook পাঠানো হয়েছে।"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:24 templates/class-trackr-bd-admin.php:35 templates/class-trackr-bd-admin.php:39
+msgid "Data Layer"
+msgstr "Data Layer"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:38
+msgid "Add ecommerce Data Layer events"
+msgstr "Data Layer-এ ইকমার্স ইভেন্ট যোগ করুন"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:47
+msgid "This option only works with Woocommerce shops. Adds basic events and their data: Login, SignUp, ViewItem, AddToCart, BeginCheckout, Purchase."
+msgstr "এই অপশন শুধু WooCommerce শপে কাজ করে। মূল ইভেন্ট আর তাদের ডেটা যোগ করে: Login, SignUp, ViewItem, AddToCart, BeginCheckout, Purchase।"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:62
+msgid "Add user data to Data Layer events"
+msgstr "Data Layer ইভেন্টে ইউজার ডেটা যোগ করুন"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:71
+msgid "All events for authorised users will have their personal details (name, surname, email, etc.) available. Their billing details will be available on the purchase event."
+msgstr "লগ-ইন করা ইউজারদের সব ইভেন্টে তাদের ব্যক্তিগত তথ্য (নাম, পদবি, ইমেইল ইত্যাদি) থাকবে। purchase ইভেন্টে তাদের বিলিং তথ্যও থাকবে।"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:86
+msgid "Decorate dataLayer event name"
+msgstr "dataLayer ইভেন্টের নামে চিহ্ন যোগ করুন"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:95
+msgid "We will append '_trackr' to event names in your dataLayer to avoid potential conflicts and/or tag misfire with your existing events."
+msgstr "আপনার আগের ইভেন্টের সাথে সংঘাত বা ট্যাগ ভুলভাবে চালু হওয়া এড়াতে dataLayer-এর ইভেন্ট নামের শেষে '_trackr' যোগ করা হবে।"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:111
+msgid "Advanced Data Layer settings"
+msgstr "Data Layer-এর অ্যাডভান্সড সেটিংস"
+
+#: includes/class-trackr-bd-admin-settings-general.php:26 templates/class-trackr-bd-admin.php:30
+msgid "General"
+msgstr "সাধারণ"
+
+#: includes/class-trackr-bd-admin-settings-general.php:43
+msgid "Connect with Trackr BD"
+msgstr "Trackr BD-র সাথে কানেক্ট করুন"
+
+#: includes/class-trackr-bd-admin-settings-general.php:52
+msgid "Container API key"
+msgstr "কন্টেইনারের API key"
+
+#: includes/class-trackr-bd-admin-settings-general.php:53
+msgid "Connect"
+msgstr "কানেক্ট"
+
+#: includes/class-trackr-bd-admin-settings-general.php:54
+msgid "Connecting…"
+msgstr "কানেক্ট হচ্ছে…"
+
+#: includes/class-trackr-bd-admin-settings-general.php:59
+#, php-format
+msgid "Connected to %1$s with the key %2$s."
+msgstr "%1$s-এর সাথে কানেক্টেড, key %2$s দিয়ে।"
+
+#: includes/class-trackr-bd-admin-settings-general.php:66
+msgid "Paste the API key from your container page in Trackr BD and press Connect: the server URL below is filled in for you, your tracking subdomain once it is active, otherwise the built-in URL."
+msgstr "Trackr BD-তে আপনার কন্টেইনার পেজ থেকে API key পেস্ট করে কানেক্ট চাপুন: নিচের server URL নিজেই বসে যাবে, সাবডোমেইন চালু থাকলে সেটি, না হলে বিল্ট-ইন URL।"
+
+#: includes/class-trackr-bd-admin-settings-general.php:100
+msgid "Add web GTM script onto every page of your website"
+msgstr "ওয়েবসাইটের প্রতিটি পেজে ওয়েব GTM স্ক্রিপ্ট যোগ করুন"
+
+#: includes/class-trackr-bd-admin-settings-general.php:109
+msgid "Select this option if you want to embed the web GTM snippet code onto every page of your website."
+msgstr "ওয়েবসাইটের প্রতিটি পেজে ওয়েব GTM স্নিপেট বসাতে চাইলে এটি বেছে নিন।"
+
+#: includes/class-trackr-bd-admin-settings-general.php:117
+msgid "Update existing web GTM script"
+msgstr "আগে থেকে থাকা ওয়েব GTM স্ক্রিপ্ট আপডেট করুন"
+
+#: includes/class-trackr-bd-admin-settings-general.php:127
+msgid "Use this option if you require or have already inserted the web GTM container code manually or through another plugin. In this case the Trackr BD plugin will not add web GTM code onto your website, it will only modify the existing GTM code. This selection becomes available only if the web GTM script has been successfully found on your website."
+msgstr "ওয়েব GTM কোড যদি নিজে বা অন্য কোনো প্লাগইন দিয়ে আগেই বসানো থাকে, এটি বেছে নিন। তখন Trackr BD প্লাগইন নতুন GTM কোড যোগ করবে না, শুধু আগের কোডটি বদলে দেবে। ওয়েবসাইটে ওয়েব GTM স্ক্রিপ্ট পাওয়া গেলেই কেবল এই অপশনটি দেখা যায়।"
+
+#: includes/class-trackr-bd-admin-settings-general.php:135
+msgid "Load GTM with consent"
+msgstr "সম্মতি পেলে GTM লোড করুন"
+
+#: includes/class-trackr-bd-admin-settings-general.php:144
+msgid "Select this option if you want GTM not to execute until the visitor consent management platform (CMP) grants ad_storage or analytics_storage consent."
+msgstr "ভিজিটরের consent management platform (CMP) ad_storage বা analytics_storage-এর সম্মতি না দেওয়া পর্যন্ত GTM চালু না করতে চাইলে এটি বেছে নিন।"
+
+#: includes/class-trackr-bd-admin-settings-general.php:171
+msgid "Exclude GTM for user roles"
+msgstr "কিছু ইউজার রোলের জন্য GTM বাদ দিন"
+
+#: includes/class-trackr-bd-admin-settings-general.php:181
+msgid "Select this option to prevent GTM from loading for specific logged-in user roles."
+msgstr "নির্দিষ্ট রোলের লগ-ইন করা ইউজারদের জন্য GTM লোড বন্ধ রাখতে এটি বেছে নিন।"
+
+#: includes/class-trackr-bd-admin-settings-general.php:208
+msgid "Disable"
+msgstr "বন্ধ"
+
+#: includes/class-trackr-bd-admin-settings-general.php:217
+msgid "Use this option if you do not want to insert web GTM snippet code onto your website."
+msgstr "ওয়েবসাইটে ওয়েব GTM স্নিপেট বসাতে না চাইলে এটি বেছে নিন।"
+
+#: includes/class-trackr-bd-admin-settings-general.php:239
+msgid "Web Google Tag Manager ID: This field is required."
+msgstr "ওয়েব Google Tag Manager ID: এই ঘরটি পূরণ করতে হবে।"
+
+#: includes/class-trackr-bd-admin-settings-general.php:249
+msgid "Web Google Tag Manager ID"
+msgstr "ওয়েব Google Tag Manager ID"
+
+#: includes/class-trackr-bd-admin-settings-general.php:258
+msgid "Enter the WEB Google Tag Manager ID, should be formatted as \"GTM-XXXXXX\"."
+msgstr "ওয়েব Google Tag Manager ID লিখুন, \"GTM-XXXXXX\" ফরম্যাটে।"
+
+#: includes/class-trackr-bd-admin-settings-general.php:277
+msgid "Server URL"
+msgstr "Server URL"
+
+#: includes/class-trackr-bd-admin-settings-general.php:288
+msgid "Your Trackr BD server URL: your tracking subdomain once it is active, otherwise the built-in URL. Both are on your container page in Trackr BD. GTM loads from here; leave it empty to load GTM from Google."
+msgstr "আপনার Trackr BD server URL: সাবডোমেইন চালু হলে সেটি, না হলে বিল্ট-ইন URL। দুটোই Trackr BD-তে আপনার কন্টেইনার পেজে আছে। GTM এখান থেকে লোড হয়; Google থেকে GTM লোড করতে খালি রাখুন।"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:26 templates/class-trackr-bd-admin.php:45 templates/class-trackr-bd-admin.php:49
+msgid "Webhooks"
+msgstr "Webhooks"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:40
+msgid "Send webhooks to server GTM container"
+msgstr "সার্ভার GTM কন্টেইনারে webhook পাঠান"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:49
+#, php-format
+msgid "Sends orders and refunds from your server straight to your server GTM container, so a purchase is tracked even when the browser never fires it. <a href=\"%s\" target=\"_blank\">How to set this up</a>"
+msgstr "আপনার সার্ভার থেকে অর্ডার আর রিফান্ড সরাসরি সার্ভার GTM কন্টেইনারে পাঠায়, তাই ব্রাউজার ইভেন্ট না পাঠালেও purchase ট্র্যাক হয়। <a href=\"%s\" target=\"_blank\">কীভাবে সেট আপ করবেন</a>"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:66
+msgid "Server GTM container URL"
+msgstr "সার্ভার GTM কন্টেইনার URL"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:74
+msgid "Leave empty to use the server URL from the General tab. Orders are sent to its /trackr/wp path, where the Trackr Webhook Client in your server container receives them."
+msgstr "সাধারণ ট্যাবের server URL ব্যবহার করতে খালি রাখুন। অর্ডারগুলো এর /trackr/wp পাথে যায়, যেখানে আপনার সার্ভার কন্টেইনারের Trackr Webhook Client এগুলো গ্রহণ করে।"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:89
+msgid "Purchase webhook"
+msgstr "Purchase webhook"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:98
+msgid "Purchase event will be sent whenever a new order is created."
+msgstr "নতুন অর্ডার তৈরি হলেই Purchase ইভেন্ট পাঠানো হবে।"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:115
+msgid "When should Meta count a Purchase?"
+msgstr "Meta কখন Purchase গুনবে?"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:120
+msgid "At checkout"
+msgstr "চেকআউটের সময়"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:121
+msgid "When the shopper places the order. The browser and the server both send Purchase with the same event ID."
+msgstr "ক্রেতা অর্ডার দেওয়ার সময়। ব্রাউজার আর সার্ভার দুটোই একই event ID দিয়ে Purchase পাঠায়।"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:124
+msgid "When the order is confirmed"
+msgstr "অর্ডার কনফার্ম হলে"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:125
+msgid "Only when you mark the order Processing or Completed, sent from the server once per order. Best for cash on delivery orders you confirm by phone: fake and cancelled orders are never counted. WooCommerce marks cash on delivery orders Processing by itself at checkout; that does not count, so for them Purchase is sent when you mark the order Completed (or Processing again after On hold)."
+msgstr "শুধু যখন আপনি অর্ডারটি Processing বা Completed করেন, সার্ভার থেকে প্রতি অর্ডারে একবার। ফোনে কনফার্ম করা ক্যাশ অন ডেলিভারি অর্ডারের জন্য সবচেয়ে ভালো: ভুয়া আর বাতিল অর্ডার কখনো গোনা হয় না। WooCommerce চেকআউটের সময় ক্যাশ অন ডেলিভারি অর্ডার নিজেই Processing করে দেয়; সেটি গোনা হয় না, তাই এসব অর্ডারে Purchase যায় যখন আপনি অর্ডারটি Completed করেন (অথবা On hold-এর পরে আবার Processing করেন)।"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:136
+msgid "Refunds are always sent when the Refund webhook is on."
+msgstr "Refund webhook চালু থাকলে রিফান্ড সবসময় পাঠানো হয়।"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:152
+msgid "Order paid webhook - processing"
+msgstr "Order paid webhook - processing"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:161
+#, php-format
+msgid "order_paid event will be sent whenever an order is paid (has \"Processing\" status as per <a href=\"%s\" target=\"_blank\">Woocommerce documentation</a>)."
+msgstr "অর্ডারের পেমেন্ট হলেই order_paid ইভেন্ট পাঠানো হবে (<a href=\"%s\" target=\"_blank\">WooCommerce ডকুমেন্টেশন</a> অনুযায়ী \"Processing\" স্ট্যাটাস)।"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:176
+msgid "Order paid webhook - completed"
+msgstr "Order paid webhook - completed"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:185
+#, php-format
+msgid "order_completed event will be sent whenever order status becomes completed (has \"Completed\" status as per <a href=\"%s\" target=\"_blank\">Woocommerce documentation</a>)."
+msgstr "অর্ডারের স্ট্যাটাস completed হলেই order_completed ইভেন্ট পাঠানো হবে (<a href=\"%s\" target=\"_blank\">WooCommerce ডকুমেন্টেশন</a> অনুযায়ী \"Completed\" স্ট্যাটাস)।"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:200
+msgid "Refund webhook"
+msgstr "Refund webhook"
+
+#: includes/class-trackr-bd-admin-settings.php:57 templates/class-trackr-bd-admin.php:17
+msgid "Trackr BD – Server-side Tracking"
+msgstr "Trackr BD – সার্ভার-সাইড ট্র্যাকিং"
+
+#: includes/class-trackr-bd-admin-settings.php:58
+msgid "Trackr BD"
+msgstr "Trackr BD"
+
+#: includes/class-trackr-bd-advanced-params.php:237
+msgid "Choose what value goes into each field so it matches the key your ad catalog uses. Defaults match the current behaviour, nothing changes unless you edit a field. These settings apply to both your data layer and webhooks."
+msgstr "প্রতিটি ঘরে কোন মান যাবে বেছে নিন, যাতে তা আপনার অ্যাড ক্যাটালগের key-র সাথে মেলে। ডিফল্টগুলো এখনকার আচরণের মতোই; কোনো ঘর না বদলালে কিছুই বদলায় না। এই সেটিংস data layer আর webhook দুটোতেই খাটে।"
+
+#: includes/class-trackr-bd-advanced-params.php:252
+msgid "Reset to defaults"
+msgstr "ডিফল্টে ফিরিয়ে দিন"
+
+#: includes/class-trackr-bd-advanced-params.php:432
+msgid "Prefix"
+msgstr "প্রিফিক্স"
+
+#: includes/class-trackr-bd-advanced-params.php:458
+msgid "Custom field key"
+msgstr "কাস্টম ফিল্ডের key"
+
+#: includes/class-trackr-bd-advanced-params.php:461
+msgid "Remove"
+msgstr "সরান"
+
+#: includes/class-trackr-bd-advanced-params.php:466
+msgid "+ Add"
+msgstr "+ যোগ করুন"
+
+#: includes/class-trackr-bd-advanced-params.php:472
+msgid "Separator"
+msgstr "বিভাজক"
+
+#: includes/class-trackr-bd-advanced-params.php:480
+msgid "Result"
+msgstr "ফলাফল"
+
+#: includes/class-trackr-bd-connect.php:50
+msgid "Paste your container API key first."
+msgstr "আগে আপনার কন্টেইনারের API key পেস্ট করুন।"
+
+#: includes/class-trackr-bd-connect.php:68
+#, php-format
+msgid "Couldn't reach Trackr BD: %s"
+msgstr "Trackr BD-তে পৌঁছানো যায়নি: %s"
+
+#: includes/class-trackr-bd-connect.php:74
+msgid "That API key wasn't accepted. Copy it again from your container page in Trackr BD."
+msgstr "এই API key গ্রহণ করা হয়নি। Trackr BD-তে আপনার কন্টেইনার পেজ থেকে আবার কপি করুন।"
+
+#: includes/class-trackr-bd-connect.php:83
+#, php-format
+msgid "Trackr BD answered with an error (%d). Try again in a minute."
+msgstr "Trackr BD একটি এরর দিয়েছে (%d)। এক মিনিট পরে আবার চেষ্টা করুন।"
+
+#: includes/class-trackr-bd-connect.php:120
+msgid "Only administrators can connect the plugin."
+msgstr "শুধু অ্যাডমিনিস্ট্রেটররা প্লাগইন কানেক্ট করতে পারেন।"
+
+#: includes/class-trackr-bd-connect.php:136
+#, php-format
+msgid "Connected to %1$s (%2$s, %3$s). Server URL set to %4$s."
+msgstr "%1$s-এর সাথে কানেক্টেড (%2$s, %3$s)। Server URL বসানো হয়েছে: %4$s।"
+
+#: includes/class-trackr-bd-event-addtocart.php:422
+msgid "The cart item as the GTM Server Side data layer reports it."
+msgstr "সার্ভার-সাইড data layer যেভাবে কার্ট আইটেমটি দেখায়।"
+
+#: templates/class-trackr-bd-admin.php:21
+msgid "New to server-side tracking? Follow the"
+msgstr "সার্ভার-সাইড ট্র্যাকিং-এ নতুন? দেখুন"
+
+#: templates/class-trackr-bd-admin.php:23
+msgid "Trackr BD setup guide"
+msgstr "Trackr BD সেটআপ গাইড"
+
+#: templates/class-trackr-bd-admin.php:38 templates/class-trackr-bd-admin.php:48
+msgid "Activate WooCommerce plugin"
+msgstr "WooCommerce প্লাগইন চালু করুন"
+
+#: templates/class-trackr-bd-admin.php:74
+msgid "Send test webhook"
+msgstr "টেস্ট webhook পাঠান"
+
+#: templates/class-trackr-bd-admin.php:77
+msgid "If you have made changes to the settings, first save them before sending the test."
+msgstr "সেটিংস বদলে থাকলে টেস্ট পাঠানোর আগে সেভ করুন।"
+
+#: templates/class-trackr-bd-admin.php:80
+msgid "Sending..."
+msgstr "পাঠানো হচ্ছে..."
