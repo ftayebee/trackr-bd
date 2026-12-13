@@ -6,7 +6,6 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
-use App\Notifications\WelcomeNotification;
 use App\Support\PlatformEvents;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
@@ -71,7 +70,7 @@ class CreateNewUser implements CreatesNewUsers
 
         // With verification required, the welcome email follows verification (SendWelcomeEmail).
         if ($user->hasVerifiedEmail()) {
-            $user->notify(new WelcomeNotification);
+            $user->sendWelcomeOnce();
         }
 
         PlatformEvents::fire('customer.signed_up', ['user_id' => $user->id, 'name' => $user->name, 'email' => $user->email]);

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Container;
+use App\Models\Region;
 use App\Support\Settings;
 use Tests\TestCase;
 
@@ -47,6 +48,30 @@ class RegionsTest extends TestCase
         $this->runDefaultRegionMigration();
 
         $this->assertSame('usw', Settings::get('defaults.region'));
+    }
+
+    public function test_migration_adds_global_when_the_catalog_was_not_reseeded(): void
+    {
+        Region::where('code', 'global')->delete();
+        Settings::set(['defaults.region' => 'eu'], $this->platformAdmin());
+
+        $this->runDefaultRegionMigration();
+
+        $global = Region::where('code', 'global')->firstOrFail();
+        $this->assertSame(['Global', 'Worldwide', 'global.'.config('platform.tracking_base_domain'), 0, true],
+            [$global->name, $global->location, $global->ingress_host, (int) $global->sort, (bool) $global->active]);
+        $this->assertSame('global', Settings::get('defaults.region'));
+        $this->getJson('/api/v1/regions')->assertJsonPath('data.0.code', 'global');
+    }
+
+    public function test_migration_leaves_an_existing_global_row_alone(): void
+    {
+        Region::where('code', 'global')->update(['active' => false, 'ingress_host' => 'custom.example']);
+
+        $this->runDefaultRegionMigration();
+
+        $this->assertSame(1, Region::where('code', 'global')->count());
+        $this->assertSame('custom.example', Region::where('code', 'global')->value('ingress_host'));
     }
 
     private function runDefaultRegionMigration(): void

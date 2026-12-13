@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
+use App\Notifications\WelcomeNotification;
 use App\Support\Settings;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -29,6 +30,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'welcomed_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
@@ -68,6 +70,15 @@ class User extends Authenticatable implements MustVerifyEmail
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new ResetPasswordNotification($token));
+    }
+
+    /** Sends the welcome email the first time only; claims it atomically so a double click can't send two. */
+    public function sendWelcomeOnce(): void
+    {
+        if (static::whereKey($this->getKey())->whereNull('welcomed_at')->update(['welcomed_at' => now()])) {
+            $this->welcomed_at = now();
+            $this->notify(new WelcomeNotification);
+        }
     }
 
     public function sendEmailVerificationNotification(): void

@@ -19,11 +19,18 @@ class TrackrMailMessage extends MailMessage
     }
 
     /** "Hi Ada," for a user; "Hello," for a bare address (an invitation, an alert channel). */
+    /** Text someone else typed (a name) shown literally: Markdown punctuation can't make links or formatting. */
+    public static function literal(string $text): string
+    {
+        // < and > are already HTML-escaped by Blade, so they can't form autolinks or tags.
+        return preg_replace('/([\\\\`*_{}\[\]()#+!|~])/', '\\\\$1', $text);
+    }
+
     public function greetingFor(object $notifiable): static
     {
         $first = $notifiable instanceof User ? trim(strtok($notifiable->name, ' ') ?: '') : '';
 
-        return $this->greeting($first !== '' ? "Hi {$first}," : 'Hello,');
+        return $this->greeting($first !== '' ? 'Hi '.self::literal($first).',' : 'Hello,');
     }
 
     /**

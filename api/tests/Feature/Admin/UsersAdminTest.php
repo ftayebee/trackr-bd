@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Notifications\ResetPasswordNotification;
+use App\Notifications\SecurityAlert;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -122,6 +123,27 @@ class UsersAdminTest extends TestCase
 
         $this->assertNull($user->fresh()->disabled_reason);
         $this->assertSame(1, AuditLog::where('action', 'user.enabled')->count());
+    }
+
+    public function test_two_factor_reset_alerts_the_user(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $user->forceFill(['two_factor_secret' => encrypt('secret'), 'two_factor_confirmed_at' => now()])->save();
+
+        $this->postJson("/api/v1/admin/users/{$user->id}/reset-2fa")->assertOk();
+
+        Notification::assertSentTo($user, SecurityAlert::class, fn (SecurityAlert $n) => $n->kind === 'two_factor_disabled');
+    }
+
+    public function test_two_factor_reset_without_two_factor_sends_nothing(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $this->postJson("/api/v1/admin/users/{$user->id}/reset-2fa")->assertOk();
+
+        Notification::assertNotSentTo($user, SecurityAlert::class);
     }
 
     public function test_password_reset_sends_notification(): void

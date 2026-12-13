@@ -88,6 +88,20 @@ class EmailVerificationTest extends TestCase
         Notification::assertSentToTimes($user, WelcomeNotification::class, 1);
     }
 
+    public function test_verifying_a_changed_email_sends_no_second_welcome(): void
+    {
+        Notification::fake();
+        $this->register()->assertCreated(); // switch off: verified and welcomed now
+        $user = User::where('email', 'grace@example.com')->firstOrFail();
+        $this->requireVerification();
+
+        $this->actingAs($user)->putJson('/auth/user/profile-information', ['name' => 'Grace Hopper', 'email' => 'grace.new@example.com'])->assertOk();
+        $this->actingAs($user)->getJson($this->verificationPath($user->fresh()))->assertNoContent();
+
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        Notification::assertSentToTimes($user, WelcomeNotification::class, 1);
+    }
+
     public function test_verification_link_works_behind_a_tls_proxy(): void
     {
         // In production the link is signed for https://api..., while Traefik hands Laravel plain http.

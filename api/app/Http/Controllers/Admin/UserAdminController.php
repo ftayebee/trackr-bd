@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Notifications\SecurityAlert;
 use App\Support\EmailChange;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\AdminUserResource;
@@ -75,12 +76,16 @@ class UserAdminController extends Controller
 
     public function resetTwoFactor(User $user)
     {
+        $hadTwoFactor = $user->two_factor_secret !== null;
         $user->forceFill([
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
         ])->save();
         AdminAudit::record('user.2fa_reset', $user);
+        if ($hadTwoFactor) {
+            $user->notify(new SecurityAlert('two_factor_disabled'));
+        }
 
         return new AdminUserResource($user->load('workspaces'));
     }

@@ -18,15 +18,12 @@ const sent = ref(false)
 onMounted(async () => {
   const q = route.query
   const [id, hash, expires, signature] = [q.id, q.hash, q.expires, q.signature].map(v => (typeof v === 'string' ? v : ''))
-  if (!id || !hash || !expires || !signature) {
-    state.value = 'invalid'
-    return
-  }
+  if (!auth.loaded && id) await auth.fetchMe()
 
-  if (!auth.loaded) await auth.fetchMe()
-  if (!auth.user) return navigateTo({ path: '/login', query: { redirect: route.fullPath } })
-  if (String(auth.user.id) !== id) {
-    state.value = 'wrong-account'
+  const next = verifyLinkState({ id, hash, expires, signature }, auth.user)
+  if (next === 'sign-in') return navigateTo({ path: '/login', query: { redirect: route.fullPath } })
+  if (next !== 'verify') {
+    state.value = next
     return
   }
 

@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\WorkspaceInvitation;
 use App\Notifications\Messages\TrackrMailMessage;
+use App\Notifications\WorkspaceInvitationNotification;
+use Illuminate\Notifications\AnonymousNotifiable;
 use App\Support\MailPreviews;
 use PHPUnit\Framework\Attributes\DataProvider;
 use App\Support\MailBranding;
@@ -181,5 +184,23 @@ class MailLayoutTest extends TestCase
         $this->assertStringContainsString('class="table"', $html);
         $this->assertMatchesRegularExpression('/TRK-\d{6}/', $html);
         $this->assertStringContainsString('Pro', $html);
+    }
+
+    public function test_names_cannot_add_links_to_an_invitation(): void
+    {
+        [$owner, $workspace] = $this->userWithWorkspace();
+        $owner->forceFill(['name' => '[Reset password](https://evil.example/a)'])->save();
+        $workspace->forceFill(['name' => '<https://evil.example/b> **Urgent**'])->save();
+        $invitation = WorkspaceInvitation::create([
+            'workspace_id' => $workspace->id, 'email' => 'new@example.com', 'role' => 'developer',
+            'token_hash' => hash('sha256', 'tok'), 'invited_by' => $owner->id, 'expires_at' => now()->addDays(7),
+        ]);
+
+        $html = (string) (new WorkspaceInvitationNotification($invitation, 'tok'))->toMail(new AnonymousNotifiable)->render();
+
+        $this->assertStringNotContainsString('evil.example/a"', $html);
+        $this->assertStringNotContainsString('href="https://evil.example/b', $html);
+        $this->assertStringNotContainsString('<strong>Urgent</strong>', $html);
+        $this->assertStringContainsString('[Reset password](https://evil.example/a)', html_entity_decode($html, ENT_QUOTES));
     }
 }
