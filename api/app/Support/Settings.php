@@ -114,24 +114,28 @@ class Settings
         return $out;
     }
 
-    /** Point Laravel's mailer at the SMTP server configured in settings, if there is one. */
+    /**
+     * Point Laravel's mailer at the SMTP server configured in settings, if there is one,
+     * and make the company support address the Reply-To of every email.
+     */
     public static function applyMailConfig(): void
     {
-        $host = self::get('mail.host');
-        if ($host === '') {
-            return;
-        }
+        $support = self::get('company.support_email');
+        config(['mail.reply_to' => $support ? ['address' => $support, 'name' => self::get('company.legal_name') ?: config('app.name')] : null]);
 
-        config([
-            'mail.default' => 'smtp',
-            'mail.mailers.smtp.host' => $host,
-            'mail.mailers.smtp.port' => self::get('mail.port'),
-            'mail.mailers.smtp.username' => self::get('mail.username') ?: null,
-            'mail.mailers.smtp.password' => self::get('mail.password') ?: null,
-            'mail.mailers.smtp.scheme' => self::get('mail.encryption') === 'ssl' ? 'smtps' : 'smtp',
-        ]);
-        if ($from = self::get('mail.from_address')) {
-            config(['mail.from.address' => $from, 'mail.from.name' => self::get('mail.from_name') ?: config('app.name')]);
+        $host = self::get('mail.host');
+        if ($host !== '') {
+            config([
+                'mail.default' => 'smtp',
+                'mail.mailers.smtp.host' => $host,
+                'mail.mailers.smtp.port' => self::get('mail.port'),
+                'mail.mailers.smtp.username' => self::get('mail.username') ?: null,
+                'mail.mailers.smtp.password' => self::get('mail.password') ?: null,
+                'mail.mailers.smtp.scheme' => self::get('mail.encryption') === 'ssl' ? 'smtps' : 'smtp',
+            ]);
+            if ($from = self::get('mail.from_address')) {
+                config(['mail.from.address' => $from, 'mail.from.name' => self::get('mail.from_name') ?: config('app.name')]);
+            }
         }
         app()->forgetInstance('mail.manager');
         app()->forgetInstance('mailer');

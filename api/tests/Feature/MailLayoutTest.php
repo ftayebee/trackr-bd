@@ -1,0 +1,130 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Notifications\Messages\TrackrMailMessage;
+use App\Support\MailBranding;
+use App\Support\Settings;
+use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Notification as Notifications;
+use Symfony\Component\Mime\Email;
+use Tests\TestCase;
+
+class MailLayoutTest extends TestCase
+{
+    private function brand(): void
+    {
+        Settings::set([
+            'company.legal_name' => 'Trackr Ltd',
+            'company.address' => 'House 1, Road 2, Dhaka',
+            'company.support_email' => 'support@trackr.test',
+        ], $this->platformAdmin());
+    }
+
+    private function message(): TrackrMailMessage
+    {
+        return (new TrackrMailMessage)->subject('Hi')->line('Body text here.')
+            ->action('Open', 'https://x.test/open')->reason('You have a Trackr account.');
+    }
+
+    /** Sends one notification through the real mail channel into the array transport. */
+    private function sendAndCapture(TrackrMailMessage $message): Email
+    {
+        config(['mail.default' => 'array']);
+        app()->forgetInstance('mail.manager');
+        app()->forgetInstance('mailer');
+        Settings::applyMailConfig();
+        config(['mail.default' => 'array']);
+
+        Notifications::route('mail', 'reader@example.com')->notifyNow(new class($message) extends Notification
+        {
+            public function __construct(private TrackrMailMessage $message) {}
+
+            public function via(object $notifiable): array
+            {
+                return ['mail'];
+            }
+
+            public function toMail(object $notifiable): TrackrMailMessage
+            {
+                return $this->message;
+            }
+        });
+
+        $messages = app('mail.manager')->mailer('array')->getSymfonyTransport()->messages();
+        $this->assertCount(1, $messages);
+
+        return $messages[0]->getOriginalMessage();
+    }
+
+    public function test_notification_uses_trackr_layout(): void
+    {
+        $this->brand();
+
+        $html = (string) $this->message()->render();
+
+        $this->assertStringContainsString(MailBranding::logoUrl(), $html);
+        $this->assertStringContainsString('You have a Trackr account.', $html);
+        $this->assertStringContainsString('Trackr Ltd', $html);
+        $this->assertStringContainsString('House 1, Road 2, Dhaka', $html);
+        $this->assertStringContainsString('support@trackr.test', $html);
+        $this->assertStringContainsString('#087f74', $html);
+        $this->assertStringContainsString('The Trackr team', $html);
+        $this->assertStringNotContainsString('Laravel', $html);
+    }
+
+    public function test_logo_url_defaults_to_frontend_and_setting_overrides_it(): void
+    {
+        $this->assertSame(rtrim(config('platform.frontend_url'), '/').'/email/logo.png', MailBranding::logoUrl());
+
+        Settings::set(['company.logo_url' => 'https://cdn.example.com/logo.png'], $this->platformAdmin());
+
+        $this->assertSame('https://cdn.example.com/logo.png', MailBranding::logoUrl());
+    }
+
+    public function test_plain_text_version_exists(): void
+    {
+        $email = $this->sendAndCapture($this->message());
+
+        $this->assertStringContainsString('Body text here.', (string) $email->getTextBody());
+        $this->assertStringContainsString('https://x.test/open', (string) $email->getTextBody());
+        $this->assertStringNotContainsString('<table', (string) $email->getTextBody());
+        $this->assertStringContainsString('Body text here.', (string) $email->getHtmlBody());
+    }
+
+    public function test_reply_to_is_support_email(): void
+    {
+        $this->brand();
+
+        $email = $this->sendAndCapture($this->message());
+
+        $this->assertSame('support@trackr.test', $email->getReplyTo()[0]->getAddress());
+    }
+
+    public function test_no_reply_to_without_support_email(): void
+    {
+        $email = $this->sendAndCapture($this->message());
+
+        $this->assertSame([], $email->getReplyTo());
+    }
+
+    public function test_preview_command_writes_files(): void
+    {
+        $dir = storage_path('framework/testing/mail-previews-'.uniqid());
+
+        $this->artisan('mail:preview', ['--dir' => $dir])->assertSuccessful();
+
+        $this->assertNotEmpty(File::glob("{$dir}/*.html"));
+        File::deleteDirectory($dir);
+    }
+    public function test_preview_route_serves_emails_in_local_only(): void
+    {
+        $this->get('/dev/mail/layout-sample')->assertNotFound();
+
+        $this->app['env'] = 'local';
+        $this->get('/dev/mail')->assertOk()->assertSee('layout-sample');
+        $this->get('/dev/mail/layout-sample')->assertOk()->assertSee(MailBranding::logoUrl(), false);
+        $this->get('/dev/mail/no-such-email')->assertNotFound();
+    }
+}
