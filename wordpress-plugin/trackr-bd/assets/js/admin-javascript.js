@@ -240,6 +240,45 @@ jQuery( document ).ready(
 			}
 		);
 
+		jQuery( '.js-trackr-bd-connect' ).on(
+			'click',
+			function( e ) {
+				e.preventDefault();
+
+				const $button    = jQuery( this );
+				const $key       = jQuery( '#trackr_bd_api_key' );
+				const $elMessage = jQuery( '.js-trackr-bd-connect-message' );
+				$elMessage.html( '<i>' + $elMessage.data( 'message-loading' ) + '</i>' );
+				$button.prop( 'disabled', true );
+
+				jQuery.post(
+					varTrackrBd.ajax,
+					{
+						action: 'trackr_bd_connect',
+						security: varTrackrBd.security,
+						api_key: $key.val(),
+					},
+					function ( response ) {
+						if ( ! response.success ) {
+							$elMessage.empty().append( jQuery( '<span class="error">' ).text( response.data.message ) );
+							return;
+						}
+						jQuery( '#trackr_bd_web_container_url' ).val( response.data.server_url );
+						$key.val( '' ).attr( 'placeholder', response.data.masked_key );
+						$elMessage.empty().append( jQuery( '<span class="success">' ).text( response.data.message ) );
+					}
+				).fail(
+					function () {
+						$elMessage.empty().append( jQuery( '<span class="error">' ).text( 'Request failed. Reload the page and try again.' ) );
+					}
+				).always(
+					function () {
+						$button.prop( 'disabled', false );
+					}
+				);
+			}
+		);
+
 		jQuery( '.js-send-test-webhooks' ).on(
 			'click',
 			function( e ){

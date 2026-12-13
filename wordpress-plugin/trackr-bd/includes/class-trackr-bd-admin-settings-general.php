@@ -36,6 +36,39 @@ class Trackr_BD_Admin_Settings_General {
 			TRACKR_BD_ADMIN_SLUG
 		);
 
+		// Not a saved setting: the button sends the key over AJAX, and the key field has no name, so Save Changes
+		// never posts it.
+		add_settings_field(
+			'trackr_bd_connect',
+			__( 'Connect with Trackr BD', 'trackr-bd' ),
+			function() {
+				$masked    = Trackr_BD_Connect::masked_key();
+				$container = get_option( TRACKR_BD_FIELD_CONNECTED_CONTAINER );
+				echo '<input
+					type="password"
+					autocomplete="off"
+					class="regular-text"
+					id="trackr_bd_api_key"
+					placeholder="' . esc_attr( '' === $masked ? __( 'Container API key', 'trackr-bd' ) : $masked ) . '"> ';
+				echo '<button type="button" class="button js-trackr-bd-connect">' . esc_html__( 'Connect', 'trackr-bd' ) . '</button>';
+				echo '<p class="js-trackr-bd-connect-message" data-message-loading="' . esc_attr__( 'Connecting…', 'trackr-bd' ) . '">';
+				if ( is_array( $container ) && ! empty( $container['name'] ) ) {
+					echo esc_html(
+						sprintf(
+							/* translators: 1: container name, 2: key ending, e.g. ••••1a2b. */
+							__( 'Connected to %1$s with the key %2$s.', 'trackr-bd' ),
+							$container['name'],
+							$masked
+						)
+					);
+				}
+				echo '</p>';
+				echo '<p class="description">' . esc_html__( 'Paste the API key from your container page in Trackr BD and press Connect: the server URL below is filled in for you, your tracking subdomain once it is active, otherwise the built-in URL.', 'trackr-bd' ) . '</p>';
+			},
+			TRACKR_BD_ADMIN_SLUG,
+			TRACKR_BD_ADMIN_GROUP_GENERAL
+		);
+
 		register_setting(
 			TRACKR_BD_ADMIN_GROUP,
 			TRACKR_BD_FIELD_PLACEMENT,

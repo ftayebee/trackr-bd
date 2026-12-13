@@ -40,8 +40,11 @@ add_action( 'trackr_bd', array( Trackr_BD_Webhook_Processing::class, 'instance' 
 add_action( 'trackr_bd', array( Trackr_BD_Webhook_Completed::class, 'instance' ) );
 add_action( 'trackr_bd', array( Trackr_BD_Webhook_Refund::class, 'instance' ) );
 add_action( 'trackr_bd', array( Trackr_BD_Frontend_Ajax::class, 'instance' ) );
+// Update checks also run from WP-Cron, outside wp-admin.
+add_action( 'trackr_bd', array( Trackr_BD_Updater::class, 'instance' ) );
 add_action( 'trackr_bd_admin', array( Trackr_BD_Admin_Settings::class, 'instance' ) );
 add_action( 'trackr_bd_admin', array( Trackr_BD_Admin_Ajax::class, 'instance' ) );
+add_action( 'trackr_bd_admin', array( Trackr_BD_Connect::class, 'instance' ) );
 add_action( 'trackr_bd_admin', array( Trackr_BD_Admin_Assets::class, 'instance' ) );
 add_action( 'trackr_bd_frontend', array( Trackr_BD_Frontend_Assets::class, 'instance' ) );
 add_action( 'trackr_bd_frontend', array( Trackr_BD_Tracking_Code::class, 'instance' ) );

@@ -21,6 +21,6 @@ class Trackr_BD_Plugin_Deactivate {
 	 * @return void
 	 */
 	public function init() {
-		delete_transient( 'trackr_bd_update_check' );
+		delete_transient( TRACKR_BD_UPDATE_TRANSIENT );
 	}
 }

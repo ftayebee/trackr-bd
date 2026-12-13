@@ -54,6 +54,15 @@ define( 'TRACKR_BD_PURCHASE_TIMING_CONFIRMED', 'confirmed' );
 define( 'TRACKR_BD_ORDER_META_PURCHASE_SENT', '_trackr_bd_purchase_sent' );
 // Path on the server container where the Trackr Webhook Client receives orders.
 define( 'TRACKR_BD_WEBHOOK_PATH', '/trackr/wp' );
+// Trackr BD's API, for "Connect with API key" and plugin updates. A site may define it in wp-config.php to test against staging.
+if ( ! defined( 'TRACKR_BD_API' ) ) {
+	define( 'TRACKR_BD_API', 'https://api.trackr.bd' );
+}
+// The container API key (never autoloaded) and what the API said about its container.
+define( 'TRACKR_BD_FIELD_API_KEY', 'trackr_bd_api_key' );
+define( 'TRACKR_BD_FIELD_CONNECTED_CONTAINER', 'trackr_bd_connected_container' );
+// Cached update feed; the deactivate hook clears it.
+define( 'TRACKR_BD_UPDATE_TRANSIENT', 'trackr_bd_update_check' );
 // Order meta with the shopper's tracking cookies, saved at checkout for webhooks sent later.
 define( 'TRACKR_BD_ORDER_META_COOKIES', '_trackr_bd_cookies' );
 
