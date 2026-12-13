@@ -1,19 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { homepageBdt } from '~/data/landing/plans'
 import { planPriceLabel } from '~/utils/plan-price'
-
-describe('taka on the homepage', () => {
-  const pro = { code: 'pro', bdtMonth: 999 }
-
-  it('uses the price list from the API, so an admin\'s change shows', () => {
-    expect(homepageBdt(pro, { pro: { month: 1099, year: 10990 } })).toBe(1099)
-  })
-
-  it('shows the list price before the price list loads', () => {
-    expect(homepageBdt(pro)).toBe(999)
-    expect(homepageBdt(pro, { pro: { month: null, year: null } })).toBe(999)
-  })
-})
 
 describe('plan picker price', () => {
   it('shows taka beside a dollar price', () => {

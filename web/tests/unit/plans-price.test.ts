@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { ENTERPRISE, PLANS, bdtPer1k } from '~/data/landing/plans'
+import { ENTERPRISE, PLANS } from '~/data/landing/plans'
 import { flatten, LOCALES, MESSAGES } from '../messages'
 
 const seeder = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'api', 'database', 'seeders', 'CatalogSeeder.php'), 'utf-8')
@@ -52,10 +52,6 @@ describe('homepage prices', () => {
       const line = seeder.split('\n').find(l => l.includes(`'code' => '${p.code}'`))!
       expect(line.replace(/(\d)_(?=\d)/g, '$1'), p.code).toContain(`'request_limit' => ${p.requests}, 'domain_limit' => ${p.domains}`)
     }
-  })
-
-  it('give taka per 1,000 requests', () => {
-    expect(PLANS.map(bdtPer1k)).toEqual([null, '3.33', '2.00', '1.00'])
   })
 
   it('mark only Plus as most popular, and start Enterprise at ৳14,999 for 10M+', () => {

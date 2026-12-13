@@ -387,7 +387,7 @@
   "plans": {
     "eyebrow": "Plans",
     "title": "Limits first. Simple monthly pricing.",
-    "lede": "Every plan has the same features; you pay for traffic, custom domains and log history. Prices are in taka; card payments are in dollars.",
+    "lede": "Every plan has the same features; you pay for traffic, custom domains and log history. Pay in taka or dollars, and get two months free when you pay yearly.",
     "blurbs": {
       "free": "One site, getting started.",
       "pro": "One store with production traffic.",
@@ -410,20 +410,25 @@
     "formula": "visitors × {pages} pages × {perPage} requests",
     "builtIn": "Every container gets a built-in URL, on every plan.",
     "perMonth": "/ month",
-    "perYear": "or ৳{price} a year (2 months free)",
     "freeForever": "free, no card needed",
     "choose": "Choose {plan}",
     "chooseAria": "Start on the {plan} plan",
     "mostPopular": "Most popular",
-    "perThousand": "৳{amount} per 1k requests",
-    "byCard": "{price} a month by card",
+    "perThousand": "{amount} per 1k requests",
     "enterprise": {
       "title": "Enterprise",
       "from": "from ৳{amount} a month",
       "body": "{requests}+ requests a month, with custom domains, log history and uptime set for you.",
       "cta": "Contact us",
       "ctaAria": "Contact us about an Enterprise plan"
-    }
+    },
+    "currency": "Currency",
+    "billing": "Billing period",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "save": "Save {percent}%",
+    "billedYearly": "{price} billed yearly",
+    "billedMonthly": "billed monthly"
   },
   "security": {
     "eyebrow": "Security",

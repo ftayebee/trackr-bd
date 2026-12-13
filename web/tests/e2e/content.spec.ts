@@ -161,3 +161,19 @@ test('faq Zaraz answer makes no overbroad tag claims', async ({ page }) => {
   expect(text).toContain('Meta Conversions API tag')
   for (const bad of ['every tag', 'any tag', 'real server-side']) expect(text).not.toContain(bad)
 })
+
+test('plan toggles switch currency and billing period, with the yearly saving badge', async ({ page }) => {
+  await page.goto('/')
+  await waitForHydration(page)
+  const pro = page.locator('#plans ul > li').nth(1)
+  await expect(pro.getByTestId('plan-price')).toHaveText('৳999')
+  await expect(page.getByTestId('plan-saving')).toHaveText('Save 17%')
+
+  await page.getByRole('radio', { name: 'Yearly' }).click()
+  await expect(pro.getByTestId('plan-price')).toHaveText('৳833')
+  await expect(pro.getByTestId('plan-price-note')).toHaveText('৳9,990 billed yearly')
+
+  await page.getByRole('radio', { name: '$ USD' }).click()
+  await expect(pro.getByTestId('plan-price')).toHaveText('$7.50')
+  await expect(page.getByRole('radio', { name: '$ USD' })).toHaveAttribute('aria-checked', 'true')
+})

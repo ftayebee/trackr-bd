@@ -387,7 +387,7 @@
   "plans": {
     "eyebrow": "প্ল্যান",
     "title": "আগে লিমিট। সহজ মাসিক দাম।",
-    "lede": "সব প্ল্যানে একই ফিচার; আপনি দেন ট্রাফিক, কাস্টম ডোমেইন আর লগ ইতিহাসের জন্য। দাম টাকায়; কার্ডে পেমেন্ট ডলারে।",
+    "lede": "সব প্ল্যানে একই ফিচার; আপনি দেন ট্রাফিক, কাস্টম ডোমেইন আর লগ ইতিহাসের জন্য। টাকায় বা ডলারে দিন, আর বছরে একবারে দিলে 2 মাস ফ্রি।",
     "blurbs": {
       "free": "একটি সাইট, শুরু করার জন্য।",
       "pro": "প্রোডাকশন ট্রাফিকসহ একটি স্টোর।",
@@ -410,20 +410,25 @@
     "formula": "ভিজিটর × {pages} পেজ × {perPage} request",
     "builtIn": "প্রতিটি প্ল্যানে প্রতিটি container পায় একটি built-in URL।",
     "perMonth": "/ মাস",
-    "perYear": "অথবা বছরে ৳{price} (2 মাস ফ্রি)",
     "freeForever": "ফ্রি, কার্ড লাগবে না",
     "choose": "{plan} বেছে নিন",
     "chooseAria": "{plan} প্ল্যানে শুরু করুন",
     "mostPopular": "সবচেয়ে জনপ্রিয়",
-    "perThousand": "প্রতি 1k request-এ ৳{amount}",
-    "byCard": "কার্ডে মাসে {price}",
+    "perThousand": "প্রতি 1k request-এ {amount}",
     "enterprise": {
       "title": "Enterprise",
       "from": "মাসে ৳{amount} থেকে",
       "body": "মাসে {requests}+ request; কাস্টম ডোমেইন, লগ ইতিহাস আর আপটাইম আপনার জন্য ঠিক করা।",
       "cta": "যোগাযোগ করুন",
       "ctaAria": "Enterprise প্ল্যান নিয়ে যোগাযোগ করুন"
-    }
+    },
+    "currency": "মুদ্রা",
+    "billing": "বিলিংয়ের সময়",
+    "monthly": "মাসিক",
+    "yearly": "বার্ষিক",
+    "save": "{percent}% সাশ্রয়",
+    "billedYearly": "বছরে {price} একবারে",
+    "billedMonthly": "প্রতি মাসে বিল"
   },
   "security": {
     "eyebrow": "নিরাপত্তা",

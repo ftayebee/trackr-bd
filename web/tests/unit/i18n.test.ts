@@ -43,7 +43,7 @@ describe('locale messages', () => {
 describe('plan lineup copy', () => {
   it.each(LOCALES)('%s has a blurb for every plan and the Enterprise card', (locale) => {
     const keys = flatten(MESSAGES[locale]).map(([k]) => k)
-    for (const k of ['plans.blurbs.free', 'plans.blurbs.pro', 'plans.blurbs.plus', 'plans.blurbs.business', 'plans.mostPopular', 'plans.perThousand', 'plans.byCard', 'plans.enterprise.title', 'plans.enterprise.from', 'plans.enterprise.body', 'plans.enterprise.cta']) {
+    for (const k of ['plans.blurbs.free', 'plans.blurbs.pro', 'plans.blurbs.plus', 'plans.blurbs.business', 'plans.mostPopular', 'plans.perThousand', 'plans.currency', 'plans.billing', 'plans.monthly', 'plans.yearly', 'plans.save', 'plans.billedYearly', 'plans.billedMonthly', 'plans.enterprise.title', 'plans.enterprise.from', 'plans.enterprise.body', 'plans.enterprise.cta']) {
       expect(keys, `${locale} ${k}`).toContain(k)
     }
   })

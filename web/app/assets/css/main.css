@@ -265,3 +265,17 @@ html:lang(bn) [class*="leading-tight"], html:lang(bn) [class*="leading-snug"] { 
     &:hover:not(:disabled) { box-shadow: 0 8px 24px -6px rgb(244 63 94 / .55); }
   }
 }
+
+/* "Save 17%" beside the yearly toggle: a lime pill with a slow glow (still for reduced motion). */
+@utility badge-glow {
+  @apply inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: 0 0 10px color-mix(in oklab, var(--color-accent) 55%, transparent);
+  animation: badge-glow 2.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+@keyframes badge-glow {
+  0%, 100% { box-shadow: 0 0 6px color-mix(in oklab, var(--color-accent) 45%, transparent), 0 0 0 0 color-mix(in oklab, var(--color-accent) 0%, transparent); }
+  50% { box-shadow: 0 0 20px color-mix(in oklab, var(--color-accent) 80%, transparent), 0 0 0 4px color-mix(in oklab, var(--color-accent) 22%, transparent); }
+}

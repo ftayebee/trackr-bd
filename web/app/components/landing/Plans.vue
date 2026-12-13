@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { limitPolicySentence } from '~/data/landing/limits'
-import { ENTERPRISE, PLANS, bdtPer1k, homepageBdt, shortCount, type CatalogBdt, type PlanInfo } from '~/data/landing/plans'
+import { ENTERPRISE, PLANS, shortCount, shownPrice, yearlySavingPercent, type BillingPeriod, type CatalogPrices, type Currency, type PlanInfo } from '~/data/landing/plans'
 import { supportLinks } from '~/utils/support'
 import {
   PAGES_PER_VISIT,
@@ -27,18 +27,27 @@ const recommended = computed(() => {
 })
 const days = (n: number) => t(n === 1 ? 'plans.dayOne' : 'plans.dayMany', { n })
 
-// Taka is the headline price. The page is built with the list prices; once the price list loads, its taka (an admin's
-// change wins) so the homepage matches the plan picker and taka checkout. Dollars (card) are shown smaller.
+// Currency and billing toggles. The page is built in taka by the month; the visitor switches. Prices come from the
+// list the page was built with, then from the price list once it loads (an admin's change wins), matching the
+// plan picker and checkout.
+const CURRENCIES: Currency[] = ['BDT', 'USD']
+const PERIODS: BillingPeriod[] = ['month', 'year']
+const currency = ref<Currency>('BDT')
+const period = ref<BillingPeriod>('month')
+const saving = yearlySavingPercent()
 const { info: platform, load: loadPlatform } = usePlatform()
-const catalog = ref<CatalogBdt>()
+const catalog = ref<CatalogPrices>()
+type CatalogPlan = { code: string, bdt: CatalogPrices[string]['bdt'], prices: Record<BillingPeriod, { amount_cents: number } | null> }
+const dollars = (price: { amount_cents: number } | null) => (price ? price.amount_cents / 100 : null)
 onMounted(() => {
   loadPlatform()
-  $fetch<{ data: { code: string, bdt: CatalogBdt[string] }[] }>('/api/v1/plans')
-    .then(r => { catalog.value = Object.fromEntries(r.data.map(p => [p.code, p.bdt])) })
+  $fetch<{ data: CatalogPlan[] }>('/api/v1/plans')
+    .then(r => {
+      catalog.value = Object.fromEntries(r.data.map(p => [p.code, { bdt: p.bdt, usd: { month: dollars(p.prices.month), year: dollars(p.prices.year) } }]))
+    })
     .catch(() => {}) // keep the list prices
 })
-const bdt = (p: PlanInfo) => fmt(homepageBdt(p, catalog.value))
-const usd = (n: number) => `$${fmt(n)}`
+const price = (p: PlanInfo) => shownPrice(p, currency.value, period.value, catalog.value)
 // Enterprise: support email first, then WhatsApp; the docs' help page until the platform loads.
 const contact = computed(() => {
   const links = supportLinks(platform.value?.company)
@@ -53,7 +62,31 @@ const contact = computed(() => {
         {{ t('plans.lede') }}
       </LandingSectionHeading>
 
-      <ul class="mt-14 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div class="mt-12 flex flex-wrap items-center justify-center gap-3" data-testid="plan-toggles">
+        <div class="inline-flex rounded-full border border-line bg-surface p-1 text-sm" role="radiogroup" :aria-label="t('plans.currency')">
+          <button
+            v-for="c in CURRENCIES" :key="c" type="button" role="radio" :aria-checked="currency === c"
+            class="mono rounded-full px-4 py-1.5 transition-colors" :class="currency === c ? 'bg-accent font-semibold text-on-accent' : 'text-muted hover:text-fg'"
+            @click="currency = c"
+          >
+            {{ c === 'BDT' ? '৳ BDT' : '$ USD' }}
+          </button>
+        </div>
+        <div class="inline-flex items-center gap-3">
+          <div class="inline-flex rounded-full border border-line bg-surface p-1 text-sm" role="radiogroup" :aria-label="t('plans.billing')">
+            <button
+              v-for="b in PERIODS" :key="b" type="button" role="radio" :aria-checked="period === b"
+              class="rounded-full px-4 py-1.5 transition-colors" :class="period === b ? 'bg-accent font-semibold text-on-accent' : 'text-muted hover:text-fg'"
+              @click="period = b"
+            >
+              {{ b === 'month' ? t('plans.monthly') : t('plans.yearly') }}
+            </button>
+          </div>
+          <span v-if="saving" class="badge-glow" data-testid="plan-saving">{{ t('plans.save', { percent: saving }) }}</span>
+        </div>
+      </div>
+
+      <ul class="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <li
           v-for="p in PLANS"
           :key="p.code"
@@ -69,12 +102,13 @@ const contact = computed(() => {
           <p class="mt-1.5 text-sm text-muted">{{ t(`plans.blurbs.${p.code}`) }}</p>
 
           <p class="mt-5 flex items-baseline gap-1.5">
-            <span class="font-display text-4xl font-semibold tracking-tight text-fg" data-testid="plan-price">৳{{ bdt(p) }}</span>
+            <span class="font-display text-4xl font-semibold tracking-tight text-fg" data-testid="plan-price">{{ price(p).perMonth }}</span>
             <span class="text-sm text-muted">{{ t('plans.perMonth') }}</span>
           </p>
           <p class="mono mt-1 text-xs text-muted" data-testid="plan-price-note">
-            <template v-if="p.bdtMonth">{{ t('plans.perYear', { price: fmt(p.bdtYear) }) }}<br>{{ t('plans.byCard', { price: usd(p.usdMonth) }) }}</template>
-            <template v-else>{{ t('plans.freeForever') }}</template>
+            <template v-if="!p.bdtMonth">{{ t('plans.freeForever') }}</template>
+            <template v-else-if="price(p).billedYearly">{{ t('plans.billedYearly', { price: price(p).billedYearly }) }}</template>
+            <template v-else>{{ t('plans.billedMonthly') }}</template>
           </p>
 
           <dl class="mono mt-6 divide-y divide-line border-y border-line text-[13px]">
@@ -82,7 +116,7 @@ const contact = computed(() => {
               <dt class="text-muted">{{ t('plans.requestsPerMonth') }}</dt>
               <dd class="text-right">
                 <span class="text-lg text-fg">{{ fmt(p.requests) }}</span>
-                <span v-if="bdtPer1k(p)" class="block text-xs text-muted" data-testid="plan-per-1k">{{ t('plans.perThousand', { amount: bdtPer1k(p) }) }}</span>
+                <span v-if="price(p).per1k" class="block text-xs text-muted" data-testid="plan-per-1k">{{ t('plans.perThousand', { amount: price(p).per1k }) }}</span>
               </dd>
             </div>
             <div class="flex items-baseline justify-between py-3">
