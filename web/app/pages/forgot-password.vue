@@ -29,6 +29,7 @@ async function submit() {
     <h1 class="font-display text-2xl font-semibold">Reset your password</h1>
     <template v-if="sent">
       <p class="mt-3 text-sm text-muted">If an account exists for <span class="text-fg">{{ email }}</span>, a reset link is on its way.</p>
+      <p class="mt-2 text-xs text-faint">The link works once, for 60 minutes. If you ask again, only the newest email's link works.</p>
       <NuxtLink to="/login" class="btn-ghost mt-6 w-full">Back to sign in</NuxtLink>
     </template>
     <form v-else class="mt-6 space-y-4" @submit.prevent="submit">

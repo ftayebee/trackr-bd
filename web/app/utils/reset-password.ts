@@ -25,3 +25,8 @@ export async function submitPasswordReset(call: Call, form: ResetForm, onSignedO
     await reset()
   }
 }
+
+/** The API's answer for a link that was used, is over 60 minutes old, or was replaced by a newer reset email. */
+export function isDeadResetLink(e: any): boolean {
+  return status(e) === 422 && e?.data?.reason === 'invalid_link'
+}

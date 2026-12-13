@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { submitPasswordReset } from '~/utils/reset-password'
+import { isDeadResetLink, submitPasswordReset } from '~/utils/reset-password'
 
 const form = { token: 't', email: 'ada@example.com', password: 'brand-new-password-42', password_confirmation: 'brand-new-password-42' }
 const conflict = Object.assign(new Error('signed in'), { status: 409, data: { signed_in: true } })
@@ -41,5 +41,17 @@ describe('password reset from the emailed link', () => {
     const api = fakeApi({ '/auth/reset-password': [conflict, conflict], '/auth/logout': [undefined] })
     await expect(submitPasswordReset(api.call, form)).rejects.toBe(conflict)
     expect(api.calls).toHaveLength(3)
+  })
+})
+
+describe('dead reset link', () => {
+  it('is recognised from the API\'s reason', () => {
+    expect(isDeadResetLink({ status: 422, data: { reason: 'invalid_link', errors: { email: ['…'] } } })).toBe(true)
+  })
+
+  it('is not a weak password, a throttle or a network error', () => {
+    expect(isDeadResetLink({ status: 422, data: { errors: { password: ['Too short.'] } } })).toBe(false)
+    expect(isDeadResetLink({ status: 429, data: {} })).toBe(false)
+    expect(isDeadResetLink(new Error('offline'))).toBe(false)
   })
 })
