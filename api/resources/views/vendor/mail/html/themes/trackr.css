@@ -1,4 +1,6 @@
-/* Trackr email theme. Inlined into every email; the dark-mode rules live in layout.blade.php's <style>. */
+/* Trackr email theme. Inlined into every email; the dark-mode rules live in layout.blade.php's <style>.
+   Colours follow the Trackr BD logo, as the site does: navy #0b1530 (the wordmark) for headings and button text,
+   lime #a7f101 (the "BD" badge) for the button and the card's top bar, dark leaf green #3d7a0c for links. */
 
 body *:not(html):not(style):not(br):not(tr):not(code) {
     box-sizing: border-box;
@@ -8,8 +10,8 @@ body *:not(html):not(style):not(br):not(tr):not(code) {
 
 body {
     -webkit-text-size-adjust: none;
-    background-color: #eef2f3;
-    color: #334155;
+    background-color: #f5f7fa;
+    color: #33405a;
     height: 100%;
     line-height: 1.5;
     margin: 0;
@@ -17,15 +19,15 @@ body {
     width: 100% !important;
 }
 
-blockquote { border-left: 3px solid #c9f5ec; margin: 0 0 16px; padding-left: 12px; }
+blockquote { border-left: 3px solid #dfe7f7; margin: 0 0 16px; padding-left: 12px; }
 
-a { color: #087f74; }
+a { color: #3d7a0c; }
 
 a img { border: none; }
 
-h1 { color: #0f172a; font-size: 20px; font-weight: bold; margin-top: 0; text-align: left; }
-h2 { color: #0f172a; font-size: 16px; font-weight: bold; margin-top: 0; text-align: left; }
-h3 { color: #0f172a; font-size: 14px; font-weight: bold; margin-top: 0; text-align: left; }
+h1 { color: #0b1530; font-size: 20px; font-weight: bold; margin-top: 0; text-align: left; }
+h2 { color: #0b1530; font-size: 16px; font-weight: bold; margin-top: 0; text-align: left; }
+h3 { color: #0b1530; font-size: 14px; font-weight: bold; margin-top: 0; text-align: left; }
 
 p { font-size: 15px; line-height: 1.6em; margin-top: 0; text-align: left; }
 p.sub { font-size: 12px; }
@@ -34,7 +36,7 @@ img { max-width: 100%; }
 
 .wrapper {
     -premailer-cellpadding: 0; -premailer-cellspacing: 0; -premailer-width: 100%;
-    background-color: #eef2f3; margin: 0; padding: 0; width: 100%;
+    background-color: #f5f7fa; margin: 0; padding: 0; width: 100%;
 }
 
 .content {
@@ -57,38 +59,38 @@ img { max-width: 100%; }
 
 .body {
     -premailer-cellpadding: 0; -premailer-cellspacing: 0; -premailer-width: 100%;
-    background-color: #eef2f3; border-bottom: 1px solid #eef2f3; border-top: 1px solid #eef2f3;
+    background-color: #f5f7fa; border-bottom: 1px solid #f5f7fa; border-top: 1px solid #f5f7fa;
     margin: 0; padding: 0; width: 100%;
 }
 
 .inner-body {
     -premailer-cellpadding: 0; -premailer-cellspacing: 0; -premailer-width: 570px;
     background-color: #ffffff;
-    border: 1px solid #dde5e8;
+    border: 1px solid #e4e9f0;
     border-radius: 12px;
-    border-top: 4px solid #087f74;
-    box-shadow: 0 2px 8px rgba(15, 68, 64, 0.08);
+    border-top: 4px solid #a7f101;
+    box-shadow: 0 2px 8px rgba(11, 21, 48, 0.08);
     margin: 0 auto; padding: 0; width: 570px;
 }
 
 .inner-body a { word-break: break-all; }
 
-.subcopy { border-top: 1px solid #e2e8f0; margin-top: 25px; padding-top: 25px; }
-.subcopy p { color: #64748b; font-size: 13px; }
+.subcopy { border-top: 1px solid #e4e9f0; margin-top: 25px; padding-top: 25px; }
+.subcopy p { color: #56637a; font-size: 13px; }
 
 .footer {
     -premailer-cellpadding: 0; -premailer-cellspacing: 0; -premailer-width: 570px;
     margin: 0 auto; padding: 0; text-align: center; width: 570px;
 }
-.footer p { color: #64748b; font-size: 12px; line-height: 1.6em; text-align: center; }
-.footer a { color: #0b655e; text-decoration: underline; }
+.footer p { color: #56637a; font-size: 12px; line-height: 1.6em; text-align: center; }
+.footer a { color: #344b80; text-decoration: underline; }
 
 .table table {
     -premailer-cellpadding: 0; -premailer-cellspacing: 0; -premailer-width: 100%;
     margin: 24px auto; width: 100%;
 }
-.table th { border-bottom: 1px solid #e2e8f0; color: #64748b; font-size: 13px; margin: 0; padding-bottom: 8px; text-align: left; }
-.table td { border-bottom: 1px solid #f1f5f9; color: #334155; font-size: 14px; line-height: 18px; margin: 0; padding: 10px 0; }
+.table th { border-bottom: 1px solid #e4e9f0; color: #56637a; font-size: 13px; margin: 0; padding-bottom: 8px; text-align: left; }
+.table td { border-bottom: 1px solid #eef1f6; color: #33405a; font-size: 14px; line-height: 18px; margin: 0; padding: 10px 0; }
 
 .content-cell { max-width: 100vw; padding: 32px; }
 
@@ -110,24 +112,25 @@ img { max-width: 100%; }
 }
 
 .button-primary, .button-success {
-    background-color: #087f74;
-    border-bottom: 12px solid #087f74;
-    border-left: 24px solid #087f74;
-    border-right: 24px solid #087f74;
-    border-top: 12px solid #087f74;
+    background-color: #a7f101;
+    border-bottom: 12px solid #a7f101;
+    border-left: 24px solid #a7f101;
+    border-right: 24px solid #a7f101;
+    border-top: 12px solid #a7f101;
+    color: #0b1530;
 }
 
 .button-error {
-    background-color: #c62d42;
-    border-bottom: 12px solid #c62d42;
-    border-left: 24px solid #c62d42;
-    border-right: 24px solid #c62d42;
-    border-top: 12px solid #c62d42;
+    background-color: #be123c;
+    border-bottom: 12px solid #be123c;
+    border-left: 24px solid #be123c;
+    border-right: 24px solid #be123c;
+    border-top: 12px solid #be123c;
 }
 
-.panel { border-left: #087f74 solid 4px; margin: 21px 0; }
-.panel-content { background-color: #effcf9; color: #0f4440; padding: 16px; }
-.panel-content p { color: #0f4440; }
+.panel { border-left: #a7f101 solid 4px; margin: 21px 0; }
+.panel-content { background-color: #f4fbe6; color: #1c2b51; padding: 16px; }
+.panel-content p { color: #1c2b51; }
 .panel-item { padding: 0; }
 .panel-item p:last-of-type { margin-bottom: 0; padding-bottom: 0; }
 

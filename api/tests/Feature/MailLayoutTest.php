@@ -74,9 +74,26 @@ class MailLayoutTest extends TestCase
         $this->assertStringContainsString('Trackr Ltd', $html);
         $this->assertStringContainsString('House 1, Road 2, Dhaka', $html);
         $this->assertStringContainsString('support@trackr.test', $html);
-        $this->assertStringContainsString('#087f74', $html);
         $this->assertStringContainsString('The Trackr team', $html);
         $this->assertStringNotContainsString('Laravel', $html);
+    }
+
+    public function test_layout_uses_the_logo_navy_and_lime_not_the_old_teal(): void
+    {
+        $this->brand();
+
+        $html = strtolower((string) $this->message()->action('Open Trackr', 'https://trackr.test/app')->render());
+
+        // Navy (#0b1530, the wordmark) for headings and button text; lime (#a7f101, the "BD" badge) for the
+        // button and the card's top bar; a dark leaf green (#3d7a0c) for links, readable on white.
+        $this->assertMatchesRegularExpression('/class="button button-primary"[^>]*style="[^"]*background-color: #a7f101/', $html);
+        $this->assertMatchesRegularExpression('/class="button button-primary"[^>]*style="[^"]*color: #0b1530/', $html);
+        $this->assertMatchesRegularExpression('/<h1[^>]*style="[^"]*color: #0b1530/', $html);
+        $this->assertStringContainsString('border-top: 4px solid #a7f101', $html);
+        $this->assertStringContainsString('#3d7a0c', $html);
+        foreach (['#087f74', '#0b655e', '#0e9f8f', '#57d7c4', '#c9f5ec', '#effcf9', '#0f4440', '#0b1416', '#111d20', '#0f2a28'] as $teal) {
+            $this->assertStringNotContainsString($teal, $html, "Old teal {$teal} is still in the email.");
+        }
     }
 
     public function test_logo_url_defaults_to_frontend_and_setting_overrides_it(): void
