@@ -35,6 +35,7 @@ class SettingsTest extends TestCase
         $this->actingAs($this->platformAdmin())->getJson('/api/v1/admin/settings')->assertOk()
             ->assertJsonPath('data.limits.block_percent', 110)
             ->assertJsonPath('data.defaults.plan', 'free')
+            ->assertJsonPath('data.defaults.region', 'global')
             ->assertJsonPath('data.mail.password', ['set' => false, 'hint' => '']);
     }
 

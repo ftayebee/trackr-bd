@@ -2,6 +2,7 @@
 
 namespace App\Services\Payments;
 
+use App\Services\Billing\PlanNotices;
 use App\Models\Container;
 use App\Models\GatewayInvoice;
 use App\Models\GatewayPaymentAttempt;
@@ -297,7 +298,8 @@ class LocalBilling
     public function end(GatewaySubscription $sub, string $status, string $why, ?\Closure $onlyIf = null): bool
     {
         $wasLive = $sub->isLive();
-        $ended = DB::transaction(function () use ($sub, $status, $wasLive, $onlyIf) {
+        $movedToFree = false;
+        $ended = DB::transaction(function () use ($sub, $status, $wasLive, $onlyIf, &$movedToFree) {
             $query = GatewaySubscription::whereKey($sub->id);
             if ($onlyIf) {
                 $onlyIf($query);
@@ -311,12 +313,16 @@ class LocalBilling
             // Only a subscription that was paying for the container decides its plan; an unpaid checkout never did.
             if ($wasLive && $container && ! $container->trashed() && ! $container->comped_plan_id) {
                 $this->plans->assign($container, Plan::default(), ['billing_state' => null]);
+                $movedToFree = true;
             }
 
             return true;
         });
         if ($ended && $wasLive) {
             PlatformEvents::fire('subscription.canceled', $this->summary($sub, $why));
+        }
+        if ($movedToFree) {
+            app(PlanNotices::class)->movedToFree($sub->container, $status === 'ended' ? 'unpaid' : 'subscription_ended');
         }
 
         return $ended;
@@ -383,7 +389,7 @@ class LocalBilling
     /** Owners and billing members of the invoice's workspace. */
     public function billingContacts(GatewayInvoice $invoice)
     {
-        return $invoice->workspace?->members()->wherePivotIn('role', ['owner', 'billing'])->get() ?? collect();
+        return $invoice->workspace?->billingContacts() ?? collect();
     }
 
     private function assertUsable(string $gateway, string $currency): void

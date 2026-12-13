@@ -15,6 +15,8 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'email_verified' => $this->hasVerifiedEmail(),
+            'needs_verification' => $this->needsVerification(),
             'two_factor_enabled' => $this->hasTwoFactorEnabled(),
             'two_factor_pending' => $this->two_factor_secret !== null && $this->two_factor_confirmed_at === null,
             'current_workspace_id' => $this->current_workspace_id,

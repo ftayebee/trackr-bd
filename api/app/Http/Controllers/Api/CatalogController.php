@@ -12,7 +12,7 @@ class CatalogController extends Controller
 {
     public function regions()
     {
-        return RegionResource::collection(Region::where('active', true)->orderBy('name')->get());
+        return RegionResource::collection(Region::where('active', true)->orderBy('sort')->orderBy('name')->get());
     }
 
     public function plans()

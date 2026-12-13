@@ -9,6 +9,11 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use App\Notifications\ResetPasswordNotification;
+use App\Notifications\VerifyEmailNotification;
+use App\Notifications\WelcomeNotification;
+use App\Support\Settings;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -16,7 +21,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password', 'current_workspace_id'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable, TwoFactorAuthenticatable;
@@ -25,6 +30,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'welcomed_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
@@ -53,6 +59,31 @@ class User extends Authenticatable
     public function belongsToWorkspace(Workspace $workspace): bool
     {
         return $this->roleIn($workspace) !== null;
+    }
+
+    /** Unverified while verification is required (Admin → Settings → Sign-up): can't create containers yet. */
+    public function needsVerification(): bool
+    {
+        return Settings::get('signup.require_verification') && ! $this->hasVerifiedEmail();
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
+    }
+
+    /** Sends the welcome email the first time only; claims it atomically so a double click can't send two. */
+    public function sendWelcomeOnce(): void
+    {
+        if (static::whereKey($this->getKey())->whereNull('welcomed_at')->update(['welcomed_at' => now()])) {
+            $this->welcomed_at = now();
+            $this->notify(new WelcomeNotification);
+        }
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerifyEmailNotification);
     }
 
     public function hasTwoFactorEnabled(): bool

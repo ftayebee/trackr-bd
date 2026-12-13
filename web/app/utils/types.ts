@@ -4,6 +4,9 @@ export interface User {
   id: number
   name: string
   email: string
+  email_verified: boolean
+  /** Verification is required and this address isn't verified yet: creating containers is blocked. */
+  needs_verification: boolean
   two_factor_enabled: boolean
   two_factor_pending: boolean
   current_workspace_id: string | null

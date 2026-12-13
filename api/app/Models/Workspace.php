@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 #[Fillable(['name', 'owner_id', 'region_scope', 'billing_country'])]
 class Workspace extends Model
@@ -46,6 +47,12 @@ class Workspace extends Model
     public function billingEmail(): string
     {
         return $this->billingAccount?->email ?? $this->owner->email;
+    }
+
+    /** Members who get billing-type email: owners and billing members. */
+    public function billingContacts(): Collection
+    {
+        return $this->members()->wherePivotIn('role', [WorkspaceRole::Owner->value, WorkspaceRole::Billing->value])->get();
     }
 
     public function containers(): HasMany

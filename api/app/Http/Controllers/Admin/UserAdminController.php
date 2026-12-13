@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Notifications\SecurityAlert;
+use App\Support\EmailChange;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\AdminUserResource;
 use App\Models\User;
@@ -42,12 +44,13 @@ class UserAdminController extends Controller
             'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
         ]);
 
-        $user->fill($data);
+        $user->fill(['name' => $data['name'] ?? $user->name]);
         $changed = array_keys($user->getDirty());
-        if (in_array('email', $changed, true)) {
-            $user->email_verified_at = null;
-        }
         $user->save();
+        if (isset($data['email']) && strcasecmp($data['email'], $user->email) !== 0) {
+            EmailChange::apply($user, $data['email']);
+            $changed[] = 'email';
+        }
         if ($changed) {
             AdminAudit::record('user.updated', $user, null, ['fields' => $changed]);
         }
@@ -73,12 +76,16 @@ class UserAdminController extends Controller
 
     public function resetTwoFactor(User $user)
     {
+        $hadTwoFactor = $user->two_factor_secret !== null;
         $user->forceFill([
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
         ])->save();
         AdminAudit::record('user.2fa_reset', $user);
+        if ($hadTwoFactor) {
+            $user->notify(new SecurityAlert('two_factor_disabled'));
+        }
 
         return new AdminUserResource($user->load('workspaces'));
     }

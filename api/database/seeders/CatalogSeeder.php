@@ -16,9 +16,11 @@ class CatalogSeeder extends Seeder
         $base = config('platform.tracking_base_domain');
 
         $regions = [
-            ['code' => 'eu', 'name' => 'Europe', 'location' => 'Falkenstein, DE', 'provider' => 'hetzner'],
-            ['code' => 'usw', 'name' => 'US West', 'location' => 'Hillsboro, OR', 'provider' => 'hetzner'],
-            ['code' => 'use', 'name' => 'US East', 'location' => 'Ashburn, VA', 'provider' => 'hetzner'],
+            // Global comes first: it is the default, like a Stape container with no region chosen.
+            ['code' => 'global', 'name' => 'Global', 'location' => 'Worldwide', 'provider' => 'hetzner', 'sort' => 0],
+            ['code' => 'eu', 'name' => 'Europe', 'location' => 'Falkenstein, DE', 'provider' => 'hetzner', 'sort' => 10],
+            ['code' => 'usw', 'name' => 'US West', 'location' => 'Hillsboro, OR', 'provider' => 'hetzner', 'sort' => 10],
+            ['code' => 'use', 'name' => 'US East', 'location' => 'Ashburn, VA', 'provider' => 'hetzner', 'sort' => 10],
         ];
         foreach ($regions as $r) {
             Region::updateOrCreate(['code' => $r['code']], $r + [

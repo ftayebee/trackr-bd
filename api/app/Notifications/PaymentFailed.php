@@ -5,7 +5,7 @@ namespace App\Notifications;
 use App\Models\Workspace;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
+use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Notifications\Notification;
 
 class PaymentFailed extends Notification implements ShouldQueue
@@ -19,15 +19,17 @@ class PaymentFailed extends Notification implements ShouldQueue
         return ['mail'];
     }
 
-    public function toMail(object $notifiable): MailMessage
+    public function toMail(object $notifiable): TrackrMailMessage
     {
         $url = rtrim(config('platform.frontend_url'), '/').'/app/billing';
-        $what = $this->containerName ? "the {$this->containerName} container in {$this->workspace->name}" : $this->workspace->name;
+        $what = $this->containerName ? "the {$this->containerName} container" : $this->workspace->name;
 
-        return (new MailMessage)
+        return (new TrackrMailMessage)->greetingFor($notifiable)
             ->subject('Payment failed')
-            ->line("We could not collect the payment for {$what}.")
-            ->line('Paddle will retry the card. Update your payment method to keep your plan; if every retry fails, the container moves to the Free plan.')
-            ->action('Update payment method', $url);
+            ->error()
+            ->line("We couldn't collect the payment for {$what}.")
+            ->line("We'll retry the card automatically. To keep your plan, update your payment method. If every retry fails, the container moves to the Free plan.")
+            ->action('Update payment method', $url)
+            ->reason("You're receiving this because you're a billing contact for {$this->workspace->name}.");
     }
 }

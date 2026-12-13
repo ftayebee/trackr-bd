@@ -19,7 +19,7 @@ export default defineNuxtConfig({
   // autoI18n off: only the landing page is localised, so there is no /bn/app to disallow.
   robots: { disallow: ['/app', '/admin', '/__tabs-fixture'], autoI18n: false },
   // One sitemap (not one per locale) listing / and /bn, each with its hreflang alternates.
-  sitemap: { sitemaps: false, exclude: ['/app/**', '/admin', '/admin/**', '/login', '/register', '/forgot-password', '/reset-password', '/two-factor', '/invitations/**', '/__tabs-fixture'] },
+  sitemap: { sitemaps: false, exclude: ['/app/**', '/admin', '/admin/**', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/two-factor', '/invitations/**', '/__tabs-fixture'] },
   // Images are prerendered into /_ipx at build time. ipxStatic serves only those files and registers no runtime image
   // transformer, so arbitrary resize/format requests cannot reach the server.
   image: { provider: 'ipxStatic' },
@@ -74,7 +74,7 @@ export default defineNuxtConfig({
       // Applies the console theme before first paint so there is no flash. Mirrors useTheme.ts.
       script: [{
         tagPriority: 'critical',
-        innerHTML: `(function(){try{var p=location.pathname,c=['/app','/admin','/login','/register','/forgot-password','/reset-password','/two-factor','/invitations'].some(function(x){return p===x||p.indexOf(x+'/')===0});var t=localStorage.getItem('trackr-theme')||'system';if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var e=document.documentElement.classList;if(c)e.add('console');e.add('theme-'+t)}catch(_){}})()`,
+        innerHTML: `(function(){try{var p=location.pathname,c=['/app','/admin','/login','/register','/forgot-password','/reset-password','/verify-email','/two-factor','/invitations'].some(function(x){return p===x||p.indexOf(x+'/')===0});var t=localStorage.getItem('trackr-theme')||'system';if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var e=document.documentElement.classList;if(c)e.add('console');e.add('theme-'+t)}catch(_){}})()`,
       }],
     },
   },
@@ -96,6 +96,7 @@ export default defineNuxtConfig({
     '/register': { ssr: false, robots: false },
     '/forgot-password': { ssr: false, robots: false },
     '/reset-password': { ssr: false, robots: false },
+    '/verify-email': { ssr: false, robots: false },
     '/two-factor': { ssr: false, robots: false },
     '/invitations/**': { ssr: false, robots: false },
     '/__tabs-fixture': { robots: false },

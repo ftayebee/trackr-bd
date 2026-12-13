@@ -23,9 +23,11 @@ class SettingsRegistry
             'company.logo_url' => $string(['url']),
 
             'signup.open' => ['type' => 'bool', 'default' => true, 'rules' => ['boolean']],
+            // Off until Trackr's email is proven to reach inboxes; new sign-ups start verified while it is off.
+            'signup.require_verification' => ['type' => 'bool', 'default' => false, 'rules' => ['boolean']],
             'signup.allowed_domains' => ['type' => 'list', 'default' => [], 'lowercase' => true, 'rules' => ['array', 'max:100']],
 
-            'defaults.region' => ['type' => 'string', 'default' => 'eu', 'rules' => ['required', 'string', Rule::exists('regions', 'code')]],
+            'defaults.region' => ['type' => 'string', 'default' => 'global', 'rules' => ['required', 'string', Rule::exists('regions', 'code')]],
             'defaults.plan' => ['type' => 'string', 'default' => 'free', 'rules' => ['required', 'string', Rule::exists('plans', 'code')->whereNull('retired_at')]],
 
             'limits.warn_percent' => ['type' => 'int', 'default' => 80, 'rules' => ['integer', 'between:1,100']],

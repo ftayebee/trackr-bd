@@ -450,6 +450,7 @@
     "mapLabel": "Map of the hosting regions: {regions}."
   },
   "regions": {
+    "global": "Global",
     "eu": "Europe",
     "usw": "US West",
     "use": "US East"

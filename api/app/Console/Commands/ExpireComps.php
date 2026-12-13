@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\Plan;
+use App\Services\Billing\PlanNotices;
 use App\Services\DomainLimits;
 use App\Services\Usage\LimitEvaluator;
 use Illuminate\Console\Attributes\Description;
@@ -24,6 +25,7 @@ class ExpireComps extends Command
             ->with(['workspace', 'compedPlan'])->each(function (Container $container) use ($free, &$expired) {
                 $plan = $container->compedPlan?->code;
                 $container->forceFill(['plan_id' => $free->id, 'comped_plan_id' => null, 'comped_until' => null])->save();
+                app(PlanNotices::class)->movedToFree($container, 'comp_expired');
                 app(LimitEvaluator::class)->evaluate($container->fresh());
                 app(DomainLimits::class)->check($container->fresh());
                 AuditLog::record('container.comp_expired', $container, $container->workspace, ['plan' => $plan]);

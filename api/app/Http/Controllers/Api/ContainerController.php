@@ -34,6 +34,9 @@ class ContainerController extends Controller
     public function store(Request $request, Workspace $workspace)
     {
         $this->authorize('manageInfrastructure', $workspace);
+        if ($request->user()->needsVerification()) {
+            return response()->json(['message' => 'Verify your email address to create containers.', 'code' => 'email_unverified'], 403);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'region' => ['sometimes', 'required', Rule::exists('regions', 'code')->where('active', true)],

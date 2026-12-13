@@ -21,7 +21,6 @@ use App\Services\Usage\InMemoryUsageSource;
 use App\Services\Usage\RedisUsageSource;
 use App\Services\Usage\UsageSource;
 use App\Support\Settings;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
@@ -67,10 +66,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::preventLazyLoading(! $this->app->isProduction());
-
-        // Password reset links point at the Nuxt app, not a Laravel view.
-        ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim(config('platform.frontend_url'), '/')
-            .'/reset-password?token='.$token.'&email='.urlencode($user->email));
 
         // SMTP settings from Admin → Settings override .env once they are filled in.
         try {

@@ -19,6 +19,6 @@ class TestEmail extends Mailable
 
     public function content(): Content
     {
-        return new Content(htmlString: '<p>This is a test email from Trackr. Email delivery is working.</p>');
+        return new Content(markdown: 'mail.test');
     }
 }
