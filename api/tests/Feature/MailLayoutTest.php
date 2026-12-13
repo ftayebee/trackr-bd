@@ -138,6 +138,11 @@ class MailLayoutTest extends TestCase
         return [
             'verify email' => ['verify-email', "You're receiving this because this address was used to sign up for Trackr."],
             'welcome' => ['welcome', "You're receiving this because you just created a Trackr account."],
+            'reset password' => ['reset-password', "You're receiving this because someone asked to reset the password for this account."],
+            'password changed' => ['security-password-changed', "You're receiving this because it's a security notice about your Trackr account."],
+            'email changed' => ['security-email-changed', "You're receiving this because it's a security notice about your Trackr account."],
+            '2fa on' => ['security-2fa-on', "You're receiving this because it's a security notice about your Trackr account."],
+            '2fa off' => ['security-2fa-off', "You're receiving this because it's a security notice about your Trackr account."],
             'domain active' => ['domain-active', $manage],
             'domain failed' => ['domain-failed', $manage],
             'domain limit started' => ['domain-limit-started', $manage],

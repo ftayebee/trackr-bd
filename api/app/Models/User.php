@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
 use App\Support\Settings;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -62,6 +63,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function needsVerification(): bool
     {
         return Settings::get('signup.require_verification') && ! $this->hasVerifiedEmail();
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     public function sendEmailVerificationNotification(): void

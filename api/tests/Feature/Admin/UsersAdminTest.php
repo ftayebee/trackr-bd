@@ -4,7 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\AuditLog;
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -131,7 +131,7 @@ class UsersAdminTest extends TestCase
 
         $this->postJson("/api/v1/admin/users/{$user->id}/password-reset")->assertOk();
 
-        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertSentTo($user, ResetPasswordNotification::class);
         $this->assertSame(1, AuditLog::where('action', 'user.password_reset_sent')->count());
     }
 

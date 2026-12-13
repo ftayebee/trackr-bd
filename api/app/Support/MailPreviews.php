@@ -21,6 +21,8 @@ use App\Notifications\InvoiceOverdue;
 use App\Notifications\Messages\TrackrMailMessage;
 use App\Notifications\PaymentFailed;
 use App\Notifications\PaymentReceived;
+use App\Notifications\ResetPasswordNotification;
+use App\Notifications\SecurityAlert;
 use App\Notifications\UsageLimitNotification;
 use App\Notifications\VerifyEmailNotification;
 use App\Notifications\WelcomeNotification;
@@ -79,6 +81,11 @@ class MailPreviews
                 ->reason('You are seeing this because you opened an email preview.'),
             'verify-email' => fn () => (new VerifyEmailNotification)->toMail($s()->user),
             'welcome' => fn () => (new WelcomeNotification)->toMail($s()->user),
+            'reset-password' => fn () => (new ResetPasswordNotification('preview-token'))->toMail($s()->user),
+            'security-password-changed' => fn () => (new SecurityAlert('password_changed'))->toMail($s()->user),
+            'security-email-changed' => fn () => (new SecurityAlert('email_changed', 'ada.new@example.test'))->toMail(new AnonymousNotifiable),
+            'security-2fa-on' => fn () => (new SecurityAlert('two_factor_enabled'))->toMail($s()->user),
+            'security-2fa-off' => fn () => (new SecurityAlert('two_factor_disabled'))->toMail($s()->user),
             'domain-active' => fn () => (new DomainStatusChanged($s()->domain))->toMail($s()->user),
             'domain-failed' => function () use ($s) {
                 $domain = $s()->domain;
