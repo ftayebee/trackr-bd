@@ -1,0 +1,8 @@
+{
+    "version": "0.0.0",
+    "download_url": "https://trackr.bd/downloads/trackr-bd.zip",
+    "requires": "6.0",
+    "tested": "6.7",
+    "requires_php": "7.4",
+    "changelog": "Placeholder: replaced by wordpress-plugin/build.sh."
+}

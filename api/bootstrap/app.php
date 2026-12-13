@@ -3,6 +3,7 @@
 use App\Http\Controllers\Billing\PaddleWebhookController;
 use App\Http\Controllers\Billing\PaymentReturnController;
 use App\Http\Controllers\Billing\StripeWebhookController;
+use App\Http\Middleware\ContainerApiKey;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureWorkspaceNotSuspended;
 use App\Http\Middleware\ForceJsonResponse;
@@ -44,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsurePlatformAdmin::class,
             'not_suspended' => EnsureWorkspaceNotSuspended::class,
             'signed' => ValidateRelativeSignature::class,
+            'container_key' => ContainerApiKey::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
