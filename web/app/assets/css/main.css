@@ -40,20 +40,20 @@
   --color-warn: #ffb74a;
   --color-bad: #ff6274;
 
-  /* Console brand: deep teal. */
-  --color-brand-50: #effcf9;
-  --color-brand-100: #c9f5ec;
-  --color-brand-200: #94eadb;
-  --color-brand-300: #57d7c4;
-  --color-brand-400: #27bba9;
-  --color-brand-500: #0e9f8f;
-  --color-brand-600: #087f74;
-  --color-brand-700: #0b655e;
-  --color-brand-800: #0e514c;
-  --color-brand-900: #0f4440;
-  --color-brand-950: #022826;
+  /* Console brand: the logo's navy (the wordmark). The logo's lime is --color-accent. */
+  --color-brand-50: #f0f4fc;
+  --color-brand-100: #dfe7f7;
+  --color-brand-200: #c0cfee;
+  --color-brand-300: #93abdf;
+  --color-brand-400: #6582c7;
+  --color-brand-500: #44609f;
+  --color-brand-600: #344b80;
+  --color-brand-700: #283a66;
+  --color-brand-800: #1c2b51;
+  --color-brand-900: #142142;
+  --color-brand-950: #0b1530;
 
-  /* Landing-only roles: the logo's lime as a fill (primary buttons, the language thumb) with navy on it. */
+  /* The logo's lime, as a fill only (primary buttons, toggles, active marks) with navy on it: too light for text on white. */
   --color-accent: #a7f101;
   --color-accent-hover: #b8f73a;
   --color-on-accent: #0b1530;
@@ -95,7 +95,7 @@ html:not(.console) {
 }
 
 /*
- * Console (dashboard, admin, sign-in): deep-teal brand, cool slate neutrals, semantic colours
+ * Console (dashboard, admin, sign-in): the logo's navy and lime, navy-tinted neutrals, semantic colours
  * only for state. The same token names as the landing palette, so every page follows the theme.
  * html.console is set on those routes (plugins/theme.client.ts and the inline script in
  * nuxt.config); html.theme-light / html.theme-dark by the theme switch.
@@ -107,53 +107,53 @@ html.console {
 }
 html.console.theme-light {
   color-scheme: light;
-  --color-ink: #f5f7f8;
+  --color-ink: #f5f7fa;
   --color-ink-2: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-2: #f8fafc;
-  --color-line: #e7ecf1;
-  --color-line-2: #d5dde6;
-  --color-fg: #0f1b2d;
-  --color-muted: #64748b;
-  --color-faint: #94a3b8;
-  --color-signal: #087f74;
-  --color-signal-dim: #0b655e;
-  --color-server: #0284c7;
-  --color-ok: #059669;
-  --color-warn: #d97706;
-  --color-bad: #e11d48;
-  --color-primary: #087f74;
-  --color-primary-hover: #0b655e;
+  --color-surface-2: #f6f8fb;
+  --color-line: #e4e9f0;
+  --color-line-2: #d3dbe6;
+  --color-fg: #0b1530;
+  --color-muted: #56637a;
+  --color-faint: #8b97aa;
+  --color-signal: #3d7a0c;
+  --color-signal-dim: #2f6008;
+  --color-server: #344b80;
+  --color-ok: #047857;
+  --color-warn: #b45309;
+  --color-bad: #be123c;
+  --color-primary: #3d7a0c;
+  --color-primary-hover: #2f6008;
   --color-on-primary: #ffffff;
-  --shadow-card: 0 1px 2px rgb(15 27 45 / 0.04), 0 4px 16px -4px rgb(15 27 45 / 0.06);
-  --shadow-lift: 0 2px 4px rgb(15 27 45 / 0.05), 0 16px 40px -12px rgb(15 27 45 / 0.18);
-  --shadow-glow: 0 0 0 1px rgb(14 159 143 / 0.25), 0 8px 30px -6px rgb(14 159 143 / 0.45);
-  --row-hover: rgb(239 252 249 / 0.6);
+  --shadow-card: 0 1px 2px rgb(11 21 48 / 0.04), 0 4px 16px -4px rgb(11 21 48 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(11 21 48 / 0.05), 0 16px 40px -12px rgb(11 21 48 / 0.18);
+  --shadow-glow: 0 0 0 1px rgb(124 196 0 / 0.35), 0 8px 24px -8px rgb(124 196 0 / 0.55);
+  --row-hover: rgb(240 244 252 / 0.7);
 }
 html.console.theme-dark {
   color-scheme: dark;
-  --color-ink: #0a1216;
-  --color-ink-2: #0e181d;
-  --color-surface: #101b21;
-  --color-surface-2: #142229;
-  --color-line: #1d2d35;
-  --color-line-2: #2a3d47;
-  --color-fg: #e6eef2;
-  --color-muted: #94a6b3;
-  --color-faint: #64798a;
-  --color-signal: #3fd1bd;
-  --color-signal-dim: #27bba9;
-  --color-server: #38bdf8;
+  --color-ink: #080e1f;
+  --color-ink-2: #0c1428;
+  --color-surface: #0f1830;
+  --color-surface-2: #142039;
+  --color-line: #1e2a46;
+  --color-line-2: #2a3858;
+  --color-fg: #e8edf7;
+  --color-muted: #9aa6be;
+  --color-faint: #6b7792;
+  --color-signal: #b5f23a;
+  --color-signal-dim: #a7f101;
+  --color-server: #93abdf;
   --color-ok: #34d399;
   --color-warn: #fbbf24;
   --color-bad: #fb7185;
-  --color-primary: #0e9f8f;
-  --color-primary-hover: #27bba9;
-  --color-on-primary: #ffffff;
+  --color-primary: #a7f101;
+  --color-primary-hover: #b8f73a;
+  --color-on-primary: #0b1530;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 20px 48px -12px rgb(0 0 0 / 0.7);
-  --shadow-glow: 0 0 0 1px rgb(39 187 169 / 0.35), 0 8px 30px -6px rgb(14 159 143 / 0.55);
-  --row-hover: rgb(39 187 169 / 0.06);
+  --shadow-glow: 0 0 0 1px rgb(167 241 1 / 0.35), 0 8px 24px -8px rgb(167 241 1 / 0.4);
+  --row-hover: rgb(167 241 1 / 0.05);
   --backdrop: rgb(0 0 0 / 0.6);
 }
 
@@ -193,13 +193,13 @@ html:lang(bn) [class*="leading-tight"], html:lang(bn) [class*="leading-snug"] { 
   html.console textarea.input { height: auto; padding-top: 0.625rem; padding-bottom: 0.625rem; }
   html.console select.input { padding-right: 2rem; }
   html.console .input:hover { border-color: color-mix(in oklab, var(--color-line-2) 60%, var(--color-faint)); }
-  html.console .input:focus { border-color: var(--color-brand-400); box-shadow: 0 0 0 4px rgb(14 159 143 / 0.12); --tw-ring-shadow: 0 0 #0000; }
-  html.console input[type=checkbox], html.console input[type=radio] { accent-color: var(--color-brand-600); width: 1rem; height: 1rem; }
+  html.console .input:focus { border-color: var(--color-signal); box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-signal) 16%, transparent); --tw-ring-shadow: 0 0 #0000; }
+  html.console input[type=checkbox], html.console input[type=radio] { accent-color: var(--color-signal); width: 1rem; height: 1rem; }
   html.console body { font-feature-settings: "cv11", "ss01"; }
   html.console h1, html.console h2, html.console h3 { font-family: var(--font-display); letter-spacing: -0.015em; }
   html.console h2.text-lg, html.console h2.text-xl { font-weight: 700; }
-  html.console ::selection { background: var(--color-brand-200); color: var(--color-brand-950); }
-  html.console :focus-visible { outline-color: var(--color-brand-500); }
+  html.console ::selection { background: rgb(167 241 1 / 0.5); color: #0b1530; }
+  html.console :focus-visible { outline-color: var(--color-signal); }
   html.console * { scrollbar-width: thin; scrollbar-color: rgb(148 163 184 / .5) transparent; }
   .pop { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 1rem; box-shadow: var(--shadow-lift, 0 16px 40px -8px rgb(0 0 0 / 0.6)); }
   .backdrop { background: var(--backdrop, rgb(0 0 0 / 0.6)); }
@@ -236,11 +236,11 @@ html:lang(bn) [class*="leading-tight"], html:lang(bn) [class*="leading-snug"] { 
     &:hover:not(:disabled) { box-shadow: inset 0 -1px 0 rgb(11 21 48 / .12), 0 6px 18px -6px rgb(77 140 10 / .55); }
   }
   html.console & {
-    color: #fff; font-weight: 600; border-radius: 0.75rem;
-    background: linear-gradient(to bottom, var(--color-brand-500), var(--color-brand-700));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(2 40 38 / .3);
+    color: #0b1530; font-weight: 600; border-radius: 0.75rem;
+    background: linear-gradient(to bottom, #b8f73a, #9be000);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -1px 0 rgb(11 21 48 / .12), 0 1px 2px rgb(11 21 48 / .15);
     transition: background .2s, box-shadow .2s, transform .2s;
-    &:hover:not(:disabled) { box-shadow: var(--shadow-glow); background: linear-gradient(to bottom, var(--color-brand-500), var(--color-brand-600)); }
+    &:hover:not(:disabled) { box-shadow: var(--shadow-glow); background: linear-gradient(to bottom, #c4fa55, #a7f101); }
     &:active:not(:disabled) { transform: scale(.97); }
   }
 }

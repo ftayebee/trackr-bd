@@ -83,7 +83,7 @@ watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { imm
         class="row-hover group grid grid-cols-1 gap-3 border-b border-line px-5 py-4 transition-colors last:border-0 md:grid-cols-[minmax(0,2fr)_120px_minmax(0,1fr)_90px_minmax(0,1.4fr)] md:items-center md:gap-4"
       >
         <div class="flex min-w-0 items-center gap-3">
-          <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500/15 to-brand-500/0 text-signal">
+          <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-signal/15 to-signal/0 text-signal">
             <Boxes class="size-[18px]" />
           </span>
           <div class="min-w-0">

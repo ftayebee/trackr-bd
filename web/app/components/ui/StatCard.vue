@@ -12,7 +12,7 @@ withDefaults(defineProps<{
 }>(), { tone: 'brand' })
 
 const tones = {
-  brand: 'from-brand-500/15 to-brand-500/0 text-signal',
+  brand: 'from-signal/15 to-signal/0 text-signal',
   amber: 'from-amber-500/15 to-amber-500/0 text-warn',
   rose: 'from-rose-500/15 to-rose-500/0 text-bad',
   sky: 'from-sky-500/15 to-sky-500/0 text-server',

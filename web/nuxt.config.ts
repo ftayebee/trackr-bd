@@ -62,7 +62,7 @@ export default defineNuxtConfig({
       title: 'Trackr — server-side tracking, hosted',
       meta: [
         { name: 'description', content: 'Managed server-side Google Tag Manager hosting with first-party domains, honest limits and DNS that tells you what is wrong.' },
-        { name: 'theme-color', content: '#07090d' },
+        { name: 'theme-color', content: '#0b1530' },
       ],
       // The Trackr BD mark (scripts/brand-assets.mjs builds these from the master logo).
       link: [

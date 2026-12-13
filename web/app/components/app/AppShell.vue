@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The console frame shared by the dashboard and the admin area: a deep-teal sidebar with
+ * The console frame shared by the dashboard and the admin area: a navy sidebar (the logo's navy) with
  * collapsible groups, a top bar with the page trail, search, tools and the user menu, and the page.
  */
 import type { Component } from 'vue'
@@ -79,12 +79,12 @@ const ACTIVE = 'bg-white/15 text-white ring-1 ring-inset ring-white/20 shadow-sm
       class="sidebar fixed inset-y-0 left-0 z-50 flex w-[272px] flex-col overflow-hidden border-r border-white/10 text-brand-50 transition-[transform,width] duration-300 ease-out lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0"
       :class="[mobileNav ? 'translate-x-0' : '-translate-x-full', collapsed && 'lg:w-[76px]']"
     >
-      <div class="pointer-events-none absolute -left-20 -top-24 size-72 rounded-full bg-brand-400/25 blur-3xl" />
-      <div class="pointer-events-none absolute -right-16 bottom-10 size-56 rounded-full bg-teal-200/10 blur-3xl" />
+      <div class="pointer-events-none absolute -left-20 -top-24 size-72 rounded-full bg-accent/15 blur-3xl" />
+      <div class="pointer-events-none absolute -right-16 bottom-10 size-56 rounded-full bg-brand-300/10 blur-3xl" />
       <div class="grain pointer-events-none absolute inset-0" />
 
       <NuxtLink :to="home" class="relative flex h-16 shrink-0 items-center gap-3 px-5">
-        <!-- The sidebar is dark teal in both themes: the mark, then the light wordmark, which fades out when collapsed. -->
+        <!-- The sidebar is navy in both themes: the mark, then the light wordmark, which fades out when collapsed. -->
         <AppBrandLogo part="icon" :height="36" eager alt="" class="relative shrink-0" />
         <span class="min-w-0 transition-opacity duration-200" :class="collapsed && 'lg:pointer-events-none lg:opacity-0'">
           <AppBrandLogo part="wordmark" tone="light" :height="18" eager />
@@ -102,7 +102,7 @@ const ACTIVE = 'bg-white/15 text-white ring-1 ring-inset ring-white/20 shadow-sm
               class="relative mb-0.5 flex h-10 items-center gap-3 rounded-xl px-3 text-[13.5px] font-medium transition-colors"
               :class="isActive(item) ? ACTIVE : 'text-brand-50/80 hover:bg-white/10 hover:text-white'"
             >
-              <span v-if="isActive(item)" class="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-200 shadow-[0_0_12px_rgb(87_215_196)]" />
+              <span v-if="isActive(item)" class="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent shadow-[0_0_12px_rgb(167_241_1/.7)]" />
               <component :is="item.icon" class="size-[18px] shrink-0" />
               <span class="truncate transition-opacity" :class="collapsed && 'lg:opacity-0'">{{ item.label }}</span>
             </NuxtLink>
@@ -115,7 +115,7 @@ const ACTIVE = 'bg-white/15 text-white ring-1 ring-inset ring-white/20 shadow-sm
               :class="sectionShowsActive(s) ? ACTIVE : sectionActive(s) ? 'text-white hover:bg-white/10' : 'text-brand-50/80 hover:bg-white/10 hover:text-white'"
               :title="collapsed ? s.label : undefined" :aria-expanded="!!open[s.label!]" @click="toggleSection(s.label!)"
             >
-              <span v-if="sectionShowsActive(s)" class="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-200 shadow-[0_0_12px_rgb(87_215_196)]" />
+              <span v-if="sectionShowsActive(s)" class="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent shadow-[0_0_12px_rgb(167_241_1/.7)]" />
               <component :is="s.icon ?? s.items[0]!.icon" class="size-[18px] shrink-0" />
               <span class="flex-1 truncate text-left transition-opacity" :class="collapsed && 'lg:opacity-0'">{{ s.label }}</span>
               <ChevronDown class="size-4 shrink-0 transition-transform duration-300" :class="[open[s.label!] && 'rotate-180', collapsed && 'lg:opacity-0']" />
@@ -129,7 +129,7 @@ const ACTIVE = 'bg-white/15 text-white ring-1 ring-inset ring-white/20 shadow-sm
                     class="relative flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] transition-colors"
                     :class="isActive(item) ? `${ACTIVE} font-semibold` : 'text-brand-50/75 hover:bg-white/10 hover:text-white'"
                   >
-                    <span v-if="isActive(item)" class="absolute -left-[13px] top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-brand-200" />
+                    <span v-if="isActive(item)" class="absolute -left-[13px] top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-accent" />
                     <span class="flex-1 truncate">{{ item.label }}</span>
                   </NuxtLink>
                 </div>
@@ -185,7 +185,7 @@ const ACTIVE = 'bg-white/15 text-white ring-1 ring-inset ring-white/20 shadow-sm
 
           <div ref="userRoot" class="relative">
             <button class="flex h-10 items-center gap-2.5 rounded-xl pl-1 pr-2 transition-colors hover:bg-surface-2" :aria-expanded="userMenu" aria-haspopup="menu" @click="userMenu = !userMenu">
-              <span class="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-700 text-xs font-bold text-white">{{ initials }}</span>
+              <span class="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-[#c4fa55] to-[#8fd400] text-xs font-bold text-brand-950">{{ initials }}</span>
               <span class="hidden text-left leading-tight xl:block">
                 <span class="block text-[13px] font-semibold text-fg">{{ auth.user?.name }}</span>
                 <span class="block text-[11px] capitalize text-muted">{{ area === 'Admin' ? 'Platform admin' : auth.role }}</span>
@@ -224,5 +224,7 @@ const ACTIVE = 'bg-white/15 text-white ring-1 ring-inset ring-white/20 shadow-sm
 
 <style scoped>
 .sidebar { background: linear-gradient(to bottom, var(--color-brand-800), var(--color-brand-800) 40%, var(--color-brand-900)); }
-:global(html.theme-dark) .sidebar { background: linear-gradient(to bottom, var(--color-brand-900), #0b3532 50%, var(--color-brand-950)); }
+/* Written plainly: Vue scopes the last part (.sidebar). :global(html.theme-dark) .sidebar
+   compiled to html.theme-dark { … } and painted the whole page. */
+html.theme-dark .sidebar { background: linear-gradient(to bottom, var(--color-brand-900), #101b38 50%, var(--color-brand-950)); }
 </style>

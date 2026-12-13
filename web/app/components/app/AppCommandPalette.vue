@@ -50,10 +50,10 @@ function onKey(e: KeyboardEvent) {
             <li v-for="(r, i) in results" :key="r.to">
               <button
                 class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors"
-                :class="i === index ? 'bg-brand-500/10 text-fg' : 'text-muted'"
+                :class="i === index ? 'bg-signal/10 text-fg' : 'text-muted'"
                 @mouseenter="index = i" @click="go(r.to)"
               >
-                <span class="grid size-8 shrink-0 place-items-center rounded-lg" :class="i === index ? 'bg-brand-500/15 text-signal' : 'bg-surface-2 text-faint'">
+                <span class="grid size-8 shrink-0 place-items-center rounded-lg" :class="i === index ? 'bg-signal/15 text-signal' : 'bg-surface-2 text-faint'">
                   <component :is="r.icon" class="size-4" />
                 </span>
                 <span class="min-w-0 flex-1">

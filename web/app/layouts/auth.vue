@@ -6,12 +6,12 @@ import { Globe, LockKeyhole, Server, ShieldCheck } from 'lucide-vue-next'
   <div class="grid min-h-dvh bg-ink lg:grid-cols-[1.1fr_1fr]">
     <!-- Brand panel -->
     <section class="relative hidden overflow-hidden bg-brand-950 lg:flex lg:flex-col lg:justify-between lg:p-12">
-      <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgb(39_187_169/.35),transparent_45%),radial-gradient(circle_at_80%_70%,rgb(87_215_196/.18),transparent_40%)]" />
+      <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgb(68_96_159/.45),transparent_45%),radial-gradient(circle_at_80%_70%,rgb(167_241_1/.16),transparent_40%)]" />
       <div class="grain absolute inset-0" />
-      <div class="float absolute right-[14%] top-[16%] grid size-24 place-items-center rounded-3xl bg-gradient-to-br from-white/90 to-brand-200 shadow-2xl ring-1 ring-white/20"><Server class="size-11 text-brand-700" :stroke-width="2" /></div>
+      <div class="float absolute right-[14%] top-[16%] grid size-24 place-items-center rounded-3xl bg-gradient-to-br from-white/90 to-[#dcfb9a] shadow-2xl ring-1 ring-white/20"><Server class="size-11 text-brand-900" :stroke-width="2" /></div>
       <div class="float absolute right-[10%] top-[60%] grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-sky-200/90 to-white/80 opacity-80 blur-[1px] [animation-delay:-2s]"><Globe class="size-7 text-sky-700" /></div>
       <div class="float absolute bottom-[12%] right-[28%] size-20 rounded-full bg-white/10 ring-1 ring-white/20 backdrop-blur-md [animation-delay:-4s]" />
-      <div class="float absolute left-[56%] top-[34%] size-6 rounded-full bg-brand-300/70 [animation-delay:-1s]" />
+      <div class="float absolute left-[56%] top-[34%] size-6 rounded-full bg-accent/80 [animation-delay:-1s]" />
 
       <!-- The brand panel is dark in both themes: the full logo with its light wordmark. -->
       <NuxtLink to="/" class="relative inline-flex self-start">
@@ -22,7 +22,7 @@ import { Globe, LockKeyhole, Server, ShieldCheck } from 'lucide-vue-next'
         <h1 class="font-display text-5xl font-extrabold leading-[1.05] tracking-tight text-white">
           <span class="block">Your tags.</span>
           <span class="block">Your domain.</span>
-          <span class="block bg-gradient-to-r from-brand-200 to-brand-400 bg-clip-text text-transparent">Server-side.</span>
+          <span class="block bg-gradient-to-r from-[#d9ff7a] to-accent bg-clip-text text-transparent">Server-side.</span>
         </h1>
         <p class="mt-5 text-[15px] leading-relaxed text-brand-100/70">
           Hosted server-side Google Tag Manager on a first-party subdomain, with DNS checks that tell you exactly what is wrong.
