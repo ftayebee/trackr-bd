@@ -28,15 +28,15 @@ padding: 24px 20px !important;
 
 /* Dark mode, for clients that honour it (Apple Mail, Outlook for Mac, some webmail). */
 @media (prefers-color-scheme: dark) {
-body, .wrapper, .body { background-color: #0b1416 !important; }
-.inner-body { background-color: #111d20 !important; border-color: #1f3337 !important; border-top-color: #0e9f8f !important; }
-h1, h2, h3, .inner-body p, .inner-body td, .inner-body li { color: #e2ecee !important; }
-.inner-body a:not(.button) { color: #57d7c4 !important; }
-.subcopy p, .footer p, .table th { color: #94a8ad !important; }
-.footer a { color: #57d7c4 !important; }
-.table td, .table th, .subcopy { border-color: #1f3337 !important; }
-.panel-content { background-color: #0f2a28 !important; }
-.panel-content p { color: #c9f5ec !important; }
+body, .wrapper, .body { background-color: #070d1f !important; }
+.inner-body { background-color: #0f1a36 !important; border-color: #1c2b51 !important; border-top-color: #a7f101 !important; }
+h1, h2, h3, .inner-body p, .inner-body td, .inner-body li { color: #e9eef6 !important; }
+.inner-body a:not(.button) { color: #c8f560 !important; }
+.subcopy p, .footer p, .table th { color: #8a96aa !important; }
+.footer a { color: #c8f560 !important; }
+.table td, .table th, .subcopy { border-color: #1c2b51 !important; }
+.panel-content { background-color: #142142 !important; }
+.panel-content p { color: #dfe7f7 !important; }
 }
 </style>
 {!! $head ?? '' !!}
