@@ -6,7 +6,7 @@ use App\Enums\DomainStatus;
 use App\Models\Domain;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
+use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Notifications\Notification;
 
 class DomainStatusChanged extends Notification implements ShouldQueue
@@ -20,21 +20,25 @@ class DomainStatusChanged extends Notification implements ShouldQueue
         return ['mail'];
     }
 
-    public function toMail(object $notifiable): MailMessage
+    public function toMail(object $notifiable): TrackrMailMessage
     {
-        $url = rtrim(config('platform.frontend_url'), '/').'/app/containers/'.$this->domain->container_id;
+        $domain = $this->domain->loadMissing('container');
+        $url = rtrim(config('platform.frontend_url'), '/').'/app/containers/'.$domain->container_id;
+        $mail = (new TrackrMailMessage)->greetingFor($notifiable)
+            ->reason("You're receiving this because you manage {$domain->container->name} on Trackr.");
 
-        if ($this->domain->status === DomainStatus::Active) {
-            return (new MailMessage)
-                ->subject("{$this->domain->host} is active")
-                ->line("Your tracking domain {$this->domain->host} is verified and serving HTTPS.")
+        if ($domain->status === DomainStatus::Active) {
+            return $mail
+                ->subject("{$domain->host} is active")
+                ->line("Good news: {$domain->host} is verified and serving HTTPS. Tracking requests sent to it now reach {$domain->container->name}.")
                 ->action('Open container', $url);
         }
 
-        return (new MailMessage)
-            ->subject("{$this->domain->host} could not be verified")
-            ->line("We could not verify {$this->domain->host}.")
-            ->line($this->domain->status_reason ?? '')
-            ->action('See what we found', $url);
+        return $mail
+            ->subject("{$domain->host} could not be verified")
+            ->line("We couldn't verify {$domain->host}, so it isn't receiving tracking requests yet.")
+            ->line($domain->status_reason ? "What we found: {$domain->status_reason}" : 'Check that its DNS record points where the container page says.')
+            ->action('See what we found', $url)
+            ->line('Once the DNS record is right, check again from the container page.');
     }
 }

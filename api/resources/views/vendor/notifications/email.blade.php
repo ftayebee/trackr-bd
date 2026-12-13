@@ -12,6 +12,17 @@
 
 @endforeach
 
+{{-- Summary table --}}
+@if (! empty($summary))
+<x-mail::table>
+| Details | |
+| :-- | :-- |
+@foreach ($summary as $label => $value)
+| {{ $label }} | **{{ $value }}** |
+@endforeach
+</x-mail::table>
+@endif
+
 {{-- Action Button --}}
 @isset($actionText)
 <x-mail::button :url="$actionUrl" :color="$level === 'error' ? 'error' : 'primary'">

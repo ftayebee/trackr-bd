@@ -5,7 +5,7 @@ namespace App\Notifications;
 use App\Models\WorkspaceInvitation;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
+use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Notifications\Notification;
 
 class WorkspaceInvitationNotification extends Notification implements ShouldQueue
@@ -19,15 +19,17 @@ class WorkspaceInvitationNotification extends Notification implements ShouldQueu
         return ['mail'];
     }
 
-    public function toMail(object $notifiable): MailMessage
+    public function toMail(object $notifiable): TrackrMailMessage
     {
-        $workspace = $this->invitation->workspace->name;
+        $invitation = $this->invitation->loadMissing(['workspace', 'inviter']);
+        $workspace = $invitation->workspace->name;
         $url = rtrim(config('platform.frontend_url'), '/').'/invitations/'.$this->token;
 
-        return (new MailMessage)
-            ->subject("You're invited to {$workspace}")
-            ->line("{$this->invitation->inviter->name} invited you to the {$workspace} workspace as {$this->invitation->role}.")
+        return (new TrackrMailMessage)->greetingFor($notifiable)
+            ->subject("You're invited to {$workspace} on Trackr")
+            ->line("{$invitation->inviter->name} invited you to join the {$workspace} workspace on Trackr as {$invitation->role}.")
             ->action('Accept invitation', $url)
-            ->line('The invitation expires on '.$this->invitation->expires_at->toFormattedDayDateString().'.');
+            ->line('The invitation expires on '.$invitation->expires_at->toFormattedDayDateString().'.')
+            ->reason("{$invitation->inviter->name} invited this address. If you weren't expecting it, you can ignore this email.");
     }
 }

@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Notifications\Messages\TrackrMailMessage;
+use App\Support\MailPreviews;
+use PHPUnit\Framework\Attributes\DataProvider;
 use App\Support\MailBranding;
 use App\Support\Settings;
 use Illuminate\Notifications\Notification;
@@ -126,5 +128,48 @@ class MailLayoutTest extends TestCase
         $this->get('/dev/mail')->assertOk()->assertSee('layout-sample');
         $this->get('/dev/mail/layout-sample')->assertOk()->assertSee(MailBranding::logoUrl(), false);
         $this->get('/dev/mail/no-such-email')->assertNotFound();
+    }
+    /** Every customer email, by its preview name, and the start of the line saying why the reader got it. */
+    public static function customerEmails(): array
+    {
+        $manage = "You're receiving this because you manage Main site on Trackr.";
+        $billing = "You're receiving this because you're a billing contact for Ada's workspace.";
+
+        return [
+            'domain active' => ['domain-active', $manage],
+            'domain failed' => ['domain-failed', $manage],
+            'domain limit started' => ['domain-limit-started', $manage],
+            'domain limit reminder' => ['domain-limit-reminder', $manage],
+            'domain limit ended' => ['domain-limit-ended', $manage],
+            'usage warning' => ['usage-warn', $manage],
+            'usage grace' => ['usage-grace', $manage],
+            'usage paused' => ['usage-paused', $manage],
+            'invoice issued' => ['invoice-issued', $billing],
+            'invoice overdue' => ['invoice-overdue', $billing],
+            'payment received' => ['payment-received', $billing],
+            'payment failed' => ['payment-failed', $billing],
+            'invitation' => ['invitation', "Ada Lovelace invited this address. If you weren't expecting it, you can ignore this email."],
+            'alert channel' => ['alert-channel', "You're receiving this because this address is on an email channel in Trackr's admin notifications."],
+            'test email' => ['test-email', "An admin sent this from Trackr's settings to check email delivery."],
+        ];
+    }
+
+    #[DataProvider('customerEmails')]
+    public function test_every_customer_email_uses_the_layout(string $name, string $reason): void
+    {
+        $html = MailPreviews::render($name);
+
+        $this->assertNotNull($html, "No preview named {$name}");
+        $this->assertStringContainsString(MailBranding::logoUrl(), $html);
+        $this->assertStringContainsString($reason, html_entity_decode($html, ENT_QUOTES));
+    }
+
+    public function test_invoice_emails_show_a_summary_table(): void
+    {
+        $html = MailPreviews::render('invoice-issued');
+
+        $this->assertStringContainsString('class="table"', $html);
+        $this->assertMatchesRegularExpression('/TRK-\d{6}/', $html);
+        $this->assertStringContainsString('Pro', $html);
     }
 }
