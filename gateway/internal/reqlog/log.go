@@ -18,7 +18,7 @@ import (
 const (
 	keyPrefix  = "gw:log:"
 	keep       = 1000
-	keyTTL     = 11 * 24 * time.Hour // longest plan retention (10 days) plus a day
+	keyTTL     = 31 * 24 * time.Hour // longest plan retention (Business, 30 days) plus a day
 	bufferSize = 4096
 )
 

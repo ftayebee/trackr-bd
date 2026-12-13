@@ -46,8 +46,8 @@ func TestFlushPushesNewestFirstAndTrims(t *testing.T) {
 	if tail.T != 5 {
 		t.Fatalf("tail T = %d, want 5 (oldest kept)", tail.T)
 	}
-	if ttl := mr.TTL("gw:log:abc12345"); ttl != 11*24*time.Hour {
-		t.Fatalf("TTL = %v, want 11 days", ttl)
+	if ttl := mr.TTL("gw:log:abc12345"); ttl != 31*24*time.Hour {
+		t.Fatalf("TTL = %v, want 31 days (Business keeps 30)", ttl)
 	}
 	if n := rdb.LLen(ctx, "gw:log:other123").Val(); n != 1 {
 		t.Fatalf("other container LLEN = %d, want 1", n)
