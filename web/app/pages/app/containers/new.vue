@@ -76,7 +76,7 @@ async function submit() {
 
         <fieldset>
           <legend class="label">Region</legend>
-          <div class="grid gap-2 sm:grid-cols-3">
+          <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <label
               v-for="r in regions" :key="r.code"
               class="cursor-pointer rounded-lg border p-3 transition"
@@ -85,6 +85,7 @@ async function submit() {
               <input v-model="form.region" type="radio" name="region" :value="r.code" class="sr-only">
               <span class="block text-sm font-medium">{{ r.name }}</span>
               <span class="block text-xs text-faint">{{ r.location }}</span>
+              <span v-if="r.code === 'global'" class="mt-1 block text-xs text-muted">Best if your visitors are spread across countries.</span>
             </label>
           </div>
           <p v-if="errors.region" class="mt-1.5 text-xs text-bad">{{ errors.region[0] }}</p>

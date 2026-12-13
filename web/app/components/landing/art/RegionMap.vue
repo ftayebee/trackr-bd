@@ -7,8 +7,9 @@ import { REGIONS, regionLabel, regionName } from '~/data/landing/regions'
  * so the whole map is one clip path and one rect rather than hundreds of elements.
  */
 
-// Approximate city coordinates for each region in REGIONS (keyed by code).
-const COORDS: Record<(typeof REGIONS)[number]['code'], { lat: number, lon: number, anchor: 'start' | 'end' }> = {
+// Approximate city coordinates for each region in REGIONS (keyed by code). Global has no single place:
+// it is drawn as a legend line under the map instead of a node.
+const COORDS: Partial<Record<(typeof REGIONS)[number]['code'], { lat: number, lon: number, anchor: 'start' | 'end' }>> = {
   eu: { lat: 50.5, lon: 12.4, anchor: 'start' },
   usw: { lat: 45.5, lon: -122.9, anchor: 'end' },
   use: { lat: 39.0, lon: -77.5, anchor: 'start' },
@@ -60,10 +61,11 @@ const landPath = LAND.flatMap((spans, row) =>
   }),
 ).join('')
 
-const nodes = REGIONS.map((r) => {
+const nodes = REGIONS.flatMap((r) => {
   const c = COORDS[r.code]
-  return { code: r.code, name: regionName(t, r.code), x: x(c.lon), y: y(c.lat), anchor: c.anchor }
+  return c ? [{ code: r.code, name: regionName(t, r.code), x: x(c.lon), y: y(c.lat), anchor: c.anchor }] : []
 })
+const globalName = regionName(t, 'global')
 const byCode = Object.fromEntries(nodes.map(n => [n.code, n]))
 const arc = (a: { x: number, y: number }, b: { x: number, y: number }, lift: number) =>
   `M${a.x} ${a.y}Q${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - lift} ${b.x} ${b.y}`
@@ -108,6 +110,12 @@ const label = t('security.mapLabel', { regions: REGIONS.map(r => regionLabel(t, 
         stroke-width="5"
         stroke-linejoin="round"
       >{{ n.name }}</text>
+    </g>
+
+    <g data-testid="region-map-global">
+      <circle cx="16" :cy="H - 14" r="5" class="fill-ink stroke-signal" stroke-width="1.5" />
+      <circle cx="16" :cy="H - 14" r="2" class="fill-signal" />
+      <text x="28" :y="H - 9.5" font-size="13" font-weight="500" class="fill-fg font-sans" paint-order="stroke" stroke="#07090d" stroke-width="5" stroke-linejoin="round">{{ globalName }}</text>
     </g>
   </svg>
 </template>
