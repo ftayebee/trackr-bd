@@ -79,6 +79,19 @@ class CustomerBillingTest extends TestCase
         $this->assertNull($res->json('local'));
     }
 
+    public function test_plan_options_carry_a_whole_taka_estimate_for_the_picker(): void
+    {
+        Settings::put('billing.bdt_per_usd', 122);
+
+        $res = $this->actingAs($this->owner)->getJson($this->url('billing'))->assertOk();
+
+        $pro = collect($res->json('available'))->firstWhere('code', 'pro');
+        // The admin's taka price wins where set (৳2,500 a month); otherwise dollars at the display rate, rounded to ৳10.
+        $this->assertSame(2500, $pro['bdt_estimate']['month']);
+        $this->assertSame(\App\Support\BdtPrice::for(\App\Models\Plan::where('code', 'pro')->first(), 'year'), $pro['bdt_estimate']['year']);
+        $this->assertNotNull($pro['bdt_estimate']['year']);
+    }
+
     public function test_checkout_with_bkash_returns_redirect_and_saves_phone(): void
     {
         $this->actingAs($this->owner)->postJson($this->url('checkout'), ['plan' => 'pro', 'interval' => 'month', 'gateway' => 'bkash'])

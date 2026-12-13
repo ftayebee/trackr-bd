@@ -9,6 +9,9 @@ Schedule::command('certificates:check')->daily()->withoutOverlapping();
 // Docker runtime only: repair container status / ports and resync the gateway bus.
 Schedule::command('containers:reconcile')->everyMinute()->withoutOverlapping()
     ->when(fn () => config('platform.provisioner') === 'docker');
+// Docker runtime only: start preview servers that are missing, failed or stopped (e.g. after a reboot).
+Schedule::command('containers:ensure-preview')->everyTenMinutes()->withoutOverlapping()
+    ->when(fn () => config('platform.provisioner') === 'docker');
 
 Schedule::command('billing:expire-comps')->hourly()->withoutOverlapping();
 Schedule::command('plans:notify-ending')->hourly()->withoutOverlapping();

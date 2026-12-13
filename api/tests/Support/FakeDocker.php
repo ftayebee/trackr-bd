@@ -130,7 +130,7 @@ class FakeDocker
             'oom' => false,
         ];
         if ($this->onRun) {
-            ($this->onRun)();
+            ($this->onRun)($name);
         }
 
         return Process::result(output: str_repeat('a', 64));

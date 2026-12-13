@@ -133,6 +133,66 @@ class DockerProvisionerTest extends TestCase
         $this->assertStringNotContainsString(self::CONFIG, $container->runtime['preview_error']);
     }
 
+    public function test_the_container_is_running_before_the_preview_starts(): void
+    {
+        $this->healthy();
+        $container = $this->containerWithConfig();
+        $statusWhenPreviewStarted = null;
+        $this->docker->onRun = function (string $name) use ($container, &$statusWhenPreviewStarted) {
+            if (str_ends_with($name, '-preview')) {
+                $statusWhenPreviewStarted = $container->fresh()->status;
+            }
+        };
+
+        $container = $this->provision($container);
+
+        $this->assertSame(ContainerStatus::Running, $statusWhenPreviewStarted, 'a slow preview must not hold the container in provisioning');
+        $this->assertSame(30000, $container->runtime['preview_port']);
+        $this->assertSame(20000, $container->runtime['port']);
+    }
+
+    public function test_a_failed_reprovision_removes_the_old_preview(): void
+    {
+        Http::fake(['127.0.0.1:*/healthz' => Http::response('', 503)]);
+        $container = $this->containerWithConfig();
+        // The old preview server from the previous deploy is still running.
+        $this->docker->containers["trackr-{$container->public_id}-preview"] = ['running' => true, 'port' => 30000, 'restarts' => 0, 'container' => $container->public_id, 'role' => 'preview', 'oom' => false];
+        $this->docker->crashAfterRun = true; // the new tagging server crash-loops
+
+        $container = $this->provision($container);
+
+        $this->assertSame(ContainerStatus::Error, $container->status);
+
+        $removed = array_map(fn ($c) => $c[3] ?? null, $this->docker->commandsFor('rm'));
+        $this->assertContains("trackr-{$container->public_id}-preview", $removed);
+    }
+
+    public function test_ensure_preview_command_restarts_a_preview_that_stopped(): void
+    {
+        $this->healthy();
+        $container = $this->provision($this->containerWithConfig());
+        unset($this->docker->containers["trackr-{$container->public_id}-preview"]);
+        $this->docker->commands = [];
+
+        $this->artisan('containers:ensure-preview')->assertSuccessful();
+
+        $names = array_map(fn ($c) => $c[array_search('--name', $c, true) + 1], $this->docker->commandsFor('run'));
+        $this->assertSame(["trackr-{$container->public_id}-preview"], $names);
+    }
+
+    public function test_the_container_api_shows_a_preview_failure(): void
+    {
+        $this->healthy();
+        $container = $this->containerWithConfig();
+        $this->docker->failRunFor = ["trackr-{$container->public_id}-preview"];
+        $container = $this->provision($container);
+
+        $data = (new \App\Http\Resources\ContainerResource($container))->resolve();
+
+        $this->assertNotEmpty($data['preview_error']);
+        $this->assertStringNotContainsString(self::CONFIG, $data['preview_error']);
+    }
+
     public function test_deprovision_removes_both_containers(): void
     {
         $this->healthy();

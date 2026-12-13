@@ -84,6 +84,27 @@ class ReconcileTest extends TestCase
         $this->assertSame('127.0.0.1:49153', $this->bus()->routes[$c->builtinHost()]['upstream']);
     }
 
+    public function test_recovery_keeps_the_preview_server(): void
+    {
+        Http::fake(['127.0.0.1:49153/healthz' => Http::response('ok')]);
+        $c = $this->container(ContainerStatus::Error);
+        $c->forceFill(['runtime' => ['port' => 49153, 'image' => 'img', 'preview_port' => 59153]])->save();
+        $this->dockerHas($c, running: true);
+
+        $this->artisan('containers:reconcile')->assertSuccessful();
+
+        $this->assertSame(ContainerStatus::Running, $c->fresh()->status);
+        $this->assertSame(59153, $c->fresh()->runtime['preview_port']);
+        $this->assertArrayHasKey($c->fresh()->previewHost(), $this->bus()->routes);
+    }
+
+    public function test_preview_repair_is_scheduled(): void
+    {
+        $commands = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->map(fn ($e) => $e->command)->implode("\n");
+
+        $this->assertStringContainsString('containers:ensure-preview', $commands);
+    }
+
     public function test_error_container_running_but_unhealthy_stays_error(): void
     {
         Http::fake(['127.0.0.1:49153/healthz' => Http::response('', 503)]);

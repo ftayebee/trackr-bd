@@ -76,18 +76,44 @@ class DockerProvisioner implements ContainerProvisioner
         if ($failure !== null) {
             $reason = $this->explainFailure($name, $failure, (string) $container->gtm_config);
             $this->safely(fn () => $this->docker->removeIfExists($name));
+            // The previous deploy's preview server would otherwise keep running beside a dead tagging server.
+            $this->safely(fn () => $this->docker->removeIfExists(self::previewName($container->public_id)));
             Log::info('sGTM container failed to start', ['container' => $container->public_id, 'reason' => $reason]);
             $this->transition($container, ContainerStatus::Error, $reason, null);
 
             return;
         }
 
-        $runtime = ['port' => $port, 'image' => $image] + $this->startPreview($container, $port, $image);
+        // Running (and routed) as soon as the tagging server is healthy: a slow or hanging preview server must not
+        // hold the container in provisioning, or push the job past its timeout into error.
+        $runtime = ['port' => $port, 'image' => $image];
         if (! $this->transition($container, ContainerStatus::Running, null, $runtime, provisionedNow: true)) {
             // Paused, disabled or deleted while we were starting it: do not leave it running.
             $this->safely(fn () => $this->docker->removeIfExists($name));
             $this->safely(fn () => $this->docker->removeIfExists(self::previewName($container->public_id)));
+
+            return;
         }
+
+        $this->mergePreviewRuntime($container, $runtime + $this->startPreview($container, $port, $image));
+    }
+
+    /**
+     * Save the preview server's port or error with the runtime, only while the container is still running on the
+     * same tagging port, and republish its routes. A container paused meanwhile gets its preview removed instead.
+     */
+    private function mergePreviewRuntime(Container $container, array $runtime): void
+    {
+        $updated = Container::query()->whereKey($container->id)
+            ->where('status', ContainerStatus::Running->value)
+            ->update(['runtime' => json_encode($runtime), 'updated_at' => now()]);
+        $current = Container::query()->whereKey($container->id)->first(['id', 'status', 'runtime']);
+
+        if (! $updated && ($current?->status !== ContainerStatus::Running || ($current->runtime['port'] ?? null) !== $runtime['port'])) {
+            $this->safely(fn () => $this->docker->removeIfExists(self::previewName($container->public_id)));
+        }
+
+        $this->routes->publishContainer($container);
     }
 
     /**
@@ -103,10 +129,7 @@ class DockerProvisioner implements ContainerProvisioner
             return;
         }
         unset($runtime['preview_port'], $runtime['preview_error']);
-        $runtime += $this->startPreview($container, $port, $runtime['image'] ?? config('platform.docker.image'));
-
-        Container::query()->whereKey($container->id)->update(['runtime' => json_encode($runtime), 'updated_at' => now()]);
-        $this->routes->publishContainer($container);
+        $this->mergePreviewRuntime($container, $runtime + $this->startPreview($container, $port, $runtime['image'] ?? config('platform.docker.image')));
     }
 
     public function deprovision(string $publicId): void

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PlanResource;
+use App\Support\BdtPrice;
 use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\GatewaySubscription;
@@ -178,6 +179,7 @@ class BillingController extends Controller
                     'code' => $p->code, 'name' => $p->name, 'request_limit' => $p->request_limit, 'domain_limit' => $p->domain_limit,
                     'features' => $p->features ?? [], 'prices' => PlanResource::prices($p),
                     'bdt' => ['month' => $p->bdtPrice('month'), 'year' => $p->bdtPrice('year')], // poisha: what taka checkout charges
+                    'bdt_estimate' => BdtPrice::both($p), // whole taka shown beside USD: the admin's taka price, else USD at the display rate
                 ])
                 ->all(),
         ];

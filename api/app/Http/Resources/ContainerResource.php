@@ -38,6 +38,8 @@ class ContainerResource extends JsonResource
             'domains' => DomainResource::collection($this->whenLoaded('domains')),
             'domains_count' => $this->whenCounted('domains'),
             'api_key_hint' => $this->api_key_hint ? '••••'.$this->api_key_hint : null,
+            // Why GTM Preview is unavailable, when its server failed to start (already scrubbed of the config).
+            'preview_error' => $this->runtime['preview_error'] ?? null,
             'runtime_simulated' => app(ContainerProvisioner::class)->isSimulated(),
             'certificates_simulated' => app(CertificateIssuer::class)->isSimulated(),
             'provisioned_at' => $this->provisioned_at,

@@ -87,7 +87,8 @@ class ReconcileContainers extends Command
                 $done = $this->guarded($container, ContainerStatus::Error, [
                     'status' => ContainerStatus::Running->value,
                     'status_reason' => null,
-                    'runtime' => json_encode(['port' => $port, 'image' => $container->runtime['image'] ?? config('platform.docker.image')]),
+                    // Keep the rest of the runtime (the preview server's port or error) across the recovery.
+                    'runtime' => json_encode(['port' => $port, 'image' => $container->runtime['image'] ?? config('platform.docker.image')] + ($container->runtime ?? [])),
                 ]);
                 $done && $this->info("{$container->public_id}: running again");
             } else {

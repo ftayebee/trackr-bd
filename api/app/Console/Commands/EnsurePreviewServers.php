@@ -5,16 +5,18 @@ namespace App\Console\Commands;
 use App\Enums\ContainerStatus;
 use App\Models\Container;
 use App\Services\Runtime\ContainerProvisioner;
+use App\Services\Runtime\Docker\DockerCli;
+use App\Services\Runtime\Docker\DockerUnavailable;
 use App\Services\Runtime\DockerProvisioner;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('containers:ensure-preview')]
-#[Description('Start a GTM preview server for every running container that has none (safe to re-run)')]
+#[Description('Start a GTM preview server for every running container whose preview is missing, failed or stopped (safe to re-run)')]
 class EnsurePreviewServers extends Command
 {
-    public function handle(ContainerProvisioner $provisioner): int
+    public function handle(ContainerProvisioner $provisioner, DockerCli $docker): int
     {
         if (! $provisioner instanceof DockerProvisioner) {
             $this->info('This provisioner runs no preview servers; nothing to do.');
@@ -22,10 +24,19 @@ class EnsurePreviewServers extends Command
             return self::SUCCESS;
         }
 
+        try {
+            $actual = $docker->list();
+        } catch (DockerUnavailable $e) {
+            $this->warn('Docker is not reachable: '.$e->getMessage());
+
+            return self::SUCCESS;
+        }
+
         $done = 0;
         Container::query()->where('status', ContainerStatus::Running->value)->with(['region', 'plan'])
-            ->each(function (Container $container) use ($provisioner, &$done) {
-                if (! empty($container->runtime['preview_port'])) {
+            ->each(function (Container $container) use ($provisioner, $actual, &$done) {
+                $live = $actual[DockerProvisioner::previewName($container->public_id)]['running'] ?? false;
+                if (! empty($container->runtime['preview_port']) && $live) {
                     return;
                 }
                 $provisioner->ensurePreview($container);
