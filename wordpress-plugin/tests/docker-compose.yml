@@ -1,0 +1,43 @@
+# WordPress + MariaDB + a request catcher, for wordpress-plugin/tests/smoke.sh. Not for production.
+name: trackr-wp-smoke
+
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: wp
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: wp-smoke-only
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+
+  wp:
+    image: wordpress:php8.4-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8089:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp-smoke-only
+      WORDPRESS_DB_NAME: wp
+      WORDPRESS_DEBUG: "1"
+      WORDPRESS_CONFIG_EXTRA: |
+        define( 'WP_DEBUG_LOG', true );
+        define( 'WP_DEBUG_DISPLAY', false );
+        define( 'TRACKR_BD_API', 'http://catcher:8080' );
+    volumes:
+      # The built zip: the smoke test installs what users download.
+      - ../../web/public/downloads:/dist:ro
+
+  # Answers every request with {"ok":true} and logs method, path and body, one JSON line each.
+  catcher:
+    image: wordpress:php8.4-apache
+    entrypoint: ["php", "-S", "0.0.0.0:8080", "/smoke/catcher.php"]
+    volumes:
+      - ./smoke:/smoke:ro

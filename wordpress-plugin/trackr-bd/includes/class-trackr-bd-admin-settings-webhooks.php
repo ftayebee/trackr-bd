@@ -122,7 +122,7 @@ class Trackr_BD_Admin_Settings_Webhooks {
 					),
 					TRACKR_BD_PURCHASE_TIMING_CONFIRMED => array(
 						__( 'When the order is confirmed', 'trackr-bd' ),
-						__( 'Only when you mark the order Processing or Completed, sent from the server once per order. Best for cash on delivery orders you confirm by phone: fake and cancelled orders are never counted.', 'trackr-bd' ),
+						__( 'Only when you mark the order Processing or Completed, sent from the server once per order. Best for cash on delivery orders you confirm by phone: fake and cancelled orders are never counted. WooCommerce marks cash on delivery orders Processing by itself at checkout; that does not count, so for them Purchase is sent when you mark the order Completed (or Processing again after On hold).', 'trackr-bd' ),
 					),
 				);
 				echo '<fieldset>';

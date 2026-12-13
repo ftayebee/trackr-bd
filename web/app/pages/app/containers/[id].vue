@@ -255,6 +255,10 @@ async function toggleStep(step: ManualStep, done: boolean) {
               <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
               Download the WordPress plugin
             </a>
+            <a href="/downloads/trackr-webhook-client.tpl" class="ml-4 mt-2 inline-flex items-center gap-1.5 text-xs text-signal hover:underline" download>
+              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
+              Webhook Client template (server GTM)
+            </a>
             <p class="mono mt-3 text-sm">{{ container.api_key_hint ?? '—' }}</p>
             <AppKeyReveal v-if="newKey" v-model:saved="keySaved" :api-key="newKey" :public-id="container.public_id" class="mt-3" />
             <button v-if="newKey && keySaved" class="btn-ghost mt-3 w-full text-xs" @click="newKey = ''">Hide key</button>

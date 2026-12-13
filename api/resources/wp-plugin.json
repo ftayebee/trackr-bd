@@ -1,8 +1,8 @@
 {
-    "version": "0.0.0",
+    "version": "1.0.0",
     "download_url": "https://trackr.bd/downloads/trackr-bd.zip",
-    "requires": "6.0",
+    "requires": "5.8",
     "tested": "6.7",
     "requires_php": "7.4",
-    "changelog": "Placeholder: replaced by wordpress-plugin/build.sh."
+    "changelog": "First release for Trackr BD: GTM from your own subdomain, event IDs for deduplication, Bangladeshi phone numbers as 880, Purchase at checkout or when the order is confirmed, order webhooks to your server container, connect with your container API key."
 }

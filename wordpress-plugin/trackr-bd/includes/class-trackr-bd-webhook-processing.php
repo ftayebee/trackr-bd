@@ -45,7 +45,11 @@ class Trackr_BD_Webhook_Processing {
 		}
 
 		// "When the order is confirmed": the first of processing / completed sends Purchase (if Purchase is on).
+		// WooCommerce's own move of a COD order to Processing at checkout is not a confirmation.
 		if ( Trackr_BD_Helpers::is_purchase_on_confirmation() ) {
+			if ( Trackr_BD_Helpers::is_automatic_cod_processing( $order ) ) {
+				return;
+			}
 			if ( TRACKR_BD_FIELD_VALUE_YES === Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_WEBHOOKS_PURCHASE ) ) {
 				Trackr_BD_WC_Helpers::instance()->send_purchase_webhook_once( $order, 'purchase', 'trackr_bd_purchase_webhook_payload' );
 			}

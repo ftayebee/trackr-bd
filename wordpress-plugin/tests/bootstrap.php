@@ -124,6 +124,13 @@ function plugin_dir_url( $file ) {
 
 function add_action() {}
 
+/** Each test sets $GLOBALS['trackr_bd_test_did'] to the actions that have run in this "request". */
+$GLOBALS['trackr_bd_test_did'] = array();
+
+function did_action( $hook ) {
+	return isset( $GLOBALS['trackr_bd_test_did'][ $hook ] ) ? $GLOBALS['trackr_bd_test_did'][ $hook ] : 0;
+}
+
 function wp_json_encode( $data, $options = 0 ) {
 	return json_encode( $data, $options );
 }

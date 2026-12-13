@@ -739,6 +739,21 @@ class Trackr_BD_Helpers {
 	}
 
 	/**
+	 * Whether a move to Processing is WooCommerce's automatic one for a cash-on-delivery order, made during the
+	 * shopper's checkout, rather than the shop confirming the order.
+	 *
+	 * @param  WC_Order $order Order.
+	 * @return bool
+	 */
+	public static function is_automatic_cod_processing( $order ) {
+		if ( 'cod' !== $order->get_payment_method() ) {
+			return false;
+		}
+
+		return did_action( 'woocommerce_checkout_order_processed' ) > 0 || did_action( 'woocommerce_store_api_checkout_order_processed' ) > 0;
+	}
+
+	/**
 	 * Whether WooCommerce is loaded. Every WooCommerce-dependent class checks this first.
 	 *
 	 * @return bool

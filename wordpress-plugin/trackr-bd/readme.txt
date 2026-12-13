@@ -4,7 +4,7 @@ Tags: google tag manager, server-side tracking, woocommerce, conversions api, da
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.0.0
+Stable tag: 1.0.0
 License: GPL-2.0+
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -48,8 +48,8 @@ On your container page in Trackr BD. It is shown once when the container is crea
 
 == Changelog ==
 
-= 0.0.0 =
-* First version for Trackr BD.
+= 1.0.0 =
+* First release for Trackr BD: GTM from your own subdomain, event IDs for deduplication, Bangladeshi phone numbers as 880, Purchase at checkout or when the order is confirmed, order webhooks to your server container, connect with your container API key.
 
 == Credits ==
 
