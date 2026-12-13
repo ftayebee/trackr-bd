@@ -80,10 +80,10 @@ const contact = computed(() => {
           <dl class="mono mt-6 divide-y divide-line border-y border-line text-[13px]">
             <div class="flex items-baseline justify-between py-3">
               <dt class="text-muted">{{ t('plans.requestsPerMonth') }}</dt>
-              <dd class="text-lg text-fg">{{ fmt(p.requests) }}</dd>
-            </div>
-            <div v-if="bdtPer1k(p)" class="py-2 text-right text-xs text-muted" data-testid="plan-per-1k">
-              {{ t('plans.perThousand', { amount: bdtPer1k(p) }) }}
+              <dd class="text-right">
+                <span class="text-lg text-fg">{{ fmt(p.requests) }}</span>
+                <span v-if="bdtPer1k(p)" class="block text-xs text-muted" data-testid="plan-per-1k">{{ t('plans.perThousand', { amount: bdtPer1k(p) }) }}</span>
+              </dd>
             </div>
             <div class="flex items-baseline justify-between py-3">
               <dt class="text-muted">{{ t('plans.customDomains') }}</dt>
