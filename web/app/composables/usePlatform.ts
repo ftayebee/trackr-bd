@@ -1,7 +1,9 @@
 export interface PlatformInfo {
   maintenance: { enabled: boolean, message: string }
   signup_open: boolean
-  company: { name: string, support_email: string }
+  company: { name: string, support_email: string, whatsapp: string | null }
+  /** Display rate for taka prices beside USD. */
+  bdt_per_usd: number
 }
 
 /** Public platform facts (maintenance banner, sign-up open), fetched once per page load. */

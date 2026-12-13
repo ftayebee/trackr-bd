@@ -21,6 +21,7 @@ class SettingsRegistry
             'company.tax_id' => $string(),
             'company.support_email' => $string(['email']),
             'company.logo_url' => $string(['url']),
+            'company.whatsapp' => $string(['regex:/^\+?[0-9 ]{8,20}$/']),
 
             'signup.open' => ['type' => 'bool', 'default' => true, 'rules' => ['boolean']],
             // Off until Trackr's email is proven to reach inboxes; new sign-ups start verified while it is off.
@@ -54,6 +55,8 @@ class SettingsRegistry
             'payments.eps.enabled' => ['type' => 'bool', 'default' => false, 'managed' => true, 'rules' => ['boolean']],
 
             // Written by the platform itself, shown read-only.
+            // Display only: taka shown beside USD when a plan has no admin-set BDT price.
+            'billing.bdt_per_usd' => ['type' => 'float', 'default' => 122, 'rules' => ['numeric', 'between:1,1000']],
             'billing.last_sync_at' => ['type' => 'string', 'default' => '', 'internal' => true, 'rules' => []],
         ];
     }

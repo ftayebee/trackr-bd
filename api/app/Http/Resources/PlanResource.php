@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Plan;
+use App\Support\BdtPrice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,6 +22,7 @@ class PlanResource extends JsonResource
             'replicas' => $this->replicas,
             'features' => $this->features ?? [],
             'prices' => self::prices($this->resource),
+            'bdt' => BdtPrice::both($this->resource),
         ];
     }
 

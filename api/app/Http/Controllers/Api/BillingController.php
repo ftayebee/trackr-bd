@@ -177,7 +177,7 @@ class BillingController extends Controller
                 ->map(fn (Plan $p) => [
                     'code' => $p->code, 'name' => $p->name, 'request_limit' => $p->request_limit, 'domain_limit' => $p->domain_limit,
                     'features' => $p->features ?? [], 'prices' => PlanResource::prices($p),
-                    'bdt' => ['month' => $p->bdtPrice('month'), 'year' => $p->bdtPrice('year')],
+                    'bdt' => ['month' => $p->bdtPrice('month'), 'year' => $p->bdtPrice('year')], // poisha: what taka checkout charges
                 ])
                 ->all(),
         ];

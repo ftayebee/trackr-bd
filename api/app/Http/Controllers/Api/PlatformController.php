@@ -19,7 +19,9 @@ class PlatformController extends Controller
             'company' => [
                 'name' => Settings::get('company.legal_name') ?: config('app.name'),
                 'support_email' => Settings::get('company.support_email'),
+                'whatsapp' => Settings::get('company.whatsapp') ?: null,
             ],
+            'bdt_per_usd' => Settings::get('billing.bdt_per_usd'),
         ]);
     }
 }

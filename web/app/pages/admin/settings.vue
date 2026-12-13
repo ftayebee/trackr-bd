@@ -6,13 +6,13 @@ useSeoMeta({ title: 'Settings · Admin · Trackr' })
 
 interface Secret { set: boolean, hint: string }
 interface SettingsData {
-  company: { legal_name: string, address: string, tax_id: string, support_email: string, logo_url: string }
+  company: { legal_name: string, address: string, tax_id: string, support_email: string, logo_url: string, whatsapp: string }
   signup: { open: boolean, require_verification: boolean, allowed_domains: string[] }
   defaults: { region: string, plan: string }
   limits: { warn_percent: number, warn2_percent: number, block_percent: number, grace_days: number }
   maintenance: { enabled: boolean, message: string }
   mail: { host: string, port: number, username: string, password: Secret, encryption: string, from_address: string, from_name: string }
-  billing: { last_sync_at: string }
+  billing: { last_sync_at: string, bdt_per_usd: number }
   paddle?: PaddleStatus
 }
 interface PaddleStatus {
@@ -58,7 +58,7 @@ async function save(section: string, body: Record<string, any>) {
   try {
     set((await api<{ data: SettingsData }>('/api/v1/admin/settings', { method: 'PATCH', body })).data)
     toast.ok('Settings saved')
-    if (section === 'maintenance' || section === 'signup') platform.load(true)
+    if (['maintenance', 'signup', 'company', 'billing'].includes(section)) platform.load(true)
   } catch (e) {
     const err = toApiError(e)
     errors.value = err.errors
@@ -105,11 +105,12 @@ const err = (k: string) => errors.value[k]
     <div v-else class="mt-6 space-y-6">
       <section class="card p-6">
         <h2 class="font-display text-lg font-semibold">Company</h2>
-        <p class="mt-1 text-sm text-muted">Shown on invoices and emails.</p>
+        <p class="mt-1 text-sm text-muted">Shown on invoices and emails. The support email and WhatsApp number also appear in the app's Help menu.</p>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
           <UiField id="s-legal" label="Legal name" :error="err('company.legal_name')"><input id="s-legal" v-model="data.company.legal_name" class="input mt-1.5 w-full"></UiField>
           <UiField id="s-tax" label="Tax ID" :error="err('company.tax_id')"><input id="s-tax" v-model="data.company.tax_id" class="input mt-1.5 w-full"></UiField>
           <UiField id="s-support" label="Support email" :error="err('company.support_email')"><input id="s-support" v-model="data.company.support_email" type="email" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-whatsapp" label="WhatsApp support number" hint="With country code, e.g. +880 1711 000000. Leave empty to hide WhatsApp support." :error="err('company.whatsapp')"><input id="s-whatsapp" v-model="data.company.whatsapp" inputmode="tel" placeholder="+880 1711 000000" class="input mt-1.5 w-full"></UiField>
           <UiField id="s-logo" label="Logo URL" :error="err('company.logo_url')"><input id="s-logo" v-model="data.company.logo_url" type="url" class="input mt-1.5 w-full"></UiField>
           <UiField id="s-address" label="Address" class="sm:col-span-2" :error="err('company.address')"><textarea id="s-address" v-model="data.company.address" rows="3" class="input mt-1.5 w-full" /></UiField>
         </div>
@@ -195,6 +196,15 @@ const err = (k: string) => errors.value[k]
           <input v-model="testTo" type="email" class="input w-56" placeholder="you@example.com" aria-label="Send a test email to">
           <button class="btn-ghost" :disabled="!testTo" @click="sendTest">Send test email</button>
         </div>
+      </section>
+
+      <section class="card p-6">
+        <h2 class="font-display text-lg font-semibold">Prices in taka</h2>
+        <p class="mt-1 text-sm text-muted">The homepage, docs and plan cards show a taka price beside USD. A plan's own taka price (Plans) wins; otherwise USD × this rate, rounded to the nearest ৳10. Display only: nobody is charged at this rate.</p>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <UiField id="s-bdt-rate" label="BDT per USD (display)" :error="err('billing.bdt_per_usd')"><input id="s-bdt-rate" v-model.number="data.billing.bdt_per_usd" type="number" min="1" max="1000" step="0.01" class="input mt-1.5 w-full"></UiField>
+        </div>
+        <button class="btn-ghost mt-4" :disabled="saving === 'billing'" @click="save('billing', { billing: { bdt_per_usd: data.billing.bdt_per_usd } })">Save rate</button>
       </section>
 
       <section class="card p-6">

@@ -9,6 +9,7 @@ use App\Models\Plan;
 use App\Models\Region;
 use App\Models\User;
 use App\Models\WorkspaceInvitation;
+use App\Support\BdtPrice;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -37,6 +38,52 @@ class SettingsTest extends TestCase
             ->assertJsonPath('data.defaults.plan', 'free')
             ->assertJsonPath('data.defaults.region', 'global')
             ->assertJsonPath('data.mail.password', ['set' => false, 'hint' => '']);
+    }
+
+    public function test_whatsapp_setting_validates_and_appears_on_platform(): void
+    {
+        $this->getJson('/api/v1/platform')->assertOk()
+            ->assertJsonPath('company.whatsapp', null)
+            ->assertJsonPath('bdt_per_usd', 122);
+
+        $this->actingAs($this->platformAdmin());
+        $this->patchJson('/api/v1/admin/settings', ['company' => ['whatsapp' => 'call me']])
+            ->assertUnprocessable()->assertJsonValidationErrors(['company.whatsapp']);
+        $this->patchJson('/api/v1/admin/settings', ['billing' => ['bdt_per_usd' => 0]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['billing.bdt_per_usd']);
+        $this->patchJson('/api/v1/admin/settings', ['company' => ['whatsapp' => '+880 1711 000000'], 'billing' => ['bdt_per_usd' => 121.5]])
+            ->assertOk();
+
+        $this->getJson('/api/v1/platform')->assertOk()
+            ->assertJsonPath('company.whatsapp', '+880 1711 000000')
+            ->assertJsonPath('bdt_per_usd', 121.5);
+        $this->getJson('/api/v1/admin/settings')->assertOk()
+            ->assertJsonPath('data.company.whatsapp', '+880 1711 000000')
+            ->assertJsonPath('data.billing.bdt_per_usd', 121.5);
+    }
+
+    public function test_plan_bdt_falls_back_to_rate(): void
+    {
+        $plans = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->keyBy('code');
+
+        $this->assertSame(['month' => 2440, 'year' => 24400], $plans['pro']['bdt']);
+        $this->assertSame(['month' => 12200, 'year' => 122000], $plans['business']['bdt']);
+        $this->assertSame(['month' => 0, 'year' => 0], $plans['free']['bdt']);
+
+        Settings::set(['billing.bdt_per_usd' => 121.5]);
+        $this->assertSame(2430, BdtPrice::for(Plan::where('code', 'pro')->first(), 'month'), '20 × 121.5 = 2430');
+        Plan::where('code', 'pro')->first()->prices()->update(['active' => false]);
+        $this->assertNull(BdtPrice::for(Plan::where('code', 'pro')->first(), 'month'), 'no USD price and no admin price: nothing to show');
+    }
+
+    public function test_plan_bdt_prefers_admin_price(): void
+    {
+        Plan::where('code', 'pro')->update(['price_bdt_month' => 250000, 'price_bdt_year' => null]); // poisha
+
+        $pro = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->firstWhere('code', 'pro');
+
+        $this->assertSame(['month' => 2500, 'year' => 24400], $pro['bdt']);
+        $this->assertSame(2500, BdtPrice::for(Plan::where('code', 'pro')->first(), 'month'));
     }
 
     public function test_set_validates_types_and_rules(): void
@@ -136,7 +183,8 @@ class SettingsTest extends TestCase
         $this->getJson('/api/v1/platform')->assertOk()->assertExactJson([
             'maintenance' => ['enabled' => true, 'message' => 'Upgrading the EU region at 02:00 UTC.'],
             'signup_open' => true,
-            'company' => ['name' => 'Trackr Ltd', 'support_email' => 'help@trackr.test'],
+            'company' => ['name' => 'Trackr Ltd', 'support_email' => 'help@trackr.test', 'whatsapp' => null],
+            'bdt_per_usd' => 122,
         ]);
     }
 

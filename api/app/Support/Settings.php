@@ -162,6 +162,7 @@ class Settings
         return match ($def['type']) {
             'bool' => (bool) $value,
             'int' => (int) $value,
+            'float' => (float) $value == (int) $value ? (int) $value : (float) $value,
             'list' => array_values(array_unique(array_filter(array_map(
                 fn ($v) => ! empty($def['lowercase']) ? strtolower(trim((string) $v)) : trim((string) $v),
                 (array) $value,
