@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\Payments\GatewayCredentials;
 use Illuminate\Validation\Rule;
 
 /**
@@ -53,6 +54,8 @@ class SettingsRegistry
             'payments.bkash.enabled' => ['type' => 'bool', 'default' => false, 'managed' => true, 'rules' => ['boolean']],
             'payments.sslcommerz.enabled' => ['type' => 'bool', 'default' => false, 'managed' => true, 'rules' => ['boolean']],
             'payments.eps.enabled' => ['type' => 'bool', 'default' => false, 'managed' => true, 'rules' => ['boolean']],
+            // Each gateway's keys and sandbox flag, typed on the Payment gateways page (secrets encrypted).
+            ...GatewayCredentials::settingDefinitions(),
 
             // Written by the platform itself, shown read-only.
             // Display only: taka shown beside USD when a plan has no admin-set BDT price.

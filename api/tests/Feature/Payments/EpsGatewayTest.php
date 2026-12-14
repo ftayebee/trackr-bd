@@ -32,6 +32,19 @@ class EpsGatewayTest extends TestCase
         ]);
     }
 
+    public function test_new_credentials_get_a_new_token_not_the_cached_one(): void
+    {
+        $this->fake();
+        $attempt = $this->gatewayAttempt('eps', 1000);
+        app(EpsGateway::class)->start($attempt, $this->payer(), 'https://api.test/return');
+        config(['payments.gateways.eps.password' => 'changed-in-the-admin-panel']);
+        app(EpsGateway::class)->start($attempt, $this->payer(), 'https://api.test/return');
+
+        $grants = collect(Http::recorded())->filter(fn ($pair) => str_ends_with($pair[0]->url(), '/v1/Auth/GetToken'));
+        $this->assertCount(2, $grants);
+        $this->assertSame('changed-in-the-admin-panel', $grants->last()[0]['password']);
+    }
+
     public function test_hash_matches_eps_reference(): void
     {
         $this->assertSame(base64_encode(hash_hmac('sha512', 'abc', 'key', true)), EpsGateway::hash('abc', 'key'));

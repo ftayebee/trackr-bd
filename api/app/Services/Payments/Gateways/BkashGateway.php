@@ -105,8 +105,11 @@ class BkashGateway extends TakaGateway
         });
     }
 
+    /** Every key is in the cache key: a login made with keys an admin has since replaced is never reused. */
     private function tokenKey(): string
     {
-        return 'payments:bkash:token:'.md5($this->baseUrl().'|'.$this->config('app_key'));
+        $keys = array_map(fn ($k) => (string) $this->config($k), ['app_key', 'app_secret', 'username', 'password']);
+
+        return 'payments:bkash:token:'.hash('sha256', $this->baseUrl().'|'.implode('|', $keys));
     }
 }

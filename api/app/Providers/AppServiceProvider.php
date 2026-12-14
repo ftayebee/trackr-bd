@@ -10,6 +10,7 @@ use App\Services\Gateway\RedisGatewayCerts;
 use App\Services\Gateway\RedisRouteBus;
 use App\Services\Gateway\RouteBus;
 use App\Services\Gateway\TlsProbe;
+use App\Services\Payments\GatewayCredentials;
 use App\Services\Runtime\AcmeCertificateIssuer;
 use App\Services\Runtime\CertificateIssuer;
 use App\Services\Runtime\ContainerProvisioner;
@@ -25,6 +26,7 @@ use App\Services\Usage\RequestLogSource;
 use App\Services\Usage\UsageSource;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 
@@ -32,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // One per app: it remembers the .env values that saved gateway keys replaced.
+        $this->app->singleton(GatewayCredentials::class);
         $this->app->singleton(ResolverPool::class, fn () => ResolverPool::fromConfig());
 
         $this->app->singleton(RouteBus::class, fn () => match (config('platform.gateway.bus')) {
@@ -73,11 +77,25 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::preventLazyLoading(! $this->app->isProduction());
 
-        // SMTP settings from Admin → Settings override .env once they are filled in.
+        $this->applySavedSettings();
+        // A queue worker boots once and runs for hours: pick up keys an admin saved since (settings are cached).
+        Queue::before(fn () => $this->applySavedSettings());
+    }
+
+    /**
+     * SMTP settings and payment gateway keys saved in the admin panel override .env. Not while the config is being
+     * cached (containers run config:cache on start): the saved values would be written to disk in plain text, as if
+     * they came from .env, and removing one in the panel could no longer bring the .env value back.
+     */
+    public function applySavedSettings(): void
+    {
+        if ($this->app->runningConsoleCommand('config:cache', 'optimize')) {
+            return;
+        }
         try {
-            Settings::applyMailConfig();
+            Settings::applyRuntimeConfig();
         } catch (\Throwable) {
-            // No settings table yet (fresh install, mid-migration): .env mail settings stand.
+            // No settings table yet (fresh install, mid-migration): .env settings stand.
         }
     }
 }

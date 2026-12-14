@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
+use App\Services\Payments\GatewayCredentials;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -16,6 +17,9 @@ use Illuminate\Support\Facades\Validator;
 class Settings
 {
     private const CACHE_KEY = 'settings:all';
+
+    /** The store as read once by applyRuntimeConfig(), only while it runs. */
+    private static ?array $snapshot = null;
 
     public static function get(string $key): mixed
     {
@@ -44,7 +48,7 @@ class Settings
             && ! (! empty($defs[$k]['secret']) && ($v === '' || $v === null)), ARRAY_FILTER_USE_BOTH);
         $clear = [];
         foreach ($values as $key => $value) {
-            if (! empty($defs[$key]['secret']) && is_array($value)) {
+            if (is_array($value) && $defs[$key]['type'] !== 'list') {
                 if (! empty($value['clear'])) {
                     $clear[] = $key;
                 }
@@ -82,11 +86,35 @@ class Settings
         if ($changed && $by) {
             AdminAudit::record('settings.updated', null, null, ['keys' => $changed]);
         }
-        if (array_filter($changed, fn ($k) => str_starts_with($k, 'mail.'))) {
-            self::applyMailConfig();
+        if (array_filter($changed, fn ($k) => str_starts_with($k, 'mail.') || str_starts_with($k, 'payments.'))) {
+            self::applyRuntimeConfig();
         }
 
         return $changed;
+    }
+
+    /** Whether a value has been saved (as opposed to the default standing in). */
+    public static function has(string $key): bool
+    {
+        SettingsRegistry::definition($key);
+
+        return array_key_exists($key, self::stored());
+    }
+
+    /**
+     * Put settings that override .env into effect: SMTP, and payment gateway keys. Runs at app start, after
+     * saving, and before each queued job (a long-running worker picks up changes made since it started).
+     */
+    public static function applyRuntimeConfig(): void
+    {
+        // Runs on every request and every queued job: read the store once, not once per setting.
+        self::$snapshot = self::stored();
+        try {
+            self::applyMailConfig();
+            app(GatewayCredentials::class)->apply();
+        } finally {
+            self::$snapshot = null;
+        }
     }
 
     /** Write a value the platform owns (internal keys included), without validation or audit. */
@@ -154,6 +182,10 @@ class Settings
     /** @return array<string, string> raw stored values (secrets still encrypted) */
     private static function stored(): array
     {
+        if (self::$snapshot !== null) {
+            return self::$snapshot;
+        }
+
         return Cache::rememberForever(self::CACHE_KEY, fn () => DB::table('settings')->pluck('value', 'key')->all());
     }
 

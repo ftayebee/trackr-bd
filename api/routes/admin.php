@@ -77,6 +77,7 @@ Route::controller(NotificationAdminController::class)->prefix('notifications')->
 Route::controller(PaymentGatewayAdminController::class)->prefix('payment-gateways')->group(function () {
     Route::get('/', 'index');
     Route::patch('{key}', 'update');
+    Route::put('{key}/credentials', 'credentials')->middleware('throttle:30,1');
     Route::post('{key}/test', 'test')->middleware('throttle:6,1');
 });
 Route::get('gateway-subscriptions', [GatewayBillingAdminController::class, 'subscriptions']);

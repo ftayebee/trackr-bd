@@ -27,7 +27,7 @@ class PaymentGatewaysAdminTest extends TestCase
         $this->assertSame(['paddle', 'stripe', 'bkash', 'sslcommerz', 'eps'], array_column($res->json('data'), 'key'));
         $bkash = collect($res->json('data'))->firstWhere('key', 'bkash');
         $this->assertFalse($bkash['configured']);
-        $this->assertSame(['BKASH_APP_KEY', 'BKASH_APP_SECRET', 'BKASH_USERNAME', 'BKASH_PASSWORD'], $bkash['missing']);
+        $this->assertSame(['App key', 'App secret', 'Username', 'Password'], $bkash['missing']);
         $this->assertSame('BDT', $bkash['currency']);
         $this->assertTrue($bkash['sandbox']);
         $ssl = collect($res->json('data'))->firstWhere('key', 'sslcommerz');
@@ -72,7 +72,7 @@ class PaymentGatewaysAdminTest extends TestCase
         $this->assertStringNotContainsString('super-secret-store-pass', $res->getContent());
 
         $this->postJson('/api/v1/admin/payment-gateways/bkash/test')->assertOk()->assertJsonPath('ok', false)
-            ->assertJsonPath('message', 'Add the keys in api/.env first: BKASH_APP_KEY, BKASH_APP_SECRET, BKASH_USERNAME, BKASH_PASSWORD.');
+            ->assertJsonPath('message', 'Fill in: App key, App secret, Username, Password.');
     }
 
     public function test_plan_bdt_prices_save_and_free_plan_refuses(): void

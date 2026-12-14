@@ -132,8 +132,11 @@ class EpsGateway extends TakaGateway
         });
     }
 
+    /** Every credential is in the cache key: a token got with keys an admin has since replaced is never reused. */
     private function tokenKey(): string
     {
-        return 'payments:eps:token:'.md5($this->baseUrl().'|'.$this->config('username'));
+        $keys = array_map(fn ($k) => (string) $this->config($k), ['username', 'password', 'hash_key']);
+
+        return 'payments:eps:token:'.hash('sha256', $this->baseUrl().'|'.implode('|', $keys));
     }
 }

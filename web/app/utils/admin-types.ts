@@ -101,10 +101,31 @@ export interface PaymentGatewayRow {
   renews: 'auto' | 'invoice'
   sandbox: boolean
   configured: boolean
+  /** Labels of the fields still empty. */
   missing: string[]
   enabled: boolean
   switched_on: boolean
   live_subscriptions: number
+  fields: GatewayField[]
+  /** Stripe has no switch: a sk_live_ key is live. */
+  sandbox_switch: boolean
+  /** Where the mode comes from; null for Stripe. */
+  sandbox_source: 'panel' | 'env' | null
+  /** Paddle and Stripe: the URL to paste into their dashboard. */
+  webhook_url: string | null
+}
+
+/** One key of a gateway, as the admin form shows it. Secrets come back as their last 4 characters only. */
+export interface GatewayField {
+  name: string
+  label: string
+  env: string
+  secret: boolean
+  set: boolean
+  source: 'panel' | 'env' | null
+  hint: string
+  /** A non-secret saved in the panel, in full; otherwise ''. */
+  value: string
 }
 
 interface GatewayRef { id: string, name: string | null }

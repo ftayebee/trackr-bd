@@ -209,7 +209,7 @@ const err = (k: string) => errors.value[k]
 
       <section class="card p-6">
         <h2 class="font-display text-lg font-semibold">Paddle</h2>
-        <p class="mt-1 text-sm text-muted">Keys live in <code class="mono">api/.env</code> and are never shown here.</p>
+        <p class="mt-1 text-sm text-muted">Add or change the keys under <NuxtLink to="/admin/payment-gateways" class="text-signal hover:underline">Billing → Payment gateways</NuxtLink>.</p>
         <p v-if="!data.paddle" class="mt-4 text-sm text-muted">Billing is not set up yet.</p>
         <template v-else>
           <dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Payment gateways other than Paddle (which lives in config/services.php). Keys stay in .env only;
- * the admin turns each gateway on or off, but never sees or edits a key.
+ * Payment gateways other than Paddle (which lives in config/services.php). These .env values are the fallback:
+ * keys and the sandbox flag saved on Admin → Billing → Payment gateways win (App\Services\Payments\GatewayCredentials).
  */
 return [
     // Taka renewals: the invoice goes out this many days before the period ends...
