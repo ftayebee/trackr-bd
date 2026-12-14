@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { credentialsBody } from '~/utils/gateway-credentials'
-import type { GatewayField } from '~/utils/admin-types'
+import { credentialsBody, splitGateways } from '~/utils/gateway-credentials'
+import type { GatewayField, PaymentGatewayRow } from '~/utils/admin-types'
 
 const field = (name: string, over: Partial<GatewayField> = {}): GatewayField => ({
   name, label: name, env: name.toUpperCase(), secret: true, set: false, source: null, hint: '', value: '', ...over,
@@ -43,5 +43,19 @@ describe('gateway keys form → request body', () => {
 
   it('sends the mode back to the .env setting when asked', () => {
     expect(credentialsBody([], {}, [], null)).toEqual({ values: {}, clear: ['sandbox'] })
+  })
+})
+
+describe('which gateways the page shows and which the Add form offers', () => {
+  const row = (key: string, added: boolean) => ({ key, label: key, added }) as PaymentGatewayRow
+
+  it('shows the added ones as cards and offers the rest, in the same order', () => {
+    const { added, addable } = splitGateways([row('paddle', true), row('stripe', false), row('bkash', true), row('eps', false)])
+    expect(added.map(g => g.key)).toEqual(['paddle', 'bkash'])
+    expect(addable.map(g => g.key)).toEqual(['stripe', 'eps'])
+  })
+
+  it('offers nothing once every type is added', () => {
+    expect(splitGateways([row('paddle', true)]).addable).toEqual([])
   })
 })

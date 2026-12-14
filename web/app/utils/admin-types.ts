@@ -106,6 +106,8 @@ export interface PaymentGatewayRow {
   enabled: boolean
   switched_on: boolean
   live_subscriptions: number
+  /** On the page: the admin added it, or it was already in use. */
+  added: boolean
   fields: GatewayField[]
   /** Stripe has no switch: a sk_live_ key is live. */
   sandbox_switch: boolean

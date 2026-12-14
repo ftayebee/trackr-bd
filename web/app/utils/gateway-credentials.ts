@@ -1,4 +1,4 @@
-import type { GatewayField } from '~/utils/admin-types'
+import type { GatewayField, PaymentGatewayRow } from '~/utils/admin-types'
 
 export interface CredentialsBody {
   values: Record<string, string>
@@ -26,4 +26,9 @@ export function credentialsBody(fields: GatewayField[], inputs: Record<string, s
   if (sandbox === null) body.clear.push('sandbox')
   else if (sandbox !== undefined) body.sandbox = sandbox
   return body
+}
+
+/** The page's cards (gateways the admin added) and what the Add form still offers, each in the API's order. */
+export function splitGateways(rows: PaymentGatewayRow[]): { added: PaymentGatewayRow[], addable: PaymentGatewayRow[] } {
+  return { added: rows.filter(g => g.added), addable: rows.filter(g => !g.added) }
 }

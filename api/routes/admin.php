@@ -78,6 +78,7 @@ Route::controller(PaymentGatewayAdminController::class)->prefix('payment-gateway
     Route::get('/', 'index');
     Route::patch('{key}', 'update');
     Route::put('{key}/credentials', 'credentials')->middleware('throttle:30,1');
+    Route::delete('{key}', 'destroy');
     Route::post('{key}/test', 'test')->middleware('throttle:6,1');
 });
 Route::get('gateway-subscriptions', [GatewayBillingAdminController::class, 'subscriptions']);

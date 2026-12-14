@@ -36,20 +36,48 @@ async function toggle(g: PaymentGatewayRow) {
   } finally { busy.value = null }
 }
 
-// Connect / Edit keys: one card's form open at a time. Secrets are never sent back, so their fields start empty.
+const shown = computed(() => splitGateways(gateways.value))
+
+// One dialog adds a gateway (type picked first) or edits an added one's keys. Secrets are never sent back, so their
+// fields start empty.
+const dialog = ref(false)
+const adding = ref(false)
 const editing = ref<string | null>(null)
+const current = computed(() => gateways.value.find(g => g.key === editing.value) ?? null)
 const inputs = ref<Record<string, string>>({})
 const removing = ref<string[]>([])
 /** The mode to save; null = go back to the api/.env setting. */
 const sandbox = ref<boolean | null>(true)
 const formError = ref('')
 
-function openKeys(g: PaymentGatewayRow) {
+function focusFirst() {
+  // The newest dialog: one that is closing may still be on the page.
+  nextTick(() => [...document.querySelectorAll<HTMLElement>('[role=dialog]')].pop()?.querySelector<HTMLElement>('select, form input')?.focus())
+}
+
+function openAdd() {
+  adding.value = true
+  editing.value = null
+  formError.value = ''
+  dialog.value = true
+  focusFirst()
+}
+
+function pickType(key: string) {
+  const g = gateways.value.find(x => x.key === key)
+  if (g) openKeys(g, true)
+  else editing.value = null
+}
+
+function openKeys(g: PaymentGatewayRow, add = false) {
+  adding.value = add
+  dialog.value = true
   editing.value = g.key
   inputs.value = Object.fromEntries(g.fields.map(f => [f.name, f.secret ? '' : f.value]))
   removing.value = []
   sandbox.value = g.sandbox
   formError.value = ''
+  if (!add) focusFirst() // after the state change, so the form is there (adding keeps focus on the type picker)
 }
 
 function toggleRemove(name: string) {
@@ -59,17 +87,23 @@ function toggleRemove(name: string) {
 async function saveKeys(g: PaymentGatewayRow) {
   busy.value = `keys-${g.key}`
   formError.value = ''
+  // The dialog may be closed, or opened for another gateway, before the save comes back.
+  const wasAdding = adding.value
+  const stillHere = () => dialog.value && editing.value === g.key
   try {
     const mode = !g.sandbox_switch ? undefined : sandbox.value === null ? (g.sandbox_source === 'panel' ? null : undefined) : sandbox.value !== g.sandbox ? sandbox.value : undefined
     const body = credentialsBody(g.fields, inputs.value, removing.value, mode)
     const row = (await api<{ data: PaymentGatewayRow }>(`/api/v1/admin/payment-gateways/${g.key}/credentials`, { method: 'PUT', body: { ...body } })).data
     gateways.value = gateways.value.map(x => (x.key === row.key ? row : x))
     delete tests.value[g.key]
-    editing.value = null
-    toast.ok(row.configured ? `${g.label} keys saved` : `${g.label} saved. Still to fill in: ${row.missing.join(', ')}`)
+    if (stillHere()) dialog.value = false
+    const what = wasAdding ? `${g.label} added` : `${g.label} keys saved`
+    toast.ok(row.configured ? (wasAdding ? `${what}. Switch it on when you're ready.` : what) : `${what}. Still to fill in: ${row.missing.join(', ')}`)
   } catch (e) {
     const err = toApiError(e)
-    formError.value = Object.values(err.errors).flat()[0] ?? err.message
+    const message = Object.values(err.errors).flat()[0] ?? err.message
+    if (stillHere()) formError.value = message
+    else toast.bad(`${g.label}: ${message}`)
   } finally { busy.value = null }
 }
 
@@ -77,6 +111,21 @@ function placeholder(f: PaymentGatewayRow['fields'][number]) {
   if (f.source === 'panel') return f.secret ? `Saved ••••${f.hint}. Leave blank to keep.` : ''
   if (f.source === 'env') return `From api/.env${f.hint ? ` ••••${f.hint}` : ''}. Type to replace.`
   return f.secret ? 'Paste here' : ''
+}
+
+async function remove(g: PaymentGatewayRow) {
+  // With customers on it the API refuses and says why: no point asking first.
+  if (g.live_subscriptions === 0 && !confirm(`Remove ${g.label}? Its keys saved here are deleted and it is switched off. You can add it again later.`)) return
+  busy.value = `remove-${g.key}`
+  try {
+    const row = (await api<{ data: PaymentGatewayRow }>(`/api/v1/admin/payment-gateways/${g.key}`, { method: 'DELETE' })).data
+    gateways.value = gateways.value.map(x => (x.key === row.key ? row : x))
+    delete tests.value[g.key]
+    toast.ok(`${g.label} removed`)
+  } catch (e) {
+    const err = toApiError(e)
+    toast.bad(err.errors.gateway?.[0] ?? err.message)
+  } finally { busy.value = null }
 }
 
 async function test(g: PaymentGatewayRow) {
@@ -126,8 +175,20 @@ const tone: Record<string, string> = { active: 'text-ok', paid: 'text-ok', past_
 
     <template v-if="tab === 'gateways'">
       <p v-if="loadError" class="mt-6 text-sm text-bad">{{ loadError }}</p>
-      <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <section v-for="g in gateways" :key="g.key" class="card flex flex-col p-5">
+      <div v-if="gateways.length" class="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-muted">{{ shown.added.length }} of {{ gateways.length }} gateways added</p>
+        <button v-if="shown.addable.length" class="btn-primary h-9 px-4 text-sm" data-testid="gateway-add" @click="openAdd">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          Add payment gateway
+        </button>
+      </div>
+      <div v-if="gateways.length && !shown.added.length" class="card mt-4 p-8 text-center" data-testid="gateway-empty">
+        <p class="font-display text-lg font-semibold">No payment gateways yet</p>
+        <p class="mx-auto mt-1 max-w-md text-sm text-muted">Add one to take payments: pick it, paste its keys, then switch it on.</p>
+        <button class="btn-primary mt-4 h-9 px-4 text-sm" @click="openAdd">Add payment gateway</button>
+      </div>
+      <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <section v-for="g in shown.added" :key="g.key" class="card flex flex-col p-5" :data-testid="`gateway-card-${g.key}`">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h2 class="font-display text-lg font-semibold">{{ g.label }}</h2>
@@ -155,52 +216,10 @@ const tone: Record<string, string> = { active: 'text-ok', paid: 'text-ok', past_
             </template>
             <p v-if="g.switched_on && !g.configured" class="mt-2 text-xs text-muted">Switched on, but hidden from customers until the keys are set.</p>
 
-            <form v-if="editing === g.key" class="mt-4 space-y-3 rounded-lg border border-line bg-surface-2/50 p-3" :data-testid="`gateway-keys-${g.key}`" @submit.prevent="saveKeys(g)">
-              <div v-for="f in g.fields" :key="f.name">
-                <div class="flex items-center justify-between gap-2">
-                  <label :for="`${g.key}-${f.name}`" class="label">{{ f.label }}</label>
-                  <button v-if="f.secret && f.source === 'panel'" type="button" class="text-xs" :class="removing.includes(f.name) ? 'text-signal' : 'text-bad/80 hover:text-bad'" @click="toggleRemove(f.name)">
-                    {{ removing.includes(f.name) ? 'Undo' : 'Remove' }}
-                  </button>
-                </div>
-                <p v-if="removing.includes(f.name)" class="mt-1 text-xs text-bad">Removed on save{{ f.env ? `; ${f.env} in api/.env is used if set` : '' }}.</p>
-                <input v-else :id="`${g.key}-${f.name}`" v-model="inputs[f.name]" :type="f.secret ? 'password' : 'text'" class="input mono mt-1 w-full text-xs"
-                  :placeholder="placeholder(f)" :autocomplete="f.secret ? 'new-password' : 'off'" spellcheck="false" :data-lpignore="f.secret ? 'true' : undefined">
-              </div>
-
-              <div v-if="g.sandbox_switch" class="flex flex-wrap items-center justify-between gap-2">
-                <span class="label">Mode
-                  <span v-if="sandbox === null" class="ml-1 font-normal normal-case text-bad">back to the api/.env setting on save</span>
-                  <span v-else-if="g.sandbox_source === 'env' && sandbox === g.sandbox" class="ml-1 font-normal normal-case text-muted">from api/.env</span>
-                  <button v-else-if="g.sandbox_source === 'panel'" type="button" class="ml-1 font-normal normal-case text-signal hover:underline" @click="sandbox = null">use api/.env setting</button>
-                </span>
-                <div class="inline-flex rounded-full bg-surface p-0.5 text-xs ring-1 ring-line" role="radiogroup" :aria-label="`${g.label} mode`">
-                  <button v-for="m in ([true, false] as const)" :key="String(m)" type="button" role="radio" :aria-checked="sandbox === m"
-                    class="rounded-full px-3 py-1" :class="sandbox === m ? (m ? 'bg-warn/15 font-semibold text-warn' : 'bg-ok/15 font-semibold text-ok') : 'text-muted'" @click="sandbox = m">
-                    {{ m ? 'Sandbox' : 'Live' }}
-                  </button>
-                </div>
-              </div>
-
-              <div v-if="g.webhook_url">
-                <p class="label">Webhook URL</p>
-                <p class="mt-0.5 text-xs text-muted">Paste this in {{ g.label }}'s dashboard{{ g.key === 'stripe' ? ' (events: checkout and subscription updates)' : '' }}, then copy its signing secret above.</p>
-                <div class="mt-1 flex items-center gap-1 rounded-lg border border-line bg-ink-2 px-3 py-1.5">
-                  <span class="mono min-w-0 flex-1 truncate text-xs">{{ g.webhook_url }}</span>
-                  <UiCopy :value="g.webhook_url" />
-                </div>
-              </div>
-
-              <p v-if="formError" class="text-xs text-bad">{{ formError }}</p>
-              <div class="flex justify-end gap-2">
-                <button type="button" class="btn-ghost h-8 px-3 text-[13px]" @click="editing = null">Cancel</button>
-                <button class="btn-primary h-8 px-3 text-[13px]" :disabled="busy === `keys-${g.key}`"><UiSpinner v-if="busy === `keys-${g.key}`" /> Save keys</button>
-              </div>
-            </form>
           </div>
 
           <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-            <button v-if="editing !== g.key" class="btn-ghost h-8 px-3 text-[13px]" :data-testid="`gateway-connect-${g.key}`" @click="openKeys(g)">
+            <button class="btn-ghost h-8 px-3 text-[13px]" :data-testid="`gateway-connect-${g.key}`" @click="openKeys(g)">
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8Zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4" /></svg>
               {{ g.fields.some(f => f.set) ? 'Edit keys' : 'Connect' }}
             </button>
@@ -208,7 +227,11 @@ const tone: Record<string, string> = { active: 'text-ok', paid: 'text-ok', past_
               <svg v-if="busy === `test-${g.key}`" class="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" /></svg><svg v-else class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" /></svg>
               Test connection
             </button>
-            <p v-if="tests[g.key]" class="min-w-0 truncate text-xs" :class="tests[g.key]!.ok ? 'text-ok' : 'text-bad'" :title="tests[g.key]!.message">{{ tests[g.key]!.message }}</p>
+            <button class="btn-ghost ml-auto h-8 px-3 text-[13px] text-bad/80 hover:text-bad" :data-testid="`gateway-remove-${g.key}`"
+              :disabled="busy === `remove-${g.key}`" @click="remove(g)">
+              Remove
+            </button>
+            <p v-if="tests[g.key]" class="w-full min-w-0 truncate text-xs" :class="tests[g.key]!.ok ? 'text-ok' : 'text-bad'" :title="tests[g.key]!.message">{{ tests[g.key]!.message }}</p>
           </div>
         </section>
       </div>
@@ -266,5 +289,62 @@ const tone: Record<string, string> = { active: 'text-ok', paid: 'text-ok', past_
         </template>
       </AdminTable>
     </template>
+
+    <UiModal v-model="dialog" :title="adding ? 'Add payment gateway' : `${current?.label ?? ''} keys`">
+      <div class="space-y-4">
+        <div v-if="adding">
+          <label for="gw-type" class="label">Gateway</label>
+          <select id="gw-type" class="input mt-1.5 w-full" :value="editing ?? ''" data-testid="gateway-type" @change="pickType(($event.target as HTMLSelectElement).value)">
+            <option value="" disabled>Choose a gateway…</option>
+            <option v-for="g in shown.addable" :key="g.key" :value="g.key">
+              {{ g.label }} · {{ g.currency }} · {{ g.renews === 'auto' ? 'renews automatically' : 'invoice each period' }}
+            </option>
+          </select>
+          <p v-if="!current" class="mt-1.5 text-xs text-muted">Its fields show once you pick it.</p>
+        </div>
+        <form v-if="current" class="space-y-3" :data-testid="`gateway-keys-${current.key}`" @submit.prevent="saveKeys(current)">
+          <div v-for="f in current.fields" :key="f.name">
+            <div class="flex items-center justify-between gap-2">
+              <label :for="`${current.key}-${f.name}`" class="label">{{ f.label }}</label>
+              <button v-if="f.secret && f.source === 'panel'" type="button" class="text-xs" :class="removing.includes(f.name) ? 'text-signal' : 'text-bad/80 hover:text-bad'" @click="toggleRemove(f.name)">
+                {{ removing.includes(f.name) ? 'Undo' : 'Remove' }}
+              </button>
+            </div>
+            <p v-if="removing.includes(f.name)" class="mt-1 text-xs text-bad">Removed on save{{ f.env ? `; ${f.env} in api/.env is used if set` : '' }}.</p>
+            <input v-else :id="`${current.key}-${f.name}`" v-model="inputs[f.name]" :type="f.secret ? 'password' : 'text'" class="input mono mt-1 w-full text-xs"
+              :placeholder="placeholder(f)" :autocomplete="f.secret ? 'new-password' : 'off'" spellcheck="false" :data-lpignore="f.secret ? 'true' : undefined">
+          </div>
+
+          <div v-if="current.sandbox_switch" class="flex flex-wrap items-center justify-between gap-2">
+            <span class="label">Mode
+              <span v-if="sandbox === null" class="ml-1 font-normal normal-case text-bad">back to the api/.env setting on save</span>
+              <span v-else-if="current.sandbox_source === 'env' && sandbox === current.sandbox" class="ml-1 font-normal normal-case text-muted">from api/.env</span>
+              <button v-else-if="current.sandbox_source === 'panel'" type="button" class="ml-1 font-normal normal-case text-signal hover:underline" @click="sandbox = null">use api/.env setting</button>
+            </span>
+            <div class="inline-flex rounded-full bg-surface p-0.5 text-xs ring-1 ring-line" role="radiogroup" :aria-label="`${current.label} mode`">
+              <button v-for="m in ([true, false] as const)" :key="String(m)" type="button" role="radio" :aria-checked="sandbox === m"
+                class="rounded-full px-3 py-1" :class="sandbox === m ? (m ? 'bg-warn/15 font-semibold text-warn' : 'bg-ok/15 font-semibold text-ok') : 'text-muted'" @click="sandbox = m">
+                {{ m ? 'Sandbox' : 'Live' }}
+              </button>
+            </div>
+          </div>
+
+          <div v-if="current.webhook_url">
+            <p class="label">Webhook URL</p>
+            <p class="mt-0.5 text-xs text-muted">Paste this in {{ current.label }}'s dashboard{{ current.key === 'stripe' ? ' (events: checkout and subscription updates)' : '' }}, then copy its signing secret above.</p>
+            <div class="mt-1 flex items-center gap-1 rounded-lg border border-line bg-ink-2 px-3 py-1.5">
+              <span class="mono min-w-0 flex-1 truncate text-xs">{{ current.webhook_url }}</span>
+              <UiCopy :value="current.webhook_url" />
+            </div>
+          </div>
+
+          <p v-if="formError" class="text-xs text-bad">{{ formError }}</p>
+          <div class="flex justify-end gap-2">
+            <button type="button" class="btn-ghost h-8 px-3 text-[13px]" @click="dialog = false">Cancel</button>
+            <button class="btn-primary h-8 px-3 text-[13px]" :disabled="busy === `keys-${current.key}`"><UiSpinner v-if="busy === `keys-${current.key}`" /> {{ adding ? `Add ${current.label}` : 'Save keys' }}</button>
+          </div>
+        </form>
+      </div>
+    </UiModal>
   </div>
 </template>

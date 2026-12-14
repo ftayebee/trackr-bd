@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\GatewayPaymentAttempt;
 use App\Models\GatewaySubscription;
 use App\Models\Subscription;
 use App\Services\Billing\SubscriptionMapper;
@@ -33,6 +35,9 @@ class PaymentGatewayAdminController extends Controller
         abort_unless($this->gateways->has($key), 404);
         $enabled = $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
         $gateway = $this->gateways->get($key);
+        if ($enabled && ! $this->added($key, $this->liveSubscriptions($key))) {
+            throw ValidationException::withMessages(['enabled' => "Add {$gateway->label()} first."]);
+        }
         if ($enabled && ! $this->gateways->configured($key)) {
             throw ValidationException::withMessages(['enabled' => $this->fillIn($gateway)]);
         }
@@ -89,15 +94,93 @@ class PaymentGatewayAdminController extends Controller
             $settings["payments.{$key}.sandbox"] = (bool) $data['sandbox'];
         }
 
-        $changed = Settings::set($settings, $request->user());
-        if ($changed) {
-            AdminAudit::record('payment_gateway.keys_updated', null, null, [
-                'gateway' => $key,
-                'fields' => array_values(array_map(fn ($k) => substr($k, strlen("payments.{$key}.")), $changed)),
-            ]);
+        $settings["payments.{$key}.added"] = true; // saving the Add form (or editing keys) puts it on the page
+
+        $changed = array_map(fn ($k) => substr($k, strlen("payments.{$key}.")), Settings::set($settings, $request->user()));
+        if (in_array('added', $changed, true)) {
+            AdminAudit::record('payment_gateway.added', null, null, ['gateway' => $key]);
+        }
+        if ($fields = array_values(array_diff($changed, ['added']))) {
+            AdminAudit::record('payment_gateway.keys_updated', null, null, ['gateway' => $key, 'fields' => $fields]);
         }
 
         return response()->json(['data' => $this->row($this->gateways->get($key))]);
+    }
+
+    /**
+     * Take a gateway off the page: its panel keys and mode go (.env stays, but is not used while it is off), it is
+     * switched off, and it stays hidden until added again. Refused while customers pay with it, or while a payment
+     * started with it may still complete (its return or webhook needs the keys to be recorded).
+     */
+    public function destroy(Request $request, string $key)
+    {
+        abort_unless($this->gateways->has($key), 404);
+        $gateway = $this->gateways->get($key);
+        $live = $this->liveSubscriptions($key);
+        if ($live) {
+            throw ValidationException::withMessages(['gateway' => "{$gateway->label()} has {$live} live ".str('subscription')->plural($live)
+                .'. It can be removed once none are left; until then, switch it off to stop new payments.']);
+        }
+        if ($this->paymentInFlight($key)) {
+            throw ValidationException::withMessages(['gateway' => "A payment with {$gateway->label()} started in the last 24 hours may still complete, "
+                .'and it needs these keys to be recorded. Switch it off now to stop new payments, and remove it tomorrow.']);
+        }
+        if (! $this->added($key, $live)) {
+            return response()->json(['data' => $this->row($gateway)]); // not on the page: nothing to remove
+        }
+        $wasOn = (bool) Settings::get("payments.{$key}.enabled");
+
+        $settings = ["payments.{$key}.enabled" => false, "payments.{$key}.added" => false];
+        foreach (array_keys(GatewayCredentials::FIELDS[$key]) as $name) {
+            if (Settings::has("payments.{$key}.{$name}")) {
+                $settings["payments.{$key}.{$name}"] = ['clear' => true];
+            }
+        }
+        if (isset(GatewayCredentials::SANDBOX[$key]) && Settings::has("payments.{$key}.sandbox")) {
+            $settings["payments.{$key}.sandbox"] = ['clear' => true];
+        }
+        Settings::set($settings, $request->user());
+        AdminAudit::record('payment_gateway.removed', null, null, ['gateway' => $key, 'was_on' => $wasOn]);
+
+        return response()->json(['data' => $this->row($this->gateways->get($key))]);
+    }
+
+    /**
+     * Customers paying with it keep it on the page whatever was saved (a checkout may complete after a Remove);
+     * otherwise added on purpose, or (never added nor removed) already set up: a key set or switched on.
+     */
+    private function added(string $key, int $live): bool
+    {
+        if ($live > 0) {
+            return true;
+        }
+        if (Settings::has("payments.{$key}.added")) {
+            return (bool) Settings::get("payments.{$key}.added");
+        }
+
+        return (bool) Settings::get("payments.{$key}.enabled")
+            || collect(app(GatewayCredentials::class)->forAdmin($key))->contains('set', true);
+    }
+
+    /** A checkout or payment started with the gateway in the last day (the stale-checkout cutoff) that may still complete. */
+    private function paymentInFlight(string $key): bool
+    {
+        $since = now()->subDay();
+        if ($key === 'paddle') {
+            // Paddle's checkout runs in its overlay; only our "checkout started" record shows one is under way.
+            return AuditLog::where('action', 'subscription.checkout_started')->where('created_at', '>', $since)->get(['properties'])
+                ->contains(fn (AuditLog $log) => ($log->properties['gateway'] ?? 'paddle') === 'paddle');
+        }
+
+        return GatewaySubscription::where('gateway', $key)->where('status', 'pending')->where('created_at', '>', $since)->exists()
+            || GatewayPaymentAttempt::where('gateway', $key)->where('status', 'started')->where('created_at', '>', $since)->exists();
+    }
+
+    private function liveSubscriptions(string $key): int
+    {
+        return $key === 'paddle'
+            ? Subscription::whereIn('status', SubscriptionMapper::LIVE)->count()
+            : GatewaySubscription::where('gateway', $key)->whereIn('status', GatewaySubscription::LIVE)->count();
     }
 
     private function fillIn(PaymentGateway $gateway): string
@@ -108,9 +191,7 @@ class PaymentGatewayAdminController extends Controller
     private function row(PaymentGateway $gateway): array
     {
         $key = $gateway->key();
-        $live = $key === 'paddle'
-            ? Subscription::whereIn('status', SubscriptionMapper::LIVE)->count()
-            : GatewaySubscription::where('gateway', $key)->whereIn('status', GatewaySubscription::LIVE)->count();
+        $live = $this->liveSubscriptions($key);
 
         return [
             'key' => $key,
@@ -132,6 +213,7 @@ class PaymentGatewayAdminController extends Controller
             'enabled' => $this->gateways->enabled($key),
             'switched_on' => (bool) Settings::get("payments.{$key}.enabled"),
             'live_subscriptions' => $live,
+            'added' => $this->added($key, $live),
         ];
     }
 

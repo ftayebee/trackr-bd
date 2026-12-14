@@ -68,6 +68,10 @@ class GatewayCredentials
         foreach (array_keys(self::SANDBOX) as $gateway) {
             $defs["payments.{$gateway}.sandbox"] = ['type' => 'bool', 'default' => true, 'managed' => true, 'rules' => ['boolean']];
         }
+        // Whether the admin added the gateway to the Payment gateways page. Unset: worked out from what is set up.
+        foreach (array_keys(self::FIELDS) as $gateway) {
+            $defs["payments.{$gateway}.added"] = ['type' => 'bool', 'default' => false, 'managed' => true, 'rules' => ['boolean']];
+        }
 
         return $defs;
     }
