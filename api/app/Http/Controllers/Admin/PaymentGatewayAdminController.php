@@ -95,12 +95,16 @@ class PaymentGatewayAdminController extends Controller
         }
 
         $settings["payments.{$key}.added"] = true; // saving the Add form (or editing keys) puts it on the page
+        if (! Settings::has("payments.{$key}.enabled")) {
+            // Never switched either way (Paddle's default is on): it goes live only when the admin switches it on.
+            $settings["payments.{$key}.enabled"] = false;
+        }
 
         $changed = array_map(fn ($k) => substr($k, strlen("payments.{$key}.")), Settings::set($settings, $request->user()));
         if (in_array('added', $changed, true)) {
             AdminAudit::record('payment_gateway.added', null, null, ['gateway' => $key]);
         }
-        if ($fields = array_values(array_diff($changed, ['added']))) {
+        if ($fields = array_values(array_diff($changed, ['added', 'enabled']))) {
             AdminAudit::record('payment_gateway.keys_updated', null, null, ['gateway' => $key, 'fields' => $fields]);
         }
 
@@ -147,7 +151,8 @@ class PaymentGatewayAdminController extends Controller
 
     /**
      * Customers paying with it keep it on the page whatever was saved (a checkout may complete after a Remove);
-     * otherwise added on purpose, or (never added nor removed) already set up: a key set or switched on.
+     * otherwise added on purpose, or (never added nor removed) already set up: a key set, or switched on by someone
+     * (a default doesn't count: Paddle's switch is on by default, which would put it on every fresh page).
      */
     private function added(string $key, int $live): bool
     {
@@ -158,7 +163,7 @@ class PaymentGatewayAdminController extends Controller
             return (bool) Settings::get("payments.{$key}.added");
         }
 
-        return (bool) Settings::get("payments.{$key}.enabled")
+        return (Settings::has("payments.{$key}.enabled") && (bool) Settings::get("payments.{$key}.enabled"))
             || collect(app(GatewayCredentials::class)->forAdmin($key))->contains('set', true);
     }
 

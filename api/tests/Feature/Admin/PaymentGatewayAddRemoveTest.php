@@ -49,7 +49,7 @@ class PaymentGatewayAddRemoveTest extends TestCase
         $rows = $this->rows();
 
         $this->assertTrue($rows['sslcommerz']['added'], 'keys in .env');
-        $this->assertTrue($rows['paddle']['added'], 'switched on (the default)');
+        $this->assertFalse($rows['paddle']['added'], "Paddle's switch is on by default, but nobody switched it on");
         $this->assertFalse($rows['bkash']['added']);
         $this->assertFalse($rows['eps']['added']);
         $this->assertFalse($rows['stripe']['added']);
@@ -151,5 +151,36 @@ class PaymentGatewayAddRemoveTest extends TestCase
 
         $this->assertFalse(Settings::has('payments.eps.added'));
         $this->assertFalse(AuditLog::where('action', 'payment_gateway.removed')->exists());
+    }
+
+    public function test_the_page_starts_empty_on_a_fresh_install(): void
+    {
+        config(['payments.gateways.sslcommerz' => ['sandbox' => true, 'store_id' => '', 'store_password' => '']]);
+
+        $this->assertSame([], $this->rows()->where('added', true)->keys()->all());
+    }
+
+    public function test_a_switch_someone_turned_on_counts_as_added(): void
+    {
+        Settings::put('payments.paddle.enabled', true);
+
+        $this->assertTrue($this->rows()['paddle']['added']);
+    }
+
+    public function test_adding_paddle_with_all_its_keys_leaves_it_off_until_switched_on(): void
+    {
+        $res = $this->putJson('/api/v1/admin/payment-gateways/paddle/credentials', [
+            'values' => ['api_key' => 'pdl_apikey_1234', 'webhook_secret' => 'pdl_whsec_5678', 'client_side_token' => 'test_token'],
+        ])->assertOk();
+
+        $this->assertTrue($res->json('data.added'));
+        $this->assertTrue($res->json('data.configured'));
+        $this->assertFalse($res->json('data.switched_on'));
+        $this->assertFalse($res->json('data.enabled'), 'customers do not see it yet');
+        $this->patchJson('/api/v1/admin/payment-gateways/paddle', ['enabled' => true])->assertOk()->assertJsonPath('data.enabled', true);
+
+        // Editing keys later doesn't switch it off again.
+        $this->putJson('/api/v1/admin/payment-gateways/paddle/credentials', ['values' => ['api_key' => 'pdl_apikey_9999']])
+            ->assertOk()->assertJsonPath('data.enabled', true);
     }
 }
