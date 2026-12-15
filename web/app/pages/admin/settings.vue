@@ -16,6 +16,9 @@ interface SettingsData {
   billing: {
     last_sync_at: string
     bdt_per_usd: number
+    bdt_rate_auto: boolean
+    bdt_rate_updated_at: string
+    bdt_rate_source: string
     usd_enabled: boolean
     periods: Record<'quarter' | 'half' | 'year', { enabled: boolean, discount: number }>
   }
@@ -79,9 +82,18 @@ function example(i: typeof LONGER[number]) {
   if (!pro || !d) return ''
   return `Pro: ৳${new Intl.NumberFormat('en-US').format(takaFor(pro, { interval: i, months: monthsOf(i), discount: Number(d.discount) || 0 }))}`
 }
+const rateHint = computed(() => {
+  const b = data.value?.billing
+  const base = 'Taka shown beside USD when a plan has no taka price. Nobody is charged at this rate.'
+  if (!b?.bdt_rate_auto) return `${base} Typed by hand.`
+  return b.bdt_rate_updated_at
+    ? `${base} Updated ${fmtDate(b.bdt_rate_updated_at)} from ${b.bdt_rate_source}; checked every 6 hours.`
+    : `${base} Updates within 6 hours from a daily market rate.`
+})
 function saveBilling() {
   const b = data.value!.billing
-  save('billing', { billing: { usd_enabled: b.usd_enabled, bdt_per_usd: b.bdt_per_usd, periods: b.periods } })
+  // While the rate updates itself, don't send back the rate this page loaded: it may be older than the feed's.
+  save('billing', { billing: { usd_enabled: b.usd_enabled, bdt_rate_auto: b.bdt_rate_auto, periods: b.periods, ...(b.bdt_rate_auto ? {} : { bdt_per_usd: b.bdt_per_usd }) } })
 }
 function saveSignup() {
   save('signup', { signup: { open: data.value!.signup.open, require_verification: data.value!.signup.require_verification, allowed_domains: domainsText.value.split(/[\s,]+/).filter(Boolean) } })
@@ -239,7 +251,11 @@ const err = (k: string) => errors.value[k]
         </label>
         <p class="mt-1 text-xs text-faint">Off: the pricing table shows taka only and customers pay with taka payment methods. USD is monthly or yearly only. Subscriptions already paid in USD keep working.</p>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
-          <UiField id="s-bdt-rate" label="BDT per USD (display)" hint="Taka shown beside USD when a plan has no taka price. Nobody is charged at this rate." :error="err('billing.bdt_per_usd')"><input id="s-bdt-rate" v-model.number="data.billing.bdt_per_usd" type="number" min="1" max="1000" step="0.01" class="input mt-1.5 w-full"></UiField>
+          <UiField id="s-bdt-rate" label="BDT per USD (display)" :hint="rateHint" :error="err('billing.bdt_per_usd')"><input id="s-bdt-rate" v-model.number="data.billing.bdt_per_usd" type="number" min="1" max="1000" step="0.01" class="input mt-1.5 w-full" :readonly="data.billing.bdt_rate_auto" :class="data.billing.bdt_rate_auto && 'text-muted'"></UiField>
+          <label class="flex items-center gap-3 self-center text-sm">
+            <input v-model="data.billing.bdt_rate_auto" type="checkbox" class="h-4 w-4 accent-[var(--color-signal)]">
+            Update automatically with today's rate
+          </label>
         </div>
         <button class="btn-ghost mt-4" :disabled="saving === 'billing'" @click="saveBilling">Save billing</button>
       </section>
