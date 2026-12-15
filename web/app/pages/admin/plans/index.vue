@@ -30,11 +30,12 @@ async function create() {
   } catch (e) { errors.value = toApiError(e).errors }
 }
 const paddleActive = computed(() => !!plans.value?.some(p => p.paddle_active))
+const usd = computed(() => !!plans.value?.some(p => p.usd_enabled))
 const columns = computed(() => [
   { key: 'name', label: 'Plan' },
   { key: 'limits', label: 'Limits' },
-  { key: 'month', label: 'Monthly' },
-  { key: 'year', label: 'Annual' },
+  { key: 'bdt', label: 'Taka / month' },
+  ...(usd.value ? [{ key: 'month', label: 'USD / month' }, { key: 'year', label: 'USD / year' }] : []),
   { key: 'containers_count', label: 'Containers' },
   ...(paddleActive.value ? [{ key: 'sync', label: 'Paddle' }] : []),
 ])
@@ -61,6 +62,7 @@ const columns = computed(() => [
       <template #cell-limits="{ row }">
         <span class="text-muted">{{ fmtNumber(row.request_limit) }} req · {{ row.domain_limit }} domains</span>
       </template>
+      <template #cell-bdt="{ row }">{{ fmtMinor(row.price_bdt_month, 'BDT') }}</template>
       <template #cell-month="{ row }">{{ fmtMoney(row.prices.month?.amount_cents) }}</template>
       <template #cell-year="{ row }">{{ fmtMoney(row.prices.year?.amount_cents) }}</template>
       <template #cell-sync="{ row }">

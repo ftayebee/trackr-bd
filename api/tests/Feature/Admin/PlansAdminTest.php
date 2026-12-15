@@ -187,6 +187,17 @@ class PlansAdminTest extends TestCase
         $this->assertSame(0, DB::table('notification_deliveries')->count());
     }
 
+    public function test_plan_data_says_whether_usd_is_offered(): void
+    {
+        $pro = Plan::where('code', 'pro')->first();
+        $this->getJson("/api/v1/admin/plans/{$pro->id}")->assertOk()->assertJsonPath('data.usd_enabled', true);
+
+        Settings::put('billing.usd_enabled', false);
+
+        $this->getJson("/api/v1/admin/plans/{$pro->id}")->assertOk()->assertJsonPath('data.usd_enabled', false);
+        $this->getJson('/api/v1/admin/plans')->assertOk()->assertJsonPath('data.0.usd_enabled', false);
+    }
+
     public function test_free_plan_never_gets_paddle_price(): void
     {
         $free = Plan::where('code', 'free')->first();

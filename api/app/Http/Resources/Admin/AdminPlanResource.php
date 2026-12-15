@@ -4,6 +4,7 @@ namespace App\Http\Resources\Admin;
 
 use App\Http\Resources\PlanResource;
 use App\Services\Payments\GatewayRegistry;
+use App\Support\BillingPeriods;
 use Illuminate\Http\Request;
 
 class AdminPlanResource extends PlanResource
@@ -23,6 +24,7 @@ class AdminPlanResource extends PlanResource
             'price_bdt_month' => $this->price_bdt_month === null ? null : (int) $this->price_bdt_month,
             'price_bdt_year' => $this->price_bdt_year === null ? null : (int) $this->price_bdt_year,
             'paddle_active' => $paddle,
+            'usd_enabled' => BillingPeriods::usdEnabled(),
             'paddle_sync_error' => $paddle ? $this->paddle_sync_error : null,
             'containers_count' => $this->whenCounted('containers'),
         ];

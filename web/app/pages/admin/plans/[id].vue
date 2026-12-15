@@ -135,13 +135,13 @@ async function remove() {
           </form>
         </section>
 
-        <section class="card p-6">
+        <section v-if="plan.usd_enabled" class="card p-6">
           <h2 class="font-display text-lg font-semibold">Prices (USD)</h2>
           <p class="mt-1 text-sm text-muted">Changes apply to new subscriptions. Existing subscribers keep their price.</p>
           <div v-if="plan.code === 'free'" class="mt-4 text-sm text-muted">The Free plan is never billed.</div>
           <div v-else class="mt-4 space-y-4">
             <UiField v-for="i in (['month', 'year'] as const)" :id="`price-${i}`" :key="i" :label="i === 'month' ? 'Monthly' : 'Annual'" :error="priceErrors[i]"
-              :hint="plan.prices[i]?.price_id ? `Paddle price ${plan.prices[i]!.price_id}` : (plan.prices[i] ? 'Not in Paddle yet' : 'Empty = not offered')">
+              :hint="!plan.prices[i] ? 'Empty = not offered' : !plan.paddle_active ? '' : plan.prices[i]!.price_id ? `Paddle price ${plan.prices[i]!.price_id}` : 'Not in Paddle yet'">
               <div class="mt-1.5 flex gap-2">
                 <span class="grid place-items-center px-1 text-muted">$</span>
                 <input :id="`price-${i}`" v-model="price[i]" inputmode="decimal" class="input w-full">
