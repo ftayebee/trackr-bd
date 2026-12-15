@@ -42,6 +42,7 @@ class GatewayCredentials
             'hash_key' => ['label' => 'Hash key', 'env' => 'EPS_HASH_KEY', 'config' => ['payments.gateways.eps.hash_key'], 'secret' => true],
             'merchant_id' => ['label' => 'Merchant ID', 'env' => 'EPS_MERCHANT_ID', 'config' => ['payments.gateways.eps.merchant_id'], 'secret' => false],
             'store_id' => ['label' => 'Store ID', 'env' => 'EPS_STORE_ID', 'config' => ['payments.gateways.eps.store_id'], 'secret' => false],
+            'return_base' => ['label' => 'Return address (optional, on the site EPS registered)', 'env' => 'EPS_RETURN_BASE', 'config' => ['payments.gateways.eps.return_base'], 'secret' => false],
         ],
     ];
 

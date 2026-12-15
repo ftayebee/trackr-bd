@@ -43,7 +43,7 @@ class PaymentGatewayCredentialsTest extends TestCase
 
         $this->assertSame(['App key', 'App secret', 'Username', 'Password'], $bkash['missing']);
         $this->assertSame(['app_key', 'app_secret', 'username', 'password'], array_column($bkash['fields'], 'name'));
-        $this->assertSame(['username', 'password', 'hash_key', 'merchant_id', 'store_id'], array_column($this->row('eps')['fields'], 'name'));
+        $this->assertSame(['username', 'password', 'hash_key', 'merchant_id', 'store_id', 'return_base'], array_column($this->row('eps')['fields'], 'name'));
         $this->assertSame(['api_key', 'webhook_secret', 'client_side_token'], array_column($this->row('paddle')['fields'], 'name'));
         $this->assertTrue($bkash['sandbox_switch']);
         $this->assertFalse($this->row('stripe')['sandbox_switch']);

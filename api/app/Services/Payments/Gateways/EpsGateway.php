@@ -48,6 +48,7 @@ class EpsGateway extends TakaGateway
     public function start(GatewayPaymentAttempt $attempt, Payer $payer, string $returnUrl): string
     {
         $invoice = $attempt->invoice;
+        $returnUrl = $this->throughRegisteredSite($returnUrl);
         $body = $this->json($this->api($attempt->tran_id)->post('/v1/EPSEngine/InitializeEPS', [
             'merchantId' => $this->config('merchant_id'),
             'storeId' => $this->config('store_id'),
@@ -109,6 +110,27 @@ class EpsGateway extends TakaGateway
         $this->token();
 
         return ['ok' => true, 'message' => 'EPS issued a token.'];
+    }
+
+    /** The same path and query on the return address set for EPS, if one is set; otherwise the URL as it is. */
+    private function throughRegisteredSite(string $url): string
+    {
+        $base = trim((string) $this->config('return_base'));
+        if ($base === '') {
+            return $url;
+        }
+        if (! preg_match('#^https?://#i', $base)) {
+            $base = 'https://'.$base;
+        }
+        $host = parse_url($base, PHP_URL_HOST);
+        if (! $host) {
+            return $url;
+        }
+        $origin = (parse_url($base, PHP_URL_SCHEME) ?: 'https').'://'.$host.(($port = parse_url($base, PHP_URL_PORT)) ? ":{$port}" : '');
+        $path = parse_url($url, PHP_URL_PATH) ?: '/';
+        $query = parse_url($url, PHP_URL_QUERY);
+
+        return $origin.$path.($query !== null && $query !== '' ? "?{$query}" : '');
     }
 
     private function api(string $tranId): PendingRequest

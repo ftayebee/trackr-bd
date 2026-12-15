@@ -3,6 +3,7 @@
 namespace Tests\Feature\Payments;
 
 use App\Models\GatewayPaymentAttempt;
+use App\Services\Payments\GatewayCredentials;
 use App\Services\Payments\GatewayException;
 use App\Services\Payments\Gateways\EpsGateway;
 use Illuminate\Http\Client\Request;
@@ -98,6 +99,41 @@ class EpsGatewayTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{10,40}$/', $this->gatewayAttempt('eps')->tran_id);
         // Other gateways keep the ids they already use.
         $this->assertStringStartsWith('TRK', GatewayPaymentAttempt::newTranId('sslcommerz'));
+    }
+
+    public function test_the_return_address_can_go_through_the_domain_eps_has_registered(): void
+    {
+        // EPS only accepts return addresses on the merchant's registered website; that site's subdomain points back here.
+        config(['payments.gateways.eps.return_base' => 'https://pay.example.com']);
+        $this->fake();
+
+        app(EpsGateway::class)->start($this->gatewayAttempt('eps'), $this->payer(), 'https://api.test/payments/return/123?x=1');
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/EPSEngine/InitializeEPS')
+            && $r['successUrl'] === 'https://pay.example.com/payments/return/123?x=1'
+            && $r['failUrl'] === 'https://pay.example.com/payments/return/123?x=1'
+            && $r['cancelUrl'] === 'https://pay.example.com/payments/return/123?x=1');
+    }
+
+    public function test_a_bare_host_or_trailing_slash_in_the_return_address_still_works(): void
+    {
+        config(['payments.gateways.eps.return_base' => 'pay.example.com/']);
+        $this->fake();
+
+        app(EpsGateway::class)->start($this->gatewayAttempt('eps'), $this->payer(), 'https://api.test/payments/return/123');
+
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/v1/EPSEngine/InitializeEPS')
+            && $r['successUrl'] === 'https://pay.example.com/payments/return/123');
+    }
+
+    public function test_the_return_address_is_a_setting_on_the_payment_gateways_page(): void
+    {
+        $field = GatewayCredentials::FIELDS['eps']['return_base'];
+        $this->assertFalse($field['secret']);
+        $this->assertSame(['payments.gateways.eps.return_base'], $field['config']);
+        // Optional: an empty return address never counts as a missing key.
+        config(['payments.gateways.eps.return_base' => '']);
+        $this->assertSame([], app(EpsGateway::class)->missingKeys());
     }
 
     public function test_start_without_redirect_throws_eps_message(): void
