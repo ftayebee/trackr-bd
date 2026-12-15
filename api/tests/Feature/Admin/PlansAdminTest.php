@@ -39,6 +39,7 @@ class PlansAdminTest extends TestCase
         $this->assertSame('saas', $this->paddle->sent('POST /products')[0]['tax_category']);
         $this->assertSame('pro_1', Plan::find($plan['id'])->paddle_product_id);
         $this->assertNull($plan['paddle_sync_error']);
+        $this->assertTrue($plan['paddle_active']);
     }
 
     public function test_set_price_creates_paddle_price(): void
@@ -151,6 +152,39 @@ class PlansAdminTest extends TestCase
         $this->assertSame('paddle.sync_failed', DB::table('notification_deliveries')->value('event'));
 
         $this->postJson("/api/v1/admin/plans/{$plan['id']}/sync")->assertOk()->assertJsonPath('data.paddle_sync_error', null);
+    }
+
+    public function test_paddle_switched_off_skips_sync_and_hides_old_error(): void
+    {
+        $plan = $this->newPlan();
+        Plan::find($plan['id'])->forceFill(['paddle_sync_error' => 'Paddle is not configured: set PADDLE_API_KEY in api/.env.'])->save();
+        Settings::put('payments.paddle.enabled', false);
+        $before = count($this->paddle->sent('POST /products')) + count($this->paddle->sent('POST /prices'));
+
+        $this->getJson("/api/v1/admin/plans/{$plan['id']}")->assertOk()
+            ->assertJsonPath('data.paddle_active', false)
+            ->assertJsonPath('data.paddle_sync_error', null);
+        $this->putJson("/api/v1/admin/plans/{$plan['id']}/prices/month", ['amount_cents' => 25000])->assertOk()
+            ->assertJsonPath('data.prices.month.amount_cents', 25000)
+            ->assertJsonPath('data.paddle_sync_error', null);
+        $this->postJson("/api/v1/admin/plans/{$plan['id']}/sync")->assertOk();
+        $this->postJson('/api/v1/admin/plans/sync')->assertOk();
+
+        $this->assertSame($before, count($this->paddle->sent('POST /products')) + count($this->paddle->sent('POST /prices')));
+        $this->assertNull(Plan::find($plan['id'])->paddle_sync_error);
+    }
+
+    public function test_paddle_without_keys_counts_as_off(): void
+    {
+        Queue::fake();
+        config(['services.paddle.api_key' => '']);
+
+        $plan = $this->newPlan();
+
+        $this->assertFalse($plan['paddle_active']);
+        $this->assertNull($plan['paddle_sync_error']);
+        $this->assertNull(Plan::find($plan['id'])->paddle_sync_error);
+        $this->assertSame(0, DB::table('notification_deliveries')->count());
     }
 
     public function test_free_plan_never_gets_paddle_price(): void

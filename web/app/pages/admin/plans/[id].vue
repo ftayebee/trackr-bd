@@ -100,14 +100,14 @@ async function remove() {
     <template v-else>
       <AdminPageHeader class="mt-3" :title="plan.name" :subtitle="`${plan.code} · ${plan.containers_count ?? 0} container(s)`" eyebrow="Plan">
         <template #actions>
-          <button class="btn-ghost" :disabled="busy" @click="post('/sync', 'Synced with Paddle')">Sync with Paddle</button>
+          <button v-if="plan.paddle_active" class="btn-ghost" :disabled="busy" @click="post('/sync', 'Synced with Paddle')">Sync with Paddle</button>
           <button v-if="plan.retired" class="btn-ghost" :disabled="busy" @click="post('/unretire', 'Plan available again')">Unretire</button>
           <button v-else class="btn-ghost" :disabled="busy" @click="post('/retire', 'Plan retired')">Retire</button>
           <button class="btn-ghost text-bad" :disabled="busy" @click="remove">Delete</button>
         </template>
       </AdminPageHeader>
 
-      <p v-if="plan.paddle_sync_error" class="mt-6 rounded-lg bg-bad/10 px-4 py-3 text-sm text-bad">Paddle sync failed: {{ plan.paddle_sync_error }}</p>
+      <p v-if="plan.paddle_active && plan.paddle_sync_error" class="mt-6 rounded-lg bg-bad/10 px-4 py-3 text-sm text-bad">Paddle sync failed: {{ plan.paddle_sync_error }}</p>
       <p v-if="plan.retired" class="mt-6 rounded-lg bg-surface-2 px-4 py-3 text-sm text-muted">Retired {{ fmtDate(plan.retired_at) }}. Existing containers keep it; nobody new can choose it.</p>
 
       <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">

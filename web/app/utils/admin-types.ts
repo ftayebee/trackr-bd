@@ -90,6 +90,8 @@ export interface AdminPlan extends Plan {
   retired: boolean
   retired_at: string | null
   paddle_product_id: string | null
+  /** Paddle is switched on and has its keys; Paddle sync, its status and errors only matter then. */
+  paddle_active: boolean
   paddle_sync_error: string | null
   price_bdt_month: number | null
   price_bdt_year: number | null

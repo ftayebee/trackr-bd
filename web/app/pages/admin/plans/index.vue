@@ -29,21 +29,22 @@ async function create() {
     navigateTo(`/admin/plans/${res.data.id}`)
   } catch (e) { errors.value = toApiError(e).errors }
 }
-const columns = [
+const paddleActive = computed(() => !!plans.value?.some(p => p.paddle_active))
+const columns = computed(() => [
   { key: 'name', label: 'Plan' },
   { key: 'limits', label: 'Limits' },
   { key: 'month', label: 'Monthly' },
   { key: 'year', label: 'Annual' },
   { key: 'containers_count', label: 'Containers' },
-  { key: 'sync', label: 'Paddle' },
-]
+  ...(paddleActive.value ? [{ key: 'sync', label: 'Paddle' }] : []),
+])
 </script>
 
 <template>
   <div>
     <AdminPageHeader title="Plans" subtitle="Limits, features and prices. Price changes apply to new subscriptions only.">
       <template #actions>
-        <button class="btn-ghost" :disabled="syncing" @click="syncAll">{{ syncing ? 'Syncing…' : 'Sync with Paddle' }}</button>
+        <button v-if="paddleActive" class="btn-ghost" :disabled="syncing" @click="syncAll">{{ syncing ? 'Syncing…' : 'Sync with Paddle' }}</button>
         <button class="btn-primary" @click="createOpen = true">New plan</button>
       </template>
     </AdminPageHeader>
