@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\BillingPeriods;
 use App\Support\Settings;
 
 /** Public platform facts the web app needs before sign-in: banner, sign-up, company. */
@@ -22,6 +23,7 @@ class PlatformController extends Controller
                 'whatsapp' => Settings::get('company.whatsapp') ?: null,
             ],
             'bdt_per_usd' => Settings::get('billing.bdt_per_usd'),
+            'billing' => ['usd' => BillingPeriods::usdEnabled(), 'periods' => BillingPeriods::forPublic()],
         ]);
     }
 }

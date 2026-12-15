@@ -32,7 +32,8 @@ class PlanLineupTest extends TestCase
             );
             // Taka is stored in poisha.
             $this->assertSame($bdtMonth === null ? null : $bdtMonth * 100, $plan->bdtPrice('month'), "$code bdt month");
-            $this->assertSame($bdtYear === null ? null : $bdtYear * 100, $plan->bdtPrice('year'), "$code bdt year");
+            // The stored yearly taka price (no longer charged: periods are priced from the monthly price).
+            $this->assertSame($bdtYear === null ? null : $bdtYear * 100, $plan->price_bdt_year === null ? null : (int) $plan->price_bdt_year, "$code bdt year");
             $this->assertSame($usdMonth, $plan->activePrice('month')?->amount_cents, "$code usd month");
             $this->assertSame($usdYear, $plan->activePrice('year')?->amount_cents, "$code usd year");
             $this->assertSame(1, $plan->prices()->where('interval', 'month')->where('active', true)->count(), "$code one active month price");

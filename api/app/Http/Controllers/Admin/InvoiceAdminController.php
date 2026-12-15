@@ -10,6 +10,7 @@ use App\Services\Billing\ManualInvoices;
 use App\Services\Billing\PaddleClient;
 use App\Services\Billing\PaddleException;
 use App\Support\AdminAudit;
+use App\Support\BillingPeriods;
 use App\Support\PlatformEvents;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -122,7 +123,7 @@ class InvoiceAdminController extends Controller
             'items.*.quantity' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'container_id' => ['required_if:kind,container_plan', 'nullable', 'uuid'],
             'plan' => ['required_if:kind,container_plan', 'nullable', 'string', Rule::exists('plans', 'code')],
-            'interval' => ['required_if:kind,container_plan', 'nullable', Rule::in(['month', 'year'])],
+            'interval' => ['required_if:kind,container_plan', 'nullable', Rule::in(BillingPeriods::ALL)],
         ]);
 
         try {

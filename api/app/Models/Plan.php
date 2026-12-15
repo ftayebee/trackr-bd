@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\BillingPeriods;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,12 +20,18 @@ class Plan extends Model
         return self::where('code', 'free')->firstOrFail();
     }
 
-    /** The plan's price in poisha for a taka gateway, or null when none is set. */
+    /**
+     * The plan's price in poisha for a taka gateway, or null when it has no monthly taka price. Longer periods are the
+     * monthly price × months less the period's discount (BillingPeriods), whether or not the period is still on offer,
+     * so subscriptions already on it renew.
+     */
     public function bdtPrice(string $interval): ?int
     {
-        $value = $interval === 'year' ? $this->price_bdt_year : $this->price_bdt_month;
+        if ($this->price_bdt_month === null || ! isset(BillingPeriods::MONTHS[$interval])) {
+            return null;
+        }
 
-        return $value === null ? null : (int) $value;
+        return BillingPeriods::takaPoisha((int) $this->price_bdt_month, $interval);
     }
 
     public function containers(): HasMany

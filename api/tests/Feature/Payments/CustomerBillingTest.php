@@ -37,7 +37,7 @@ class CustomerBillingTest extends TestCase
         ]);
         Settings::put('payments.bkash.enabled', true);
         Settings::put('payments.sslcommerz.enabled', true);
-        // Fixture taka prices (poisha), month only: these tests check what happens without a yearly taka price.
+        // Fixture taka prices (poisha); longer periods are worked out from the monthly price.
         Plan::where('code', 'pro')->update(['price_bdt_month' => 250000, 'price_bdt_year' => null]);
         Plan::where('code', 'business')->update(['price_bdt_month' => 500000, 'price_bdt_year' => null]);
         [$this->owner, $this->ws] = $this->userWithWorkspace();
@@ -76,7 +76,7 @@ class CustomerBillingTest extends TestCase
         $this->assertSame('BDT', $res->json('gateways.1.currency'));
         $this->assertSame('invoice', $res->json('gateways.1.renews'));
         $pro = collect($res->json('available'))->firstWhere('code', 'pro');
-        $this->assertSame(['month' => 250000, 'year' => null], $pro['bdt']);
+        $this->assertSame(['month' => 250000, 'quarter' => 712500, 'half' => 1350000, 'year' => 2490000], $pro['bdt']);
         $this->assertNull($res->json('local'));
     }
 

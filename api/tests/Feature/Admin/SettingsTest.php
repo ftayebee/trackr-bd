@@ -66,15 +66,15 @@ class SettingsTest extends TestCase
     {
         $plans = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->keyBy('code');
 
-        // Seeded plans carry admin taka prices, which win.
-        $this->assertSame(['month' => 999, 'year' => 9990], $plans['pro']['bdt']);
-        $this->assertSame(['month' => 4999, 'year' => 49990], $plans['business']['bdt']);
-        $this->assertSame(['month' => 0, 'year' => 0], $plans['free']['bdt']);
+        // Seeded plans carry admin taka prices, which win; longer periods are monthly × months less their discount.
+        $this->assertSame(['month' => 999, 'quarter' => 2847, 'half' => 5395, 'year' => 9950], $plans['pro']['bdt']);
+        $this->assertSame(['month' => 4999, 'quarter' => 14247, 'half' => 26995, 'year' => 49790], $plans['business']['bdt']);
+        $this->assertSame(['month' => 0, 'quarter' => null, 'half' => null, 'year' => 0], $plans['free']['bdt'], 'Free has no taka price, only $0 at the rate');
 
         // Without one, dollars at the rate, to the nearest ৳10.
         Plan::where('code', 'pro')->update(['price_bdt_month' => null, 'price_bdt_year' => null]);
         $pro = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->firstWhere('code', 'pro');
-        $this->assertSame(['month' => 1100, 'year' => 10980], $pro['bdt'], '9 × 122 = 1098 → 1100');
+        $this->assertSame(['month' => 1100, 'quarter' => null, 'half' => null, 'year' => 10980], $pro['bdt'], '9 × 122 = 1098 → 1100; no USD price for 3 or 6 months');
         Settings::set(['billing.bdt_per_usd' => 121.5]);
         $this->assertSame(1090, BdtPrice::for(Plan::where('code', 'pro')->first(), 'month'), '9 × 121.5 = 1093.5 → 1090');
         Plan::where('code', 'pro')->first()->prices()->update(['active' => false]);
@@ -87,7 +87,7 @@ class SettingsTest extends TestCase
 
         $pro = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->firstWhere('code', 'pro');
 
-        $this->assertSame(['month' => 2500, 'year' => 10980], $pro['bdt'], 'the year has no admin price: $90 × 122');
+        $this->assertSame(['month' => 2500, 'quarter' => 7125, 'half' => 13500, 'year' => 24900], $pro['bdt'], 'every period comes from the monthly taka price');
         $this->assertSame(2500, BdtPrice::for(Plan::where('code', 'pro')->first(), 'month'));
     }
 
@@ -190,6 +190,12 @@ class SettingsTest extends TestCase
             'signup_open' => true,
             'company' => ['name' => 'Trackr Ltd', 'support_email' => 'help@trackr.test', 'whatsapp' => null],
             'bdt_per_usd' => 122,
+            'billing' => ['usd' => true, 'periods' => [
+                ['interval' => 'month', 'months' => 1, 'discount' => 0],
+                ['interval' => 'quarter', 'months' => 3, 'discount' => 5],
+                ['interval' => 'half', 'months' => 6, 'discount' => 10],
+                ['interval' => 'year', 'months' => 12, 'discount' => 17],
+            ]],
         ]);
     }
 

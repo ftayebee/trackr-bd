@@ -2,7 +2,6 @@
 
 namespace App\Services\Payments;
 
-use App\Services\Billing\PlanNotices;
 use App\Models\Container;
 use App\Models\GatewayInvoice;
 use App\Models\GatewayPaymentAttempt;
@@ -12,7 +11,9 @@ use App\Notifications\InvoiceIssued;
 use App\Notifications\InvoiceOverdue;
 use App\Notifications\PaymentReceived;
 use App\Services\Billing\ContainerPlans;
+use App\Services\Billing\PlanNotices;
 use App\Services\Payments\Gateways\StripeGateway;
+use App\Support\BillingPeriods;
 use App\Support\Money;
 use App\Support\PlatformEvents;
 use Illuminate\Support\Carbon;
@@ -415,7 +416,7 @@ class LocalBilling
         return GatewayInvoice::create([
             'gateway_subscription_id' => $sub->id, 'workspace_id' => $sub->workspace_id, 'container_id' => $sub->container_id,
             'plan_id' => $plan->id, 'interval' => $interval, 'currency' => $sub->currency, 'amount_minor' => $amount, 'status' => 'open',
-            'period_start' => $start, 'period_end' => $interval === 'year' ? $start->copy()->addYear() : $start->copy()->addMonth(),
+            'period_start' => $start, 'period_end' => $start->copy()->addMonths(BillingPeriods::months($interval)),
             'due_at' => $due,
         ]);
     }

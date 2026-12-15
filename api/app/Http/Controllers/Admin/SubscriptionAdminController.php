@@ -12,6 +12,7 @@ use App\Services\Billing\SubscriptionManager;
 use App\Services\Billing\SubscriptionMapper;
 use App\Services\Billing\SubscriptionPresenter;
 use App\Support\AdminAudit;
+use App\Support\BillingPeriods;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -52,7 +53,7 @@ class SubscriptionAdminController extends Controller
     {
         $data = $request->validate([
             'plan' => ['required', 'string', Rule::exists('plans', 'code')],
-            'interval' => ['required_unless:plan,free', 'nullable', Rule::in(['month', 'year'])],
+            'interval' => ['required_unless:plan,free', 'nullable', Rule::in(BillingPeriods::ALL)],
             'proration' => ['required', Rule::in(['now', 'next_period'])],
         ]);
         $container = $this->container($subscription);

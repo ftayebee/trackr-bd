@@ -7,6 +7,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Support\BillingPeriods;
 use App\Support\PlatformEvents;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
@@ -95,8 +96,16 @@ class CreateNewUser implements CreatesNewUsers
         $interval = $input['interval'] ?? 'month';
         $currency = $input['currency'] ?? 'BDT';
         if (! is_string($code) || ! is_string($interval) || ! is_string($currency)
-            || ! in_array($interval, ['month', 'year'], true) || ! in_array($currency, ['BDT', 'USD'], true)) {
+            || ! in_array($interval, BillingPeriods::ALL, true) || ! in_array($currency, ['BDT', 'USD'], true)) {
             return null;
+        }
+        // While USD is switched off the customer pays in taka; USD has no 3- or 6-month periods.
+        if ($currency === 'USD' && ! BillingPeriods::usdEnabled()) {
+            $currency = 'BDT';
+        }
+        $offered = $currency === 'BDT' ? BillingPeriods::enabled() : BillingPeriods::USD;
+        if (! in_array($interval, $offered, true)) {
+            $interval = 'month';
         }
         $buyable = Plan::where('code', $code)->where('code', '!=', 'free')->where('public', true)->whereNull('retired_at')->exists();
 

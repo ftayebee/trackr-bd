@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PlanResource;
-use App\Support\BdtPrice;
 use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\GatewaySubscription;
@@ -18,6 +17,8 @@ use App\Services\Payments\GatewayRegistry;
 use App\Services\Payments\Gateways\StripeGateway;
 use App\Services\Payments\LocalBilling;
 use App\Services\Payments\Payer;
+use App\Support\BdtPrice;
+use App\Support\BillingPeriods;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -50,17 +51,18 @@ class BillingController extends Controller
         if ($container->liveSubscription() || $container->gatewaySubscription()) {
             return response()->json(['error' => 'already_subscribed', 'message' => 'This container already has a subscription. Change its plan instead.'], 409);
         }
-        if (! $this->gateways->enabled($gateway)) {
+        if (! $this->offered($gateway)) {
             throw ValidationException::withMessages(['gateway' => 'This payment method is not available.']);
         }
         if ($gateway === 'paddle') {
-            [$plan, $interval] = $this->validated($request, requireInterval: true);
+            [$plan, $interval] = $this->validated($request, requireInterval: true, intervals: BillingPeriods::USD);
 
             return $this->paddle(fn () => response()->json($this->subscriptions->checkout($container->load('workspace.owner'), $plan, $interval)));
         }
 
         $plan = Plan::where('code', $request->validate(['plan' => ['required', 'string', Rule::exists('plans', 'code')]])['plan'])->firstOrFail();
-        $interval = $request->validate(['interval' => ['required', Rule::in(['month', 'year'])]])['interval'];
+        $intervals = $this->gateways->get($gateway)->currency() === 'BDT' ? BillingPeriods::enabled() : BillingPeriods::USD;
+        $interval = $request->validate(['interval' => ['required', Rule::in($intervals)]])['interval'];
         $container->load('workspace.owner');
 
         return $this->gateway(function () use ($request, $container, $plan, $interval, $gateway) {
@@ -76,8 +78,10 @@ class BillingController extends Controller
     public function changePlan(Request $request, Container $container)
     {
         $this->authorize('manageBilling', $container);
-        [$plan, $interval] = $this->validated($request, requireInterval: false);
-        if ($local = $container->gatewaySubscription()) {
+        $local = $container->gatewaySubscription();
+        [$plan, $interval] = $this->validated($request, requireInterval: false,
+            intervals: $local?->currency === 'BDT' ? BillingPeriods::enabled() : BillingPeriods::USD);
+        if ($local) {
             return $this->gateway(function () use ($request, $container, $local, $plan, $interval) {
                 $this->changeLocal($local, $container, $plan, $interval);
                 AuditLog::record('subscription.changed', $container, $container->workspace, ['plan' => $plan->code, 'interval' => $interval, 'gateway' => $local->gateway]);
@@ -171,15 +175,15 @@ class BillingController extends Controller
             'gateways' => array_map(fn (string $key) => [
                 'key' => $key, 'label' => $this->gateways->get($key)->label(),
                 'currency' => $this->gateways->get($key)->currency(), 'renews' => $this->gateways->get($key)->renews(),
-            ], [...$this->gateways->enabledFor('USD'), ...$this->gateways->enabledFor('BDT')]),
+            ], array_values(array_filter([...$this->gateways->enabledFor('USD'), ...$this->gateways->enabledFor('BDT')], $this->offered(...)))),
             'local' => $local ? $this->localState($local) : null,
             'billing_phone' => $container->workspace->billing_phone,
             'available' => Plan::with('activePrices')->where('public', true)->whereNull('retired_at')->orderBy('sort')->get()
                 ->map(fn (Plan $p) => [
                     'code' => $p->code, 'name' => $p->name, 'request_limit' => $p->request_limit, 'domain_limit' => $p->domain_limit,
                     'features' => $p->features ?? [], 'prices' => PlanResource::prices($p),
-                    'bdt' => ['month' => $p->bdtPrice('month'), 'year' => $p->bdtPrice('year')], // poisha: what taka checkout charges
-                    'bdt_estimate' => BdtPrice::both($p), // whole taka shown beside USD: the admin's taka price, else USD at the display rate
+                    'bdt' => collect(BillingPeriods::enabled())->mapWithKeys(fn ($i) => [$i => $p->bdtPrice($i)])->all(), // poisha: what taka checkout charges
+                    'bdt_estimate' => BdtPrice::all($p), // whole taka shown beside USD: the admin's taka price, else USD at the display rate
                 ])
                 ->all(),
         ];
@@ -270,12 +274,22 @@ class BillingController extends Controller
         }
     }
 
-    /** @return array{0: Plan, 1: ?string} */
-    private function validated(Request $request, bool $requireInterval): array
+    /** A gateway new customers can pay with: switched on and set up, and not USD while USD is switched off. */
+    private function offered(string $gateway): bool
+    {
+        return $this->gateways->enabled($gateway)
+            && ($this->gateways->get($gateway)->currency() === 'BDT' || BillingPeriods::usdEnabled());
+    }
+
+    /**
+     * @param  list<string>  $intervals  the billing periods allowed here
+     * @return array{0: Plan, 1: ?string}
+     */
+    private function validated(Request $request, bool $requireInterval, array $intervals): array
     {
         $data = $request->validate([
             'plan' => ['required', 'string', Rule::exists('plans', 'code')],
-            'interval' => [$requireInterval ? 'required' : 'required_unless:plan,free', 'nullable', Rule::in(['month', 'year'])],
+            'interval' => [$requireInterval ? 'required' : 'required_unless:plan,free', 'nullable', Rule::in($intervals)],
         ]);
 
         return [Plan::where('code', $data['plan'])->firstOrFail(), $data['interval'] ?? null];

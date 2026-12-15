@@ -3,10 +3,11 @@
 namespace App\Notifications;
 
 use App\Models\GatewayInvoice;
+use App\Notifications\Messages\TrackrMailMessage;
+use App\Support\BillingPeriods;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Notifications\Notification;
 
 class InvoiceIssued extends Notification implements ShouldQueue
@@ -30,11 +31,11 @@ class InvoiceIssued extends Notification implements ShouldQueue
 
         return (new TrackrMailMessage)->greetingFor($notifiable)
             ->subject("Invoice {$invoice->number}: {$amount}")
-            ->line("Here's the invoice for the next {$invoice->interval} of your {$invoice->plan->name} plan. Please pay it by ".$invoice->due_at->toFormattedDateString().'.')
+            ->line("Here's the invoice for the next period of your {$invoice->plan->name} plan. Please pay it by ".$invoice->due_at->toFormattedDateString().'.')
             ->summary(array_filter([
                 'Invoice' => $invoice->number,
                 'Container' => $invoice->container?->name,
-                'Plan' => "{$invoice->plan->name} (".($invoice->interval === 'year' ? 'yearly' : 'monthly').')',
+                'Plan' => "{$invoice->plan->name} (".BillingPeriods::label($invoice->interval).')',
                 'Period' => $invoice->period_start->toFormattedDateString().' to '.$invoice->period_end->toFormattedDateString(),
                 'Amount due' => $amount,
                 'Due by' => $invoice->due_at->toFormattedDateString(),

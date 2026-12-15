@@ -27,9 +27,9 @@ class BdtPrice
         return (int) (round($price->amount_cents / 100 * (float) Settings::get('billing.bdt_per_usd') / 10) * 10);
     }
 
-    /** @return array{month: ?int, year: ?int} */
-    public static function both(Plan $plan): array
+    /** @return array<string, ?int> whole taka for each period on offer (BillingPeriods::enabled), shortest first */
+    public static function all(Plan $plan): array
     {
-        return ['month' => self::for($plan, 'month'), 'year' => self::for($plan, 'year')];
+        return collect(BillingPeriods::enabled())->mapWithKeys(fn ($i) => [$i => self::for($plan, $i)])->all();
     }
 }

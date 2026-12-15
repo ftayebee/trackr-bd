@@ -22,7 +22,7 @@ class PlanResource extends JsonResource
             'replicas' => $this->replicas,
             'features' => $this->features ?? [],
             'prices' => self::prices($this->resource),
-            'bdt' => BdtPrice::both($this->resource),
+            'bdt' => BdtPrice::all($this->resource),
         ];
     }
 
