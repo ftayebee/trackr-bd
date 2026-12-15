@@ -190,3 +190,12 @@ test('a paid plan button signs up with the chosen plan, period and currency; Fre
   await page.getByRole('radio', { name: '$ USD' }).click()
   await expect(pro).toHaveAttribute('href', '/register?plan=pro&interval=year&currency=USD')
 })
+
+test('the register page names the plan picked on the pricing table', async ({ page }) => {
+  await page.goto('/register?plan=plus&interval=month&currency=BDT')
+  await expect(page.getByText('You chose Plus · ৳1,999/month')).toBeVisible()
+  await expect(page.getByText('Free plan, no card.')).toHaveCount(0)
+
+  await page.goto('/register')
+  await expect(page.getByText('Free plan, no card.')).toBeVisible()
+})

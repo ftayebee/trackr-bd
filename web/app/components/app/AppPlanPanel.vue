@@ -11,6 +11,7 @@ const props = defineProps<{ containerId: string, usage?: Usage }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const toast = useToast()
+const auth = useAuth()
 const route = useRoute()
 const router = useRouter()
 const { openCheckout } = usePaddle()
@@ -40,6 +41,7 @@ onMounted(async () => {
     if (outcome === 'paid') {
       toast.ok('Payment received')
       if (!subscribed.value) await waitForPlan(null)
+      else if (auth.user?.intended_plan) auth.fetchMe()
     } else if (outcome === 'canceled') {
       toast.info('Payment canceled. Nothing was charged.')
     } else {
@@ -117,6 +119,7 @@ async function waitForPlan(code: string | null) {
     if (code ? billing.value?.plan.code === code : subscribed.value) {
       waitingFor.value = null
       toast.ok(`Now on ${billing.value.plan.name}`)
+      if (auth.user?.intended_plan) auth.fetchMe() // the plan chosen at sign-up is paid for: drop its reminder
       emit('changed')
       return
     }

@@ -28,6 +28,8 @@ const stats = computed(() => {
   }
 })
 watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { immediate: true })
+// The account loads once per visit; while a "finish paying" reminder shows, re-check it, as a payment may have landed since.
+onMounted(() => { if (auth.user?.intended_plan) auth.fetchMe() })
 </script>
 
 <template>

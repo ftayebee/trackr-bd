@@ -42,7 +42,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * The paid plan picked on the pricing table before sign-up, while it still needs paying for:
-     * once any container in the customer's workspaces is on a paid plan, the reminder ends.
+     * once any container in the customer's workspaces is on a paid plan, it is cleared for good.
      *
      * @return array{plan: string, interval: string, currency: string}|null
      */
@@ -55,7 +55,14 @@ class User extends Authenticatable implements MustVerifyEmail
             ->whereHas('plan', fn ($q) => $q->where('code', '!=', 'free'))
             ->exists();
 
-        return $paid ? null : $this->intended_plan;
+        if ($paid) {
+            // Paid: the choice is done with. Forget it, so a plan that ends later never brings the reminder back.
+            $this->forceFill(['intended_plan' => null])->saveQuietly();
+
+            return null;
+        }
+
+        return $this->intended_plan;
     }
 
     public function workspaces(): BelongsToMany

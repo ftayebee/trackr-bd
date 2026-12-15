@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { normalizeSite } from '~/utils/landing/site'
-import { afterSignupPath, intentFromQuery } from '~/utils/plan-intent'
+import { afterSignupPath, intentFromQuery, intentSummary } from '~/utils/plan-intent'
 
 definePageMeta({ layout: 'auth', middleware: 'guest' })
 useSeoMeta({ title: 'Create account · Trackr' })
@@ -15,6 +15,7 @@ const parsedSite = normalizeSite(rawSite)
 const site = parsedSite.ok ? parsedSite.site : ''
 // The paid plan picked on the pricing table: saved on the account, paid for right after the first container.
 const intent = intentFromQuery(route.query)
+const chosen = intent ? intentSummary(intent) : null
 const platform = usePlatform()
 onMounted(() => platform.load())
 const closed = computed(() => platform.info.value?.signup_open === false)
@@ -37,7 +38,8 @@ async function submit() {
 <template>
   <div class="card p-7">
     <h1 class="font-display text-2xl font-semibold">Create your account</h1>
-    <p class="mt-1 text-sm text-muted">Free plan, no card. No overage charges.</p>
+    <p v-if="chosen" class="mt-1 text-sm text-muted">You chose <strong class="text-fg">{{ chosen }}</strong>. Create your account and your first container, then pay. No overage charges.</p>
+    <p v-else class="mt-1 text-sm text-muted">Free plan, no card. No overage charges.</p>
     <p v-if="closed" class="mt-4 rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
       Sign-up is closed right now. If a workspace invited you, use the email address the invitation was sent to.
     </p>

@@ -79,6 +79,20 @@ class IntendedPlanTest extends TestCase
         $this->actingAs($user)->getJson('/api/v1/me')->assertJsonPath('user.intended_plan', null);
     }
 
+    public function test_paying_ends_the_reminder_for_good(): void
+    {
+        [$user, $workspace] = $this->userWithWorkspace();
+        $user->forceFill(['intended_plan' => ['plan' => 'pro', 'interval' => 'month', 'currency' => 'BDT']])->save();
+        $container = $this->makeContainer($workspace, plan: 'pro');
+
+        $this->actingAs($user)->getJson('/api/v1/me')->assertJsonPath('user.intended_plan', null);
+
+        // Months later the plan ends and the container is back on Free: no "finish paying" again.
+        $container->update(['plan_id' => Plan::where('code', 'free')->value('id')]);
+        $this->actingAs($user)->getJson('/api/v1/me')->assertJsonPath('user.intended_plan', null);
+        $this->assertNull($user->fresh()->intended_plan);
+    }
+
     public function test_stay_on_free_clears_it(): void
     {
         [$user] = $this->userWithWorkspace();
