@@ -1,13 +1,14 @@
 import { PLANS, shownPrice, type CatalogPrices } from '~/data/landing/plans'
+import { perPeriod, type BillingPeriod } from '~/utils/billing-periods'
 
 /**
  * The paid plan a visitor picked on the pricing table, carried through sign-up so the first container
  * goes straight into checkout for it. The API keeps it on the account (user.intended_plan), so it
  * survives the verification link being opened on another device.
  */
-export type PlanIntent = { plan: string, interval: 'month' | 'year', currency: 'BDT' | 'USD' }
+export type PlanIntent = { plan: string, interval: BillingPeriod, currency: 'BDT' | 'USD' }
 
-const INTERVALS = ['month', 'year'] as const
+const INTERVALS: readonly BillingPeriod[] = ['month', 'quarter', 'half', 'year']
 const CURRENCIES = ['BDT', 'USD'] as const
 const PLAN_CODE = /^[a-z0-9_-]{1,32}$/
 
@@ -42,10 +43,10 @@ export function methodForCurrency(gateways: { key: string, currency: string }[],
   return (gateways.find(g => g.currency === currency) ?? gateways[0])?.key ?? null
 }
 
-/** "Pro · ৳999/month" or "Pro · ৳9,990/year" for the chosen plan, live prices first; null for a plan we don't list. */
+/** "Pro · ৳999/month", "Pro · ৳2,847/3 months" or "Pro · ৳9,950/year", live prices first; null for a plan we don't list. */
 export function intentSummary(intent: PlanIntent, catalog?: CatalogPrices): string | null {
   const p = PLANS.find(x => x.code === intent.plan)
   if (!p) return null
   const shown = shownPrice(p, intent.currency, intent.interval, catalog)
-  return intent.interval === 'year' ? `${p.name} · ${shown.billedYearly ?? shown.perMonth}/year` : `${p.name} · ${shown.perMonth}/month`
+  return `${p.name} · ${shown.billed ?? shown.perMonth}/${perPeriod(intent.interval)}`
 }

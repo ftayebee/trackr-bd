@@ -1,9 +1,13 @@
+import type { PeriodInfo } from '~/utils/billing-periods'
+
 export interface PlatformInfo {
   maintenance: { enabled: boolean, message: string }
   signup_open: boolean
   company: { name: string, support_email: string, whatsapp: string | null }
   /** Display rate for taka prices beside USD. */
   bdt_per_usd: number
+  /** Whether USD is offered, and the taka billing periods on offer with their discounts. */
+  billing?: { usd: boolean, periods: PeriodInfo[] }
 }
 
 /** Public platform facts (maintenance banner, sign-up open), fetched once per page load. */

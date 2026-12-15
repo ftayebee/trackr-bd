@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { BillingPeriod } from '~/utils/billing-periods'
 import type { AdminPlan, AdminSubscription } from '~/utils/admin-types'
 
 const props = defineProps<{ sub: AdminSubscription, compact?: boolean }>()
@@ -9,7 +10,7 @@ const busy = ref(false)
 const changeOpen = ref(false)
 const cancelOpen = ref(false)
 const plans = ref<AdminPlan[]>([])
-const change = reactive({ plan: '', interval: 'month' as 'month' | 'year', proration: 'now' as 'now' | 'next_period' })
+const change = reactive({ plan: '', interval: 'month' as BillingPeriod, proration: 'now' as 'now' | 'next_period' })
 const cancelWhen = ref<'now' | 'period_end'>('period_end')
 const errors = ref<Record<string, string[]>>({})
 
@@ -61,7 +62,9 @@ async function call(path: string, body: Record<string, unknown> | null, done: st
         <UiField v-if="change.plan !== 'free'" id="sub-interval" label="Interval" :error="errors.interval">
           <select id="sub-interval" v-model="change.interval" class="input mt-1.5 w-full">
             <option value="month">Monthly</option>
-            <option value="year">Annual</option>
+            <option value="quarter">3 months (taka only)</option>
+            <option value="half">6 months (taka only)</option>
+            <option value="year">Yearly</option>
           </select>
         </UiField>
         <fieldset v-if="change.plan !== 'free'">

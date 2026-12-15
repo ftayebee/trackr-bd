@@ -27,6 +27,7 @@ describe('reading the choice back from the address', () => {
     expect(intentFromQuery({})).toBeNull()
     expect(intentFromQuery({ plan: 'free' })).toBeNull()
     expect(intentFromQuery({ plan: 'pro', interval: 'week' })).toBeNull()
+    expect(intentFromQuery({ plan: 'pro', interval: 'half' })).toEqual({ plan: 'pro', interval: 'half', currency: 'BDT' })
     expect(intentFromQuery({ plan: 'pro', currency: 'EUR' })).toBeNull()
     expect(intentFromQuery({ plan: ['pro'] })).toBeNull()
     expect(intentFromQuery({ plan: 'PRO<script>' })).toBeNull()
@@ -80,7 +81,8 @@ describe('payment method for the chosen currency', () => {
 describe('the note naming the chosen plan', () => {
   it('names the plan and its price for the period', () => {
     expect(intentSummary({ plan: 'pro', interval: 'month', currency: 'BDT' })).toBe('Pro · ৳999/month')
-    expect(intentSummary({ plan: 'pro', interval: 'year', currency: 'BDT' })).toBe('Pro · ৳9,990/year')
+    expect(intentSummary({ plan: 'pro', interval: 'year', currency: 'BDT' })).toBe('Pro · ৳9,950/year')
+    expect(intentSummary({ plan: 'pro', interval: 'quarter', currency: 'BDT' })).toBe('Pro · ৳2,847/3 months')
     expect(intentSummary({ plan: 'plus', interval: 'month', currency: 'USD' })).toBe('Plus · $19/month')
   })
 

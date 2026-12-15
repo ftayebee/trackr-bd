@@ -261,7 +261,7 @@ const tone: Record<string, string> = { active: 'text-ok', paid: 'text-ok', past_
           <NuxtLink :to="`/admin/customers/${row.workspace.id}`" class="font-medium hover:text-signal">{{ row.workspace.name }}</NuxtLink>
           <p class="text-xs text-muted">{{ row.container ? `${row.container.name}${row.container.deleted ? ' (deleted)' : ''}` : '—' }}</p>
         </template>
-        <template #cell-plan="{ row }">{{ row.plan.name }} <span class="text-xs text-muted">{{ fmtMinor(row.amount_minor, row.currency) }}/{{ row.interval === 'year' ? 'yr' : 'mo' }}</span></template>
+        <template #cell-plan="{ row }">{{ row.plan.name }} <span class="text-xs text-muted">{{ fmtMinor(row.amount_minor, row.currency) }} / {{ perPeriod(row.interval) }}</span></template>
         <template #cell-gateway="{ row }">{{ row.gateway }}</template>
         <template #cell-status="{ row }">
           <span :class="tone[row.status] ?? 'text-faint'">{{ row.status.replace('_', ' ') }}</span>
@@ -273,7 +273,7 @@ const tone: Record<string, string> = { active: 'text-ok', paid: 'text-ok', past_
 
       <AdminTable v-else class="mt-4" :columns="invoiceColumns" :rows="invoices" :meta="list.meta.value" :loading="list.loading.value"
         empty="No invoices through these gateways yet. Paddle invoices are under Invoices." @page="list.setPage">
-        <template #cell-number="{ row }"><span class="font-mono text-xs">{{ row.number }}</span><p class="text-xs text-muted">{{ row.plan.name }} · {{ row.interval === 'year' ? 'annual' : 'monthly' }}</p></template>
+        <template #cell-number="{ row }"><span class="font-mono text-xs">{{ row.number }}</span><p class="text-xs text-muted">{{ row.plan.name }} · {{ periodLabel(row.interval).toLowerCase() }}</p></template>
         <template #cell-customer="{ row }">
           <NuxtLink :to="`/admin/customers/${row.workspace.id}`" class="font-medium hover:text-signal">{{ row.workspace.name }}</NuxtLink>
           <p class="text-xs text-muted">{{ row.container ? `${row.container.name}${row.container.deleted ? ' (deleted)' : ''}` : '—' }}</p>

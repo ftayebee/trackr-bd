@@ -12,7 +12,7 @@ const form = reactive({ name: '', request_limit: 0, domain_limit: 0, log_retenti
 const errors = ref<Record<string, string[]>>({})
 const price = reactive({ month: '' as string, year: '' as string })
 const priceErrors = ref<Record<string, string[]>>({})
-const bdt = reactive({ month: '' as string, year: '' as string })
+const bdt = reactive({ month: '' as string })
 const bdtErrors = ref<Record<string, string[]>>({})
 
 const base = computed(() => `/api/v1/admin/plans/${route.params.id}`)
@@ -24,7 +24,6 @@ function set(p: AdminPlan) {
   price.month = p.prices.month ? String(p.prices.month.amount_cents / 100) : ''
   price.year = p.prices.year ? String(p.prices.year.amount_cents / 100) : ''
   bdt.month = p.price_bdt_month !== null ? String(p.price_bdt_month / 100) : ''
-  bdt.year = p.price_bdt_year !== null ? String(p.price_bdt_year / 100) : ''
 }
 onMounted(async () => {
   try { set((await api<{ data: AdminPlan }>(base.value)).data) } catch (e) { error.value = toApiError(e).message }
@@ -55,7 +54,7 @@ async function savePrice(interval: 'month' | 'year') {
     toast.ok('Price saved')
   } catch (e) { priceErrors.value = { [interval]: Object.values(toApiError(e).errors)[0] ?? [toApiError(e).message] } } finally { busy.value = false }
 }
-async function saveBdt(interval: 'month' | 'year') {
+async function saveBdt(interval: 'month') {
   bdtErrors.value = {}
   const raw = bdt[interval].trim()
   const poisha = raw === '' ? null : Math.round(Number(raw) * 100)
@@ -63,7 +62,7 @@ async function saveBdt(interval: 'month' | 'year') {
     bdtErrors.value = { [interval]: ['Enter an amount in taka, or leave it empty.'] }
     return
   }
-  const field = interval === 'month' ? 'price_bdt_month' : 'price_bdt_year'
+  const field = 'price_bdt_month'
   if (poisha === (plan.value?.[field] ?? null)) return
   busy.value = true
   try {
@@ -154,10 +153,10 @@ async function remove() {
 
         <section class="card p-6">
           <h2 class="font-display text-lg font-semibold">Prices (BDT)</h2>
-          <p class="mt-1 text-sm text-muted">What bKash, SSLCommerz and EPS charge per period. A renewal invoice uses the price on the day it is issued.</p>
+          <p class="mt-1 text-sm text-muted">What bKash, SSLCommerz and EPS charge per month. 3-month, 6-month and yearly prices are this × months, less the discounts in <NuxtLink to="/admin/settings" class="text-signal hover:underline">Settings → Billing</NuxtLink>. A renewal invoice uses the price on the day it is issued.</p>
           <div v-if="plan.code === 'free'" class="mt-4 text-sm text-muted">The Free plan is never billed.</div>
           <div v-else class="mt-4 space-y-4">
-            <UiField v-for="i in (['month', 'year'] as const)" :id="`bdt-${i}`" :key="i" :label="i === 'month' ? 'Monthly' : 'Annual'" :error="bdtErrors[i]"
+            <UiField v-for="i in (['month'] as const)" :id="`bdt-${i}`" :key="i" label="Monthly" :error="bdtErrors[i]"
               hint="Empty = not offered in taka">
               <div class="mt-1.5 flex gap-2">
                 <span class="grid place-items-center px-1 text-muted">৳</span>

@@ -1,3 +1,5 @@
+import type { BillingPeriod } from '~/utils/billing-periods'
+
 import type { AuditEntry, Container, ContainerStatus, Domain, Invoice, Plan, Region, Role, Usage } from './types'
 
 export interface AdminUser {
@@ -52,7 +54,7 @@ export interface AdminSubscription {
   paddle_id: string
   status: string
   plan: { code: string, name: string } | null
-  interval: 'month' | 'year' | null
+  interval: BillingPeriod | null
   amount_cents: number | null
   mrr_cents: number
   next_billed_at: string | null
@@ -138,7 +140,7 @@ export interface AdminGatewaySubscription {
   status: 'pending' | 'active' | 'past_due' | 'canceled' | 'ended'
   currency: string
   amount_minor: number
-  interval: 'month' | 'year'
+  interval: BillingPeriod
   plan: { code: string, name: string }
   workspace: GatewayRef
   container: { id: string, name: string, deleted: boolean } | null
@@ -155,7 +157,7 @@ export interface AdminGatewayInvoice {
   status: 'open' | 'paid' | 'void' | 'paid_late'
   currency: string
   amount_minor: number
-  interval: 'month' | 'year'
+  interval: BillingPeriod
   plan: { code: string, name: string }
   workspace: GatewayRef
   container: { id: string, name: string, deleted: boolean } | null

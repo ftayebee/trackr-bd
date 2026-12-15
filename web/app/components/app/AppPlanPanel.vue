@@ -2,6 +2,7 @@
 import type { BillingPlanOption, CheckoutParams, ContainerBilling, Usage } from '~/utils/types'
 import { supportLinks } from '~/utils/support'
 import { intentFromQuery, methodForCurrency } from '~/utils/plan-intent'
+import { periodLabel, periodsFor, perPeriod, type BillingPeriod } from '~/utils/billing-periods'
 
 const platformInfo = usePlatform()
 onMounted(() => platformInfo.load())
@@ -19,7 +20,7 @@ const billing = ref<ContainerBilling | null>(null)
 const busy = ref(false)
 const pickerOpen = ref(false)
 const cancelOpen = ref(false)
-const interval = ref<'month' | 'year'>('month')
+const interval = ref<BillingPeriod>('month')
 const waitingFor = ref<string | null>(null)
 const method = ref('paddle')
 const phone = ref('')
@@ -56,13 +57,18 @@ const subscribed = computed(() => !!billing.value?.status || !!local.value)
 const currency = computed<'USD' | 'BDT'>(() => {
   if (local.value) return local.value.currency
   if (billing.value?.status) return 'USD'
-  return billing.value?.gateways.find(g => g.key === method.value)?.currency ?? 'USD'
+  return billing.value?.gateways.find(g => g.key === method.value)?.currency
+    ?? (platformInfo.info.value?.billing?.usd === false ? 'BDT' : 'USD')
 })
 const methods = computed(() => billing.value?.gateways ?? [])
 const needsPhone = computed(() => !subscribed.value && currency.value === 'BDT' && !billing.value?.billing_phone)
 const cancelAt = computed(() => billing.value?.cancel_at ?? (local.value?.cancel_at_period_end ? local.value.period_end : null))
+/** Taka: the periods the admin offers; USD: monthly or yearly. */
+const periods = computed(() => periodsFor(currency.value, platformInfo.info.value?.billing?.periods))
+watch(periods, list => { if (!list.some(x => x.interval === interval.value)) interval.value = 'month' })
 function amountFor(p: BillingPlanOption): number | null {
-  return currency.value === 'BDT' ? p.bdt[interval.value] : (p.prices[interval.value]?.amount_cents ?? null)
+  if (currency.value === 'BDT') return p.bdt[interval.value] ?? null
+  return interval.value === 'month' || interval.value === 'year' ? (p.prices[interval.value]?.amount_cents ?? null) : null
 }
 const options = computed(() => (billing.value?.available ?? []).filter(p => p.code === 'free' || amountFor(p) !== null))
 
@@ -71,7 +77,7 @@ function isCurrent(p: BillingPlanOption) {
   return !!b && b.plan.code === p.code && (p.code === 'free' || (b.interval ?? local.value?.interval) === interval.value)
 }
 function priceLabel(p: BillingPlanOption) {
-  return planPriceLabel({ code: p.code, amount: amountFor(p), currency: currency.value, interval: interval.value, bdt: p.bdt_estimate?.[interval.value] ?? null, bdtExact: p.bdt[interval.value] !== null })
+  return planPriceLabel({ code: p.code, amount: amountFor(p), currency: currency.value, interval: interval.value, bdt: p.bdt_estimate?.[interval.value] ?? null, bdtExact: (p.bdt[interval.value] ?? null) !== null })
 }
 
 function message(e: unknown) {
@@ -101,8 +107,8 @@ async function choose(p: BillingPlanOption) {
     if (!confirm(toFree
       ? 'Move to Free? Your subscription is canceled at the end of the period you paid for; until then the plan stays as it is.'
       : taka
-        ? `Switch to ${p.name} (${interval.value === 'month' ? 'monthly' : 'annual'}) from your next renewal? Your next invoice will be for the new plan.`
-        : `Switch to ${p.name} (${interval.value === 'month' ? 'monthly' : 'annual'})? Upgrades start now and you pay the difference for the rest of this period; downgrades start at your next bill.`)) return
+        ? `Switch to ${p.name} (${periodLabel(interval.value).toLowerCase()}) from your next renewal? Your next invoice will be for the new plan.`
+        : `Switch to ${p.name} (${periodLabel(interval.value).toLowerCase()})? Upgrades start now and you pay the difference for the rest of this period; downgrades start at your next bill.`)) return
     billing.value = await api<ContainerBilling>(`${base.value}/change-plan`, { method: 'POST', body: { plan: p.code, interval: toFree ? null : interval.value } })
     pickerOpen.value = false
     toast.ok(billing.value.scheduled || billing.value.local?.scheduled ? `${p.name} starts at your next bill` : toFree ? 'Subscription ends at the period end' : `Now on ${p.name}`)
@@ -175,7 +181,7 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
   <div class="card p-5">
     <div class="flex items-baseline justify-between gap-2">
       <h2 class="font-display font-semibold">Plan</h2>
-      <span v-if="billing?.interval" class="text-xs text-faint">{{ billing.interval === 'month' ? 'Monthly' : 'Annual' }}</span>
+      <span v-if="billing?.interval" class="text-xs text-faint">{{ periodLabel(billing.interval) }}</span>
     </div>
     <div v-if="!billing" class="mt-3 h-10 animate-pulse rounded bg-surface-2" />
     <template v-else>
@@ -203,7 +209,7 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
         <template v-if="local">
           <div class="flex justify-between gap-2">
             <dt class="text-muted">Paid with</dt>
-            <dd>{{ gatewayLabel }} · {{ fmtMinor(local.amount_minor, local.currency) }}/{{ local.interval === 'year' ? 'yr' : 'mo' }}</dd>
+            <dd>{{ gatewayLabel }} · {{ fmtMinor(local.amount_minor, local.currency) }} / {{ perPeriod(local.interval) }}</dd>
           </div>
           <div v-if="local.period_end && !local.cancel_at_period_end" class="flex justify-between gap-2">
             <dt class="text-muted">{{ local.renews === 'invoice' ? 'Paid until' : 'Next bill' }}</dt>
@@ -266,10 +272,10 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
         <input id="plan-phone" v-model="phone" inputmode="tel" autocomplete="tel" class="input mt-1.5 w-full" placeholder="01712345678">
       </div>
       <div class="flex justify-center">
-        <div class="inline-flex rounded-full bg-surface-2 p-1 text-sm" role="radiogroup" aria-label="Billing interval">
-          <button v-for="i in (['month', 'year'] as const)" :key="i" type="button" role="radio" :aria-checked="interval === i"
-            class="rounded-full px-4 py-1.5" :class="interval === i ? 'bg-signal text-ink' : 'text-muted'" @click="interval = i">
-            {{ i === 'month' ? 'Monthly' : 'Annual' }}
+        <div class="inline-flex flex-wrap justify-center rounded-3xl bg-surface-2 p-1 text-sm sm:rounded-full" role="radiogroup" aria-label="Billing interval">
+          <button v-for="i in periods" :key="i.interval" type="button" role="radio" :aria-checked="interval === i.interval"
+            class="rounded-full px-3.5 py-1.5" :class="interval === i.interval ? 'bg-signal text-ink' : 'text-muted'" @click="interval = i.interval">
+            {{ periodLabel(i.interval) }}<span v-if="i.discount" class="mono ml-1 text-[11px]" :class="interval === i.interval ? '' : 'text-signal'">−{{ i.discount }}%</span>
           </button>
         </div>
       </div>
@@ -287,7 +293,7 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
         </div>
       </div>
       <p class="mt-4 text-center text-xs text-faint">
-        <template v-if="currency === 'BDT'">Prices in taka. You pay each {{ interval === 'month' ? 'month' : 'year' }} up front; we email an invoice 7 days before it ends.</template>
+        <template v-if="currency === 'BDT'">Prices in taka. You pay {{ interval === 'month' ? 'each month' : interval === 'year' ? 'each year' : `for ${perPeriod(interval)}` }} up front; we email an invoice 7 days before it ends.</template>
         <template v-else-if="method === 'stripe' || local?.gateway === 'stripe'">Prices in USD. Card payments are handled by Stripe.</template>
         <template v-else>Prices in USD. Tax is added at checkout where it applies. Payments are handled by Paddle.</template>
       </p>

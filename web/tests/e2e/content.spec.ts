@@ -162,16 +162,20 @@ test('faq Zaraz answer makes no overbroad tag claims', async ({ page }) => {
   for (const bad of ['every tag', 'any tag', 'real server-side']) expect(text).not.toContain(bad)
 })
 
-test('plan toggles switch currency and billing period, with the yearly saving badge', async ({ page }) => {
+test('plan toggles switch currency and billing period, each longer period with its discount', async ({ page }) => {
   await page.goto('/')
   await waitForHydration(page)
   const pro = page.locator('#plans ul > li').nth(1)
   await expect(pro.getByTestId('plan-price')).toHaveText('৳999')
-  await expect(page.getByTestId('plan-saving')).toHaveText('Save 17%')
+  await expect(page.getByTestId('plan-saving')).toHaveText(['−5%', '−10%', '−17%'])
+
+  await page.getByRole('radio', { name: '3 months' }).click()
+  await expect(pro.getByTestId('plan-price')).toHaveText('৳949')
+  await expect(pro.getByTestId('plan-price-note')).toHaveText('৳2,847 billed every 3 months')
 
   await page.getByRole('radio', { name: 'Yearly' }).click()
-  await expect(pro.getByTestId('plan-price')).toHaveText('৳833')
-  await expect(pro.getByTestId('plan-price-note')).toHaveText('৳9,990 billed yearly')
+  await expect(pro.getByTestId('plan-price')).toHaveText('৳829')
+  await expect(pro.getByTestId('plan-price-note')).toHaveText('৳9,950 billed yearly')
 
   await page.getByRole('radio', { name: '$ USD' }).click()
   await expect(pro.getByTestId('plan-price')).toHaveText('$7.50')

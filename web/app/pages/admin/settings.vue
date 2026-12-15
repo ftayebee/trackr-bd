@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Plan, Region } from '~/utils/types'
+import { monthsOf, periodLabel, takaFor } from '~/utils/billing-periods'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Settings · Admin · Trackr' })
@@ -12,7 +13,12 @@ interface SettingsData {
   limits: { warn_percent: number, warn2_percent: number, block_percent: number, grace_days: number }
   maintenance: { enabled: boolean, message: string }
   mail: { host: string, port: number, username: string, password: Secret, encryption: string, from_address: string, from_name: string }
-  billing: { last_sync_at: string, bdt_per_usd: number }
+  billing: {
+    last_sync_at: string
+    bdt_per_usd: number
+    usd_enabled: boolean
+    periods: Record<'quarter' | 'half' | 'year', { enabled: boolean, discount: number }>
+  }
   paddle?: PaddleStatus
 }
 interface PaddleStatus {
@@ -64,6 +70,18 @@ async function save(section: string, body: Record<string, any>) {
     errors.value = err.errors
     if (!Object.keys(err.errors).length) toast.bad(err.message)
   } finally { saving.value = null }
+}
+const LONGER = ['quarter', 'half', 'year'] as const
+/** What Pro costs for a period at the discount being typed, so the admin sees the effect before saving. */
+function example(i: typeof LONGER[number]) {
+  const pro = plans.value.find(p => p.code === 'pro')?.bdt?.month
+  const d = data.value?.billing.periods[i]
+  if (!pro || !d) return ''
+  return `Pro: ৳${new Intl.NumberFormat('en-US').format(takaFor(pro, { interval: i, months: monthsOf(i), discount: Number(d.discount) || 0 }))}`
+}
+function saveBilling() {
+  const b = data.value!.billing
+  save('billing', { billing: { usd_enabled: b.usd_enabled, bdt_per_usd: b.bdt_per_usd, periods: b.periods } })
 }
 function saveSignup() {
   save('signup', { signup: { open: data.value!.signup.open, require_verification: data.value!.signup.require_verification, allowed_domains: domainsText.value.split(/[\s,]+/).filter(Boolean) } })
@@ -198,13 +216,32 @@ const err = (k: string) => errors.value[k]
         </div>
       </section>
 
-      <section class="card p-6">
-        <h2 class="font-display text-lg font-semibold">Prices in taka</h2>
-        <p class="mt-1 text-sm text-muted">The homepage, docs and plan cards show a taka price beside USD. A plan's own taka price (Plans) wins; otherwise USD × this rate, rounded to the nearest ৳10. Display only: nobody is charged at this rate.</p>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-          <UiField id="s-bdt-rate" label="BDT per USD (display)" :error="err('billing.bdt_per_usd')"><input id="s-bdt-rate" v-model.number="data.billing.bdt_per_usd" type="number" min="1" max="1000" step="0.01" class="input mt-1.5 w-full"></UiField>
+      <section class="card p-6" data-testid="billing-settings">
+        <h2 class="font-display text-lg font-semibold">Billing periods and currency</h2>
+        <p class="mt-1 text-sm text-muted">Monthly is always offered at each plan's monthly taka price (Plans). Longer periods cost the monthly price × months, less the discount here, in whole taka. Customers already on a period keep it; their renewals use the price on the day the invoice is issued.</p>
+        <div class="mt-4 space-y-3">
+          <div v-for="i in LONGER" :key="i" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label class="flex w-36 items-center gap-3 text-sm">
+              <input v-model="data.billing.periods[i].enabled" type="checkbox" class="h-4 w-4 accent-[var(--color-signal)]" :aria-label="`Offer ${periodLabel(i)}`">
+              {{ periodLabel(i) }}
+            </label>
+            <label class="flex items-center gap-2 text-sm text-muted">
+              <input v-model.number="data.billing.periods[i].discount" type="number" min="0" max="90" step="1" class="input w-20" :aria-label="`${periodLabel(i)} discount, percent`">
+              % off
+            </label>
+            <span class="mono text-xs text-faint">{{ example(i) }}</span>
+            <p v-if="err(`billing.periods.${i}.discount`)" class="w-full text-xs text-bad">{{ err(`billing.periods.${i}.discount`)?.[0] }}</p>
+          </div>
         </div>
-        <button class="btn-ghost mt-4" :disabled="saving === 'billing'" @click="save('billing', { billing: { bdt_per_usd: data.billing.bdt_per_usd } })">Save rate</button>
+        <label class="mt-6 flex items-center gap-3 text-sm">
+          <input v-model="data.billing.usd_enabled" type="checkbox" class="h-4 w-4 accent-[var(--color-signal)]">
+          Offer USD (Paddle, Stripe)
+        </label>
+        <p class="mt-1 text-xs text-faint">Off: the pricing table shows taka only and customers pay with taka payment methods. USD is monthly or yearly only. Subscriptions already paid in USD keep working.</p>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <UiField id="s-bdt-rate" label="BDT per USD (display)" hint="Taka shown beside USD when a plan has no taka price. Nobody is charged at this rate." :error="err('billing.bdt_per_usd')"><input id="s-bdt-rate" v-model.number="data.billing.bdt_per_usd" type="number" min="1" max="1000" step="0.01" class="input mt-1.5 w-full"></UiField>
+        </div>
+        <button class="btn-ghost mt-4" :disabled="saving === 'billing'" @click="saveBilling">Save billing</button>
       </section>
 
       <section class="card p-6">

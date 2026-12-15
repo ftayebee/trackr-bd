@@ -1,3 +1,5 @@
+import { DEFAULT_PERIODS, monthsOf, takaFor, type BillingPeriod, type PeriodInfo } from '~/utils/billing-periods'
+
 export type PlanCode = 'free' | 'pro' | 'plus' | 'business'
 
 export interface PlanInfo {
@@ -8,9 +10,9 @@ export interface PlanInfo {
   /** Custom domains per container (plans are per container). */
   domains: number
   logsDays: number | null
-  /** List price in whole taka, the headline price (the seeder's price_bdt_*, which is in poisha). */
+  /** Monthly list price in whole taka, the headline price (the seeder's price_bdt_month, which is in poisha). Longer
+   * periods are worked out from it (utils/billing-periods). */
   bdtMonth: number
-  bdtYear: number
   /** Card price in US dollars (Paddle), shown smaller (the seeder's prices, in cents). */
   usdMonth: number
   usdYear: number
@@ -19,34 +21,35 @@ export interface PlanInfo {
 }
 
 // Limits and prices mirror api/database/seeders/CatalogSeeder.php (tests/unit/plans-price.test.ts checks them).
-// Yearly is 10x monthly: two months free.
 export const PLANS: PlanInfo[] = [
-  { code: 'free', name: 'Free', requests: 10_000, domains: 1, logsDays: null, bdtMonth: 0, bdtYear: 0, usdMonth: 0, usdYear: 0 },
-  { code: 'pro', name: 'Pro', requests: 300_000, domains: 1, logsDays: 3, bdtMonth: 999, bdtYear: 9_990, usdMonth: 9, usdYear: 90 },
-  { code: 'plus', name: 'Plus', requests: 1_000_000, domains: 3, logsDays: 7, bdtMonth: 1_999, bdtYear: 19_990, usdMonth: 19, usdYear: 190, featured: true },
-  { code: 'business', name: 'Business', requests: 5_000_000, domains: 5, logsDays: 30, bdtMonth: 4_999, bdtYear: 49_990, usdMonth: 49, usdYear: 490 },
+  { code: 'free', name: 'Free', requests: 10_000, domains: 1, logsDays: null, bdtMonth: 0, usdMonth: 0, usdYear: 0 },
+  { code: 'pro', name: 'Pro', requests: 300_000, domains: 1, logsDays: 3, bdtMonth: 999, usdMonth: 9, usdYear: 90 },
+  { code: 'plus', name: 'Plus', requests: 1_000_000, domains: 3, logsDays: 7, bdtMonth: 1_999, usdMonth: 19, usdYear: 190, featured: true },
+  { code: 'business', name: 'Business', requests: 5_000_000, domains: 5, logsDays: 30, bdtMonth: 4_999, usdMonth: 49, usdYear: 490 },
 ]
 
 /** Not a plan you can buy: a card with a starting price and a contact link. */
 export const ENTERPRISE = { fromBdt: 14_999, requests: 10_000_000 }
 
 export type Currency = 'BDT' | 'USD'
-export type BillingPeriod = 'month' | 'year'
+export type { BillingPeriod }
 
 /**
- * Prices per plan code from GET /api/v1/plans, in whole taka and whole dollars. Null where the API has none,
- * so the list price stays.
+ * Prices per plan code from GET /api/v1/plans, in whole taka and whole dollars. Null or missing where the API has
+ * none, so the list price stays.
  */
 export type CatalogPrices = Record<string, {
-  bdt: { month: number | null, year: number | null }
+  bdt: Partial<Record<BillingPeriod, number | null>>
   usd: { month: number | null, year: number | null }
 }>
 
 export interface ShownPrice {
-  /** The headline: the monthly price, or the yearly price divided by 12. */
+  /** The headline: the monthly price, or the period's price divided by its months. */
   perMonth: string
-  /** The yearly total under the headline; null by the month and for Free. */
-  billedYearly: string | null
+  /** The period's total under the headline; null by the month and for Free. */
+  billed: string | null
+  /** How many months the period is (1, 3, 6, 12). */
+  months: number
   /** Price per 1,000 requests at the headline price; null for Free. */
   per1k: string | null
 }
@@ -64,31 +67,25 @@ function money(currency: Currency, n: number): string {
  * A plan card's price for the chosen currency and billing period. The page is built with the list prices; once the
  * price list loads, its figures win (an admin's change shows, matching the plan picker and checkout).
  */
-export function shownPrice(p: PlanInfo, currency: Currency, period: BillingPeriod, catalog?: CatalogPrices): ShownPrice {
-  const live = catalog?.[p.code]?.[currency === 'BDT' ? 'bdt' : 'usd']
-  const list = currency === 'BDT' ? { month: p.bdtMonth, year: p.bdtYear } : { month: p.usdMonth, year: p.usdYear }
-  const amount = live?.[period] ?? list[period]
-  if (!amount) return { perMonth: money(currency, 0), billedYearly: null, per1k: null }
+export function shownPrice(p: PlanInfo, currency: Currency, period: BillingPeriod, catalog?: CatalogPrices, periods: PeriodInfo[] = DEFAULT_PERIODS): ShownPrice {
+  const months = monthsOf(period)
+  const live = catalog?.[p.code]
+  const amount = currency === 'BDT'
+    ? live?.bdt?.[period] ?? takaFor(live?.bdt?.month ?? p.bdtMonth, periods.find(x => x.interval === period) ?? { interval: period, months, discount: 0 })
+    : live?.usd?.[period as 'month' | 'year'] ?? (period === 'year' ? p.usdYear : p.usdMonth)
+  if (!amount) return { perMonth: money(currency, 0), billed: null, months, per1k: null }
 
   // Per 1k is worked out from the headline as shown (whole taka, or dollars to the cent) so the two agree.
-  const perMonth = period === 'year' ? amount / 12 : amount
+  const perMonth = amount / months
   const shown = currency === 'BDT' ? Math.round(perMonth) : Math.round(perMonth * 100) / 100
   const per1k = shown / (p.requests / 1000)
 
   return {
     perMonth: money(currency, perMonth),
-    billedYearly: period === 'year' ? money(currency, amount) : null,
+    billed: months > 1 ? money(currency, amount) : null,
+    months,
     per1k: currency === 'BDT' ? `৳${per1k.toFixed(2)}` : `$${per1k.toFixed(3)}`,
   }
-}
-
-/** The yearly saving to advertise: the smallest across paid plans and both currencies, so no plan falls short. */
-export function yearlySavingPercent(plans: PlanInfo[] = PLANS): number {
-  const savings = plans
-    .flatMap(p => [[p.bdtMonth, p.bdtYear], [p.usdMonth, p.usdYear]])
-    .filter(([month]) => month! > 0)
-    .map(([month, year]) => Math.round((1 - year! / (month! * 12)) * 100))
-  return savings.length ? Math.min(...savings) : 0
 }
 
 /** 10000 → "10k", 500000 → "500k", 5000000 → "5M". Latin digits in every language. */

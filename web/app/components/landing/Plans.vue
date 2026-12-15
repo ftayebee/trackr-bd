@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { limitPolicySentence } from '~/data/landing/limits'
-import { ENTERPRISE, PLANS, shortCount, shownPrice, yearlySavingPercent, type BillingPeriod, type CatalogPrices, type Currency, type PlanInfo } from '~/data/landing/plans'
+import { ENTERPRISE, PLANS, shortCount, shownPrice, type BillingPeriod, type CatalogPrices, type Currency, type PlanInfo } from '~/data/landing/plans'
+import { periodsFor } from '~/utils/billing-periods'
 import { supportLinks } from '~/utils/support'
 import { signupLink } from '~/utils/plan-intent'
 import {
@@ -30,13 +31,17 @@ const days = (n: number) => t(n === 1 ? 'plans.dayOne' : 'plans.dayMany', { n })
 
 // Currency and billing toggles. The page is built in taka by the month; the visitor switches. Prices come from the
 // list the page was built with, then from the price list once it loads (an admin's change wins), matching the
-// plan picker and checkout.
-const CURRENCIES: Currency[] = ['BDT', 'USD']
-const PERIODS: BillingPeriod[] = ['month', 'year']
+// plan picker and checkout. USD shows only when the admin offers it; taka periods and their discounts are the
+// admin's (Settings → Billing), USD is monthly or yearly.
+const { info: platform, load: loadPlatform } = usePlatform()
 const currency = ref<Currency>('BDT')
 const period = ref<BillingPeriod>('month')
-const saving = yearlySavingPercent()
-const { info: platform, load: loadPlatform } = usePlatform()
+const CURRENCIES = computed<Currency[]>(() => (platform.value?.billing?.usd ? ['BDT', 'USD'] : ['BDT']))
+const takaPeriods = computed(() => platform.value?.billing?.periods)
+const PERIODS = computed(() => periodsFor(currency.value, takaPeriods.value))
+watch(CURRENCIES, list => { if (!list.includes(currency.value)) currency.value = 'BDT' })
+watch(PERIODS, list => { if (!list.some(x => x.interval === period.value)) period.value = 'month' })
+const periodName = (b: BillingPeriod) => t({ month: 'plans.monthly', quarter: 'plans.quarter', half: 'plans.half', year: 'plans.yearly' }[b])
 const catalog = ref<CatalogPrices>()
 type CatalogPlan = { code: string, bdt: CatalogPrices[string]['bdt'], prices: Record<BillingPeriod, { amount_cents: number } | null> }
 const dollars = (price: { amount_cents: number } | null) => (price ? price.amount_cents / 100 : null)
@@ -48,7 +53,7 @@ onMounted(() => {
     })
     .catch(() => {}) // keep the list prices
 })
-const price = (p: PlanInfo) => shownPrice(p, currency.value, period.value, catalog.value)
+const price = (p: PlanInfo) => shownPrice(p, currency.value, period.value, catalog.value, takaPeriods.value)
 // Enterprise: support email first, then WhatsApp; the docs' help page until the platform loads.
 const contact = computed(() => {
   const links = supportLinks(platform.value?.company)
@@ -64,7 +69,7 @@ const contact = computed(() => {
       </LandingSectionHeading>
 
       <div class="mt-12 flex flex-wrap items-center justify-center gap-3" data-testid="plan-toggles">
-        <div class="inline-flex rounded-full border border-line bg-surface p-1 text-sm" role="radiogroup" :aria-label="t('plans.currency')">
+        <div v-if="CURRENCIES.length > 1" class="inline-flex rounded-full border border-line bg-surface p-1 text-sm" role="radiogroup" :aria-label="t('plans.currency')">
           <button
             v-for="c in CURRENCIES" :key="c" type="button" role="radio" :aria-checked="currency === c"
             class="mono rounded-full px-4 py-1.5 transition-colors" :class="currency === c ? 'bg-accent font-semibold text-on-accent' : 'text-muted hover:text-fg'"
@@ -73,17 +78,15 @@ const contact = computed(() => {
             {{ c === 'BDT' ? '৳ BDT' : '$ USD' }}
           </button>
         </div>
-        <div class="inline-flex items-center gap-3">
-          <div class="inline-flex rounded-full border border-line bg-surface p-1 text-sm" role="radiogroup" :aria-label="t('plans.billing')">
-            <button
-              v-for="b in PERIODS" :key="b" type="button" role="radio" :aria-checked="period === b"
-              class="rounded-full px-4 py-1.5 transition-colors" :class="period === b ? 'bg-accent font-semibold text-on-accent' : 'text-muted hover:text-fg'"
-              @click="period = b"
-            >
-              {{ b === 'month' ? t('plans.monthly') : t('plans.yearly') }}
-            </button>
-          </div>
-          <span v-if="saving" class="badge-glow" data-testid="plan-saving">{{ t('plans.save', { percent: saving }) }}</span>
+        <div class="inline-flex flex-wrap justify-center rounded-3xl border border-line bg-surface p-1 text-sm sm:rounded-full" role="radiogroup" :aria-label="t('plans.billing')">
+          <button
+            v-for="b in PERIODS" :key="b.interval" type="button" role="radio" :aria-checked="period === b.interval"
+            class="rounded-full px-4 py-1.5 transition-colors" :class="period === b.interval ? 'bg-accent font-semibold text-on-accent' : 'text-muted hover:text-fg'"
+            @click="period = b.interval"
+          >
+            {{ periodName(b.interval) }}
+            <span v-if="b.discount" class="mono ml-1 text-[11px]" :class="period === b.interval ? '' : 'text-signal'" data-testid="plan-saving">−{{ b.discount }}%</span>
+          </button>
         </div>
       </div>
 
@@ -108,7 +111,8 @@ const contact = computed(() => {
           </p>
           <p class="mono mt-1 text-xs text-muted" data-testid="plan-price-note">
             <template v-if="!p.bdtMonth">{{ t('plans.freeForever') }}</template>
-            <template v-else-if="price(p).billedYearly">{{ t('plans.billedYearly', { price: price(p).billedYearly }) }}</template>
+            <template v-else-if="price(p).billed && price(p).months === 12">{{ t('plans.billedYearly', { price: price(p).billed }) }}</template>
+            <template v-else-if="price(p).billed">{{ t('plans.billedEvery', { price: price(p).billed, months: price(p).months }) }}</template>
             <template v-else>{{ t('plans.billedMonthly') }}</template>
           </p>
 

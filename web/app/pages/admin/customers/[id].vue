@@ -177,7 +177,7 @@ watch(tab, async (t) => {
         <ul v-else class="divide-y divide-line/60 text-sm">
           <li v-for="(s, i) in customer.subscriptions" :key="s.id" class="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
             <div>
-              <p class="font-medium">{{ s.container?.name ?? 'Unknown container' }}<span v-if="s.container?.deleted" class="text-faint"> (deleted)</span> · {{ s.plan?.name ?? '—' }} <span class="text-xs text-muted">{{ s.interval === 'year' ? 'annual' : 'monthly' }}</span></p>
+              <p class="font-medium">{{ s.container?.name ?? 'Unknown container' }}<span v-if="s.container?.deleted" class="text-faint"> (deleted)</span> · {{ s.plan?.name ?? '—' }} <span v-if="s.interval" class="text-xs text-muted">{{ periodLabel(s.interval).toLowerCase() }}</span></p>
               <p class="text-xs text-muted">
                 {{ s.status.replace('_', ' ') }}
                 <template v-if="s.next_billed_at"> · next bill {{ fmtDate(s.next_billed_at) }} ({{ fmtMoney(s.amount_cents) }})</template>

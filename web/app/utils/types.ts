@@ -1,3 +1,8 @@
+import type { BillingPeriod } from '~/utils/billing-periods'
+
+/** A price for each billing period on offer: month always; 3 and 6 months and year when the admin has them on. */
+export type TakaPrices = Partial<Record<BillingPeriod, number | null>>
+
 export type Role = 'owner' | 'admin' | 'developer' | 'billing' | 'viewer'
 
 export interface User {
@@ -28,7 +33,7 @@ export interface Workspace {
 
 export interface Region { id: number, code: string, name: string, location: string, ingress_host: string }
 export interface PlanPrice { amount_cents: number, price_id: string | null }
-export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, log_retention_days: number, replicas: number, features: string[], prices: { month: PlanPrice | null, year: PlanPrice | null }, bdt?: { month: number | null, year: number | null } }
+export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, log_retention_days: number, replicas: number, features: string[], prices: { month: PlanPrice | null, year: PlanPrice | null }, bdt?: TakaPrices }
 
 export type ContainerStatus = 'awaiting_config' | 'provisioning' | 'running' | 'paused' | 'disabled' | 'error'
 export type DomainStatus = 'pending_dns' | 'dns_mismatch' | 'proxied_detected' | 'caa_blocked' | 'dns_ok' | 'issuing' | 'active' | 'acme_failed' | 'expired_unverified'
@@ -92,10 +97,10 @@ export interface AuditEntry { id: number, action: string, actor: { id: number, n
 export interface PlanRef { code: string, name: string }
 export interface BillingPlanOption {
   code: string, name: string, request_limit: number, domain_limit: number, features: string[], prices: Plan['prices']
-  /** Poisha: the admin-set taka price taka checkout charges (null: not sold in taka). */
-  bdt: { month: number | null, year: number | null }
+  /** Poisha: what taka checkout charges for each period on offer (null: not sold in taka). */
+  bdt: TakaPrices
   /** Whole taka shown beside a USD price: the admin's taka price, else USD at the display rate. */
-  bdt_estimate: { month: number | null, year: number | null }
+  bdt_estimate: TakaPrices
 }
 export interface GatewayOption { key: string, label: string, currency: 'USD' | 'BDT', renews: 'auto' | 'invoice' }
 export interface OpenInvoice { id: number, number: string, amount_minor: number, currency: string, due_at: string | null }
@@ -105,12 +110,12 @@ export interface LocalSubscription {
   currency: 'USD' | 'BDT'
   amount_minor: number
   plan: PlanRef
-  interval: 'month' | 'year'
+  interval: BillingPeriod
   renews: 'auto' | 'invoice'
   period_end: string | null
   cancel_at_period_end: boolean
   grace_ends_at: string | null
-  scheduled: { plan: PlanRef, interval: 'month' | 'year' } | null
+  scheduled: { plan: PlanRef, interval: BillingPeriod } | null
   open_invoice: OpenInvoice | null
 }
 export interface GatewayInvoiceRow {
@@ -118,7 +123,7 @@ export interface GatewayInvoiceRow {
   number: string
   container: { id: string, name: string, deleted: boolean } | null
   plan: PlanRef
-  interval: 'month' | 'year'
+  interval: BillingPeriod
   amount_minor: number
   currency: string
   status: 'open' | 'paid' | 'void' | 'paid_late'
@@ -131,11 +136,11 @@ export interface GatewayInvoiceRow {
 }
 export interface ContainerBilling {
   plan: PlanRef
-  interval: 'month' | 'year' | null
+  interval: BillingPeriod | null
   status: string | null
   next_billed_at: string | null
   next_amount_cents: number | null
-  scheduled: { plan: PlanRef, interval: 'month' | 'year', at: string } | null
+  scheduled: { plan: PlanRef, interval: BillingPeriod, at: string } | null
   cancel_at: string | null
   past_due: boolean
   paused_by_suspension: boolean

@@ -387,7 +387,7 @@
   "plans": {
     "eyebrow": "Plans",
     "title": "Limits first. Simple monthly pricing.",
-    "lede": "Every plan has the same features; you pay for traffic, custom domains and log history. Pay in taka or dollars, and get two months free when you pay yearly.",
+    "lede": "Every plan has the same features; you pay for traffic, custom domains and log history. Pay monthly, or pay for 3, 6 or 12 months upfront and save.",
     "blurbs": {
       "free": "One site, getting started.",
       "pro": "One store with production traffic.",
@@ -425,9 +425,12 @@
     "currency": "Currency",
     "billing": "Billing period",
     "monthly": "Monthly",
+    "quarter": "3 months",
+    "half": "6 months",
     "yearly": "Yearly",
     "save": "Save {percent}%",
     "billedYearly": "{price} billed yearly",
+    "billedEvery": "{price} billed every {months} months",
     "billedMonthly": "billed monthly"
   },
   "security": {

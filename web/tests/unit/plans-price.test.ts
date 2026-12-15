@@ -34,12 +34,10 @@ describe('homepage prices', () => {
     expect(PLANS.map(p => p.usdMonth)).toEqual([0, 9, 19, 49])
   })
 
-  it('show the catalog seeder\'s taka prices, yearly 10× monthly', () => {
+  it('show the catalog seeder\'s monthly taka prices (longer periods are worked out from them)', () => {
     for (const p of PLANS) {
       const poisha = seededBdt(p.code)
       expect(p.bdtMonth * 100, `${p.code} month`).toBe(poisha?.month ?? 0)
-      expect(p.bdtYear * 100, `${p.code} year`).toBe(poisha?.year ?? 0)
-      expect(p.bdtYear).toBe(p.bdtMonth * 10)
     }
     expect(PLANS.map(p => p.bdtMonth)).toEqual([0, 999, 1999, 4999])
   })

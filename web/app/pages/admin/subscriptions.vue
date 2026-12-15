@@ -56,7 +56,7 @@ function replace(updated: AdminSubscription) {
         </p>
       </template>
       <template #cell-plan="{ row }">
-        {{ row.plan?.name ?? '—' }} <span class="text-xs text-muted">{{ row.interval === 'year' ? 'annual' : row.interval === 'month' ? 'monthly' : '' }}</span>
+        {{ row.plan?.name ?? '—' }} <span v-if="row.interval" class="text-xs text-muted">{{ periodLabel(row.interval).toLowerCase() }}</span>
         <p v-if="row.scheduled" class="text-xs text-faint">→ {{ row.scheduled.plan.name }} {{ fmtDate(row.scheduled.at) }}</p>
       </template>
       <template #cell-status="{ row }">
