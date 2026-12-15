@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Payments;
 
+use App\Models\GatewayPaymentAttempt;
 use App\Services\Payments\GatewayException;
 use App\Services\Payments\Gateways\EpsGateway;
 use Illuminate\Http\Client\Request;
@@ -67,6 +68,36 @@ class EpsGatewayTest extends TestCase
             && $r['merchantId'] === 'm-1' && $r['storeId'] === 's-1' && $r['merchantTransactionId'] === $attempt->tran_id
             && $r['transactionTypeId'] === 1 && $r['totalAmount'] === 2500.5 && $r['successUrl'] === 'https://api.test/return'
             && $r['customerPhone'] === '01700000000' && $r['productName'] === 'Trackr Pro plan');
+    }
+
+    public function test_a_plain_text_refusal_from_eps_is_shown_as_is(): void
+    {
+        // What EPS really answers when the return address isn't on the merchant's registered website.
+        $this->fake([self::BASE.'/v1/EPSEngine/InitializeEPS' => Http::response(
+            '"Warning: Invalid URL - Domain mismatch. Your Correct Url (BaseUrl): example.com"', 400, ['Content-Type' => 'application/json; charset=utf-8'])]);
+
+        $this->expectException(GatewayException::class);
+        $this->expectExceptionMessage('EPS: Warning: Invalid URL - Domain mismatch. Your Correct Url (BaseUrl): example.com');
+        app(EpsGateway::class)->start($this->gatewayAttempt('eps'), $this->payer(), 'https://api.test/r');
+    }
+
+    public function test_an_html_error_page_is_not_shown_to_the_customer(): void
+    {
+        $this->fake([self::BASE.'/v1/EPSEngine/InitializeEPS' => Http::response('<html><body>Bad Gateway</body></html>', 502)]);
+
+        $this->expectException(GatewayException::class);
+        $this->expectExceptionMessage('EPS answered with HTTP 502 and no data.');
+        app(EpsGateway::class)->start($this->gatewayAttempt('eps'), $this->payer(), 'https://api.test/r');
+    }
+
+    public function test_eps_transaction_ids_are_digits_only_as_its_guide_requires(): void
+    {
+        $id = GatewayPaymentAttempt::newTranId('eps');
+        $this->assertMatchesRegularExpression('/^\d{10,40}$/', $id);
+        $this->assertNotSame($id, GatewayPaymentAttempt::newTranId('eps'));
+        $this->assertMatchesRegularExpression('/^\d{10,40}$/', $this->gatewayAttempt('eps')->tran_id);
+        // Other gateways keep the ids they already use.
+        $this->assertStringStartsWith('TRK', GatewayPaymentAttempt::newTranId('sslcommerz'));
     }
 
     public function test_start_without_redirect_throws_eps_message(): void

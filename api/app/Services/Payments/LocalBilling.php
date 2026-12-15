@@ -423,7 +423,7 @@ class LocalBilling
     private function newAttempt(GatewayInvoice $invoice, string $gateway): GatewayPaymentAttempt
     {
         return GatewayPaymentAttempt::create([
-            'gateway_invoice_id' => $invoice->id, 'gateway' => $gateway, 'tran_id' => GatewayPaymentAttempt::newTranId(),
+            'gateway_invoice_id' => $invoice->id, 'gateway' => $gateway, 'tran_id' => GatewayPaymentAttempt::newTranId($gateway),
         ]);
     }
 }

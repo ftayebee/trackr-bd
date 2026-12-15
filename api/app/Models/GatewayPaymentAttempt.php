@@ -16,8 +16,13 @@ class GatewayPaymentAttempt extends Model
         return ['response' => 'array'];
     }
 
-    public static function newTranId(): string
+    /** EPS takes digits only (its guide: "minimum 10 digit string"); the other gateways keep the TRK... form. */
+    public static function newTranId(?string $gateway = null): string
     {
+        if ($gateway === 'eps') {
+            return now()->format('YmdHis').str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        }
+
         return 'TRK'.now()->format('ymdHis').strtoupper(Str::random(8));
     }
 
