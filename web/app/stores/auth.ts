@@ -58,7 +58,7 @@ export const useAuth = defineStore('auth', {
       await this.fetchMe()
     },
 
-    async register(body: { name: string, email: string, password: string, password_confirmation: string }) {
+    async register(body: { name: string, email: string, password: string, password_confirmation: string, plan?: string, interval?: string, currency?: string }) {
       await ensureCsrf(true)
       await api('/auth/register', { method: 'POST', body })
       await ensureCsrf(true)

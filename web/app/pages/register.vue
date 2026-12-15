@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { normalizeSite } from '~/utils/landing/site'
+import { afterSignupPath, intentFromQuery } from '~/utils/plan-intent'
 
 definePageMeta({ layout: 'auth', middleware: 'guest' })
 useSeoMeta({ title: 'Create account · Trackr' })
@@ -12,6 +13,8 @@ const busy = ref(false)
 const rawSite = typeof route.query.site === 'string' ? route.query.site : ''
 const parsedSite = normalizeSite(rawSite)
 const site = parsedSite.ok ? parsedSite.site : ''
+// The paid plan picked on the pricing table: saved on the account, paid for right after the first container.
+const intent = intentFromQuery(route.query)
 const platform = usePlatform()
 onMounted(() => platform.load())
 const closed = computed(() => platform.info.value?.signup_open === false)
@@ -20,8 +23,8 @@ async function submit() {
   busy.value = true
   errors.value = {}
   try {
-    await auth.register(form)
-    await navigateTo((route.query.redirect as string) || (site ? `/app/containers/new?site=${site}` : '/app'))
+    await auth.register({ ...form, ...(intent ?? {}) })
+    await navigateTo(afterSignupPath({ redirect: route.query.redirect as string | undefined, site, intent }))
   } catch (e) {
     const err = toApiError(e)
     errors.value = Object.keys(err.errors).length ? err.errors : { email: [err.message] }

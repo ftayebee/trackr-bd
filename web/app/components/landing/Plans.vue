@@ -2,6 +2,7 @@
 import { limitPolicySentence } from '~/data/landing/limits'
 import { ENTERPRISE, PLANS, shortCount, shownPrice, yearlySavingPercent, type BillingPeriod, type CatalogPrices, type Currency, type PlanInfo } from '~/data/landing/plans'
 import { supportLinks } from '~/utils/support'
+import { signupLink } from '~/utils/plan-intent'
 import {
   PAGES_PER_VISIT,
   REQUESTS_PER_PAGE,
@@ -139,7 +140,7 @@ const contact = computed(() => {
           </NuxtLink>
           <NuxtLink
             v-else
-            to="/register"
+            :to="signupLink(p.code, period, currency)"
             class="mt-7"
             :class="p.featured ? 'btn-primary' : 'btn-ghost'"
             :aria-label="t('plans.chooseAria', { plan: p.name })"

@@ -11,6 +11,8 @@ export interface User {
   two_factor_pending: boolean
   current_workspace_id: string | null
   is_admin: boolean
+  /** The paid plan picked on the pricing table before sign-up, until a container is on a paid plan. */
+  intended_plan: import('~/utils/plan-intent').PlanIntent | null
 }
 
 export interface Workspace {

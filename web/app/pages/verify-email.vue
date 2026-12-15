@@ -52,8 +52,14 @@ async function sendNew() {
 
     <template v-else-if="state === 'done'">
       <h1 class="font-display text-2xl font-semibold">Your email is verified.</h1>
-      <p class="mt-1.5 text-sm text-muted">Thanks. You can create containers now.</p>
-      <NuxtLink to="/app" class="btn-primary mt-6 w-full">Go to your dashboard</NuxtLink>
+      <template v-if="auth.user?.intended_plan">
+        <p class="mt-1.5 text-sm text-muted">Thanks. Next, create the container for your site; you'll pay for your plan right after.</p>
+        <NuxtLink to="/app/containers/new" class="btn-primary mt-6 w-full">Continue</NuxtLink>
+      </template>
+      <template v-else>
+        <p class="mt-1.5 text-sm text-muted">Thanks. You can create containers now.</p>
+        <NuxtLink to="/app" class="btn-primary mt-6 w-full">Go to your dashboard</NuxtLink>
+      </template>
     </template>
 
     <template v-else-if="state === 'wrong-account'">

@@ -1,0 +1,41 @@
+/**
+ * The paid plan a visitor picked on the pricing table, carried through sign-up so the first container
+ * goes straight into checkout for it. The API keeps it on the account (user.intended_plan), so it
+ * survives the verification link being opened on another device.
+ */
+export type PlanIntent = { plan: string, interval: 'month' | 'year', currency: 'BDT' | 'USD' }
+
+const INTERVALS = ['month', 'year'] as const
+const CURRENCIES = ['BDT', 'USD'] as const
+const PLAN_CODE = /^[a-z0-9_-]{1,32}$/
+
+/** The pricing table's button target: Free signs up plainly, a paid plan carries the visitor's choice. */
+export function signupLink(code: string, interval: PlanIntent['interval'], currency: PlanIntent['currency']): string {
+  if (code === 'free') return '/register'
+  return `/register?${new URLSearchParams({ plan: code, interval, currency })}`
+}
+
+/** A paid plan from the address bar, or null for Free, junk or anything malformed. */
+export function intentFromQuery(q: Record<string, unknown>): PlanIntent | null {
+  const { plan, interval = 'month', currency = 'BDT' } = q
+  if (typeof plan !== 'string' || !PLAN_CODE.test(plan) || plan === 'free') return null
+  if (!INTERVALS.includes(interval as PlanIntent['interval']) || !CURRENCIES.includes(currency as PlanIntent['currency'])) return null
+  return { plan, interval: interval as PlanIntent['interval'], currency: currency as PlanIntent['currency'] }
+}
+
+/** Where a new account goes: an explicit redirect (an invitation) first, then container creation when there's a plan to pay for or a site to prefill. */
+export function afterSignupPath(opts: { redirect?: string, site?: string, intent: PlanIntent | null }): string {
+  if (opts.redirect) return opts.redirect
+  if (opts.site) return `/app/containers/new?site=${opts.site}`
+  return opts.intent ? '/app/containers/new' : '/app'
+}
+
+/** The query that opens a container's plan picker, pre-set to a chosen plan when there is one. */
+export function upgradeQuery(intent: PlanIntent | null): Record<string, string> {
+  return intent ? { upgrade: intent.plan, interval: intent.interval, currency: intent.currency } : { upgrade: '1' }
+}
+
+/** The payment method to pre-select: the first in the chosen currency, else the first on offer. */
+export function methodForCurrency(gateways: { key: string, currency: string }[], currency: string): string | null {
+  return (gateways.find(g => g.currency === currency) ?? gateways[0])?.key ?? null
+}

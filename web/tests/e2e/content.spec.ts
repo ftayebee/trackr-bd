@@ -177,3 +177,16 @@ test('plan toggles switch currency and billing period, with the yearly saving ba
   await expect(pro.getByTestId('plan-price')).toHaveText('$7.50')
   await expect(page.getByRole('radio', { name: '$ USD' })).toHaveAttribute('aria-checked', 'true')
 })
+
+test('a paid plan button signs up with the chosen plan, period and currency; Free stays plain', async ({ page }) => {
+  await page.goto('/')
+  await waitForHydration(page)
+  const free = page.locator('#plans ul > li').nth(0).locator('a.btn-primary, a.btn-ghost').last()
+  const pro = page.locator('#plans ul > li').nth(1).locator('a.btn-primary, a.btn-ghost').last()
+  await expect(free).toHaveAttribute('href', '/register')
+  await expect(pro).toHaveAttribute('href', '/register?plan=pro&interval=month&currency=BDT')
+
+  await page.getByRole('radio', { name: 'Yearly' }).click()
+  await page.getByRole('radio', { name: '$ USD' }).click()
+  await expect(pro).toHaveAttribute('href', '/register?plan=pro&interval=year&currency=USD')
+})
