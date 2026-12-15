@@ -21,6 +21,7 @@ class UserResource extends JsonResource
             'two_factor_pending' => $this->two_factor_secret !== null && $this->two_factor_confirmed_at === null,
             'current_workspace_id' => $this->current_workspace_id,
             'is_admin' => $this->is_admin,
+            'intended_plan' => $this->pendingPlanIntent(),
             'created_at' => $this->created_at,
         ];
     }

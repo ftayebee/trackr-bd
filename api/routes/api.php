@@ -26,6 +26,7 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', MeController::class);
+        Route::delete('me/intended-plan', [MeController::class, 'forgetIntendedPlan']);
 
         Route::apiResource('workspaces', WorkspaceController::class);
         Route::post('workspaces/{workspace}/switch', [WorkspaceController::class, 'switch']);

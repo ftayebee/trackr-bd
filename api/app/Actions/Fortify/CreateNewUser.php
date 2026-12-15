@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\AuditLog;
+use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
@@ -48,6 +49,10 @@ class CreateNewUser implements CreatesNewUsers
                 'email' => strtolower($input['email']),
                 'password' => Hash::make($input['password']),
             ]);
+            $intent = $this->planIntent($input);
+            if ($intent) {
+                $user->forceFill(['intended_plan' => $intent])->save();
+            }
             // While verification isn't required, a new account starts verified, so turning it on
             // later never blocks anyone who signed up before.
             if (! Settings::get('signup.require_verification')) {
@@ -76,6 +81,26 @@ class CreateNewUser implements CreatesNewUsers
         PlatformEvents::fire('customer.signed_up', ['user_id' => $user->id, 'name' => $user->name, 'email' => $user->email]);
 
         return $user;
+    }
+
+    /**
+     * The paid plan picked on the pricing table, if it is one a customer can buy. Anything else is
+     * ignored: a stale or hand-edited link must never stop someone signing up.
+     *
+     * @return array{plan: string, interval: string, currency: string}|null
+     */
+    private function planIntent(array $input): ?array
+    {
+        $code = $input['plan'] ?? null;
+        $interval = $input['interval'] ?? 'month';
+        $currency = $input['currency'] ?? 'BDT';
+        if (! is_string($code) || ! is_string($interval) || ! is_string($currency)
+            || ! in_array($interval, ['month', 'year'], true) || ! in_array($currency, ['BDT', 'USD'], true)) {
+            return null;
+        }
+        $buyable = Plan::where('code', $code)->where('code', '!=', 'free')->where('public', true)->whereNull('retired_at')->exists();
+
+        return $buyable ? ['plan' => $code, 'interval' => $interval, 'currency' => $currency] : null;
     }
 
     /** Closed sign-up still admits people with a pending invitation; allowed domains apply to everyone else. */

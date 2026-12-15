@@ -31,12 +31,31 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'welcomed_at' => 'datetime',
+            'intended_plan' => 'array',
             'two_factor_confirmed_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'disabled_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];
+    }
+
+    /**
+     * The paid plan picked on the pricing table before sign-up, while it still needs paying for:
+     * once any container in the customer's workspaces is on a paid plan, the reminder ends.
+     *
+     * @return array{plan: string, interval: string, currency: string}|null
+     */
+    public function pendingPlanIntent(): ?array
+    {
+        if (! $this->intended_plan) {
+            return null;
+        }
+        $paid = Container::whereIn('workspace_id', $this->workspaces()->select('workspaces.id'))
+            ->whereHas('plan', fn ($q) => $q->where('code', '!=', 'free'))
+            ->exists();
+
+        return $paid ? null : $this->intended_plan;
     }
 
     public function workspaces(): BelongsToMany
