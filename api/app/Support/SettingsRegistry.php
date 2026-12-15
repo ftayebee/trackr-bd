@@ -60,6 +60,8 @@ class SettingsRegistry
             // Written by the platform itself, shown read-only.
             // Display only: taka shown beside USD when a plan has no admin-set BDT price.
             'billing.bdt_per_usd' => ['type' => 'float', 'default' => 122, 'rules' => ['numeric', 'between:1,1000']],
+            // Whether USD (Paddle, Stripe) is offered, and the taka periods (3, 6, 12 months) with their discounts.
+            ...BillingPeriods::settingDefinitions(),
             'billing.last_sync_at' => ['type' => 'string', 'default' => '', 'internal' => true, 'rules' => []],
         ];
     }
