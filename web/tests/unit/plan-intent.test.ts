@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterSignupPath, intentFromQuery, intentSummary, methodForCurrency, signupLink, upgradeQuery } from '~/utils/plan-intent'
+import { afterSignupPath, intentFromQuery, intentSummary, offeredIntent, methodForCurrency, signupLink, upgradeQuery } from '~/utils/plan-intent'
 
 const pro = { plan: 'pro', interval: 'year', currency: 'USD' } as const
 
@@ -93,5 +93,20 @@ describe('the note naming the chosen plan', () => {
 
   it('has nothing to say about an unknown plan', () => {
     expect(intentSummary({ plan: 'nope', interval: 'month', currency: 'BDT' })).toBeNull()
+  })
+})
+
+describe('the choice as it can still be bought', () => {
+  const periods = [{ interval: 'month', months: 1, discount: 0 }, { interval: 'quarter', months: 3, discount: 10 }] as const
+
+  it('takes USD as taka when USD is off, and a period no longer offered as monthly', () => {
+    const billing = { usd: false, periods: [...periods] }
+    expect(offeredIntent({ plan: 'pro', interval: 'year', currency: 'USD' }, billing)).toEqual({ plan: 'pro', interval: 'month', currency: 'BDT' })
+    expect(offeredIntent({ plan: 'pro', interval: 'quarter', currency: 'USD' }, billing)).toEqual({ plan: 'pro', interval: 'quarter', currency: 'BDT' })
+    expect(offeredIntent({ plan: 'pro', interval: 'quarter', currency: 'USD' }, { usd: true, periods: [...periods] })).toEqual({ plan: 'pro', interval: 'month', currency: 'USD' })
+  })
+
+  it('prices the summary with the admin\'s discounts', () => {
+    expect(intentSummary({ plan: 'pro', interval: 'quarter', currency: 'BDT' }, undefined, [...periods])).toBe('Pro · ৳2,697/3 months')
   })
 })

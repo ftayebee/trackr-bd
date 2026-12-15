@@ -123,7 +123,7 @@ class InvoiceAdminController extends Controller
             'items.*.quantity' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'container_id' => ['required_if:kind,container_plan', 'nullable', 'uuid'],
             'plan' => ['required_if:kind,container_plan', 'nullable', 'string', Rule::exists('plans', 'code')],
-            'interval' => ['required_if:kind,container_plan', 'nullable', Rule::in(BillingPeriods::ALL)],
+            'interval' => ['required_if:kind,container_plan', 'nullable', Rule::in(BillingPeriods::USD)],
         ]);
 
         try {

@@ -416,7 +416,7 @@ class LocalBilling
         return GatewayInvoice::create([
             'gateway_subscription_id' => $sub->id, 'workspace_id' => $sub->workspace_id, 'container_id' => $sub->container_id,
             'plan_id' => $plan->id, 'interval' => $interval, 'currency' => $sub->currency, 'amount_minor' => $amount, 'status' => 'open',
-            'period_start' => $start, 'period_end' => $start->copy()->addMonths(BillingPeriods::months($interval)),
+            'period_start' => $start, 'period_end' => $start->copy()->addMonthsNoOverflow(BillingPeriods::months($interval)),
             'due_at' => $due,
         ]);
     }

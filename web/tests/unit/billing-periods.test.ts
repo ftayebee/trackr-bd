@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PERIODS, periodLabel, periodsFor, perPeriod, takaFor } from '~/utils/billing-periods'
+import { DEFAULT_PERIODS, fitPeriod, periodLabel, periodsFor, perPeriod, takaFor } from '~/utils/billing-periods'
 
 describe('billing periods', () => {
   it('prices a period as the monthly taka × months less its discount, in whole taka (as the API does)', () => {
@@ -31,5 +31,12 @@ describe('billing periods', () => {
   it('names each period', () => {
     expect(['month', 'quarter', 'half', 'year'].map(i => periodLabel(i as never))).toEqual(['Monthly', '3 months', '6 months', 'Yearly'])
     expect(['month', 'quarter', 'half', 'year'].map(i => perPeriod(i as never))).toEqual(['month', '3 months', '6 months', 'year'])
+  })
+
+  it('keeps a period that is on offer, and falls back to monthly for one switched off', () => {
+    const noHalf = DEFAULT_PERIODS.filter(p => p.interval !== 'half')
+    expect(fitPeriod('quarter', noHalf)).toBe('quarter')
+    expect(fitPeriod('half', noHalf)).toBe('month')
+    expect(fitPeriod('quarter', periodsFor('USD', DEFAULT_PERIODS))).toBe('month')
   })
 })

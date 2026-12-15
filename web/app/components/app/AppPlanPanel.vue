@@ -2,7 +2,7 @@
 import type { BillingPlanOption, CheckoutParams, ContainerBilling, Usage } from '~/utils/types'
 import { supportLinks } from '~/utils/support'
 import { intentFromQuery, methodForCurrency } from '~/utils/plan-intent'
-import { periodLabel, periodsFor, perPeriod, type BillingPeriod } from '~/utils/billing-periods'
+import { fitPeriod, periodLabel, periodsFor, perPeriod, type BillingPeriod } from '~/utils/billing-periods'
 
 const platformInfo = usePlatform()
 onMounted(() => platformInfo.load())
@@ -162,13 +162,15 @@ function openFromQuery() {
   if (!billing.value?.can_manage) return
   openPicker()
   if (!intent) return
-  interval.value = intent.interval
   if (!subscribed.value) method.value = methodForCurrency(methods.value, intent.currency) ?? method.value
+  // After the method, so the periods are the ones its currency offers.
+  interval.value = fitPeriod(intent.interval, periods.value)
   suggested.value = intent.plan
 }
 
 function openPicker() {
   interval.value = billing.value?.interval ?? local.value?.interval ?? 'month'
+  interval.value = fitPeriod(interval.value, periods.value)
   if (!subscribed.value && !methods.value.some(g => g.key === method.value)) method.value = methods.value[0]?.key ?? 'paddle'
   phone.value = billing.value?.billing_phone ?? ''
   pickerOpen.value = true

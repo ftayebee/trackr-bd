@@ -182,6 +182,16 @@ class InvoicingTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'invoice.created']);
     }
 
+    public function test_a_manual_paddle_plan_invoice_is_monthly_or_yearly_only(): void
+    {
+        $this->actingAs($this->platformAdmin());
+
+        $this->postJson('/api/v1/admin/invoices/manual', [
+            'kind' => 'container_plan', 'workspace_id' => $this->ws->id, 'container_id' => $this->container->id,
+            'plan' => 'pro', 'interval' => 'quarter', 'billing_email' => 'ap@client.example', 'due_days' => 30,
+        ])->assertUnprocessable()->assertJsonValidationErrors('interval');
+    }
+
     public function test_manual_container_plan_invoice_has_custom_data_and_subscription_type(): void
     {
         $this->actingAs($this->platformAdmin());

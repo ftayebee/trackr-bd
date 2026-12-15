@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { normalizeSite } from '~/utils/landing/site'
-import { afterSignupPath, intentFromQuery, intentSummary } from '~/utils/plan-intent'
+import type { CatalogPrices } from '~/data/landing/plans'
+import { afterSignupPath, intentFromQuery, intentSummary, offeredIntent } from '~/utils/plan-intent'
 
 definePageMeta({ layout: 'auth', middleware: 'guest' })
 useSeoMeta({ title: 'Create account · Trackr' })
@@ -15,9 +16,23 @@ const parsedSite = normalizeSite(rawSite)
 const site = parsedSite.ok ? parsedSite.site : ''
 // The paid plan picked on the pricing table: saved on the account, paid for right after the first container.
 const intent = intentFromQuery(route.query)
-const chosen = intent ? intentSummary(intent) : null
 const platform = usePlatform()
-onMounted(() => platform.load())
+const catalog = ref<CatalogPrices>()
+type CatalogPlan = { code: string, bdt: CatalogPrices[string]['bdt'], prices: Record<'month' | 'year', { amount_cents: number } | null> }
+const dollars = (price: { amount_cents: number } | null) => (price ? price.amount_cents / 100 : null)
+onMounted(() => {
+  platform.load()
+  if (intent) {
+    $fetch<{ data: CatalogPlan[] }>('/api/v1/plans')
+      .then(r => { catalog.value = Object.fromEntries(r.data.map(p => [p.code, { bdt: p.bdt, usd: { month: dollars(p.prices.month), year: dollars(p.prices.year) } }])) })
+      .catch(() => {}) // keep the list price
+  }
+})
+// Named as the account will store it (USD while it is off is taka; a period no longer offered is monthly), at today's prices.
+const chosen = computed(() => {
+  const billing = platform.info.value?.billing
+  return intent ? intentSummary(offeredIntent(intent, billing), catalog.value, billing?.periods) : null
+})
 const closed = computed(() => platform.info.value?.signup_open === false)
 
 async function submit() {

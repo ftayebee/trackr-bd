@@ -62,8 +62,6 @@ async function call(path: string, body: Record<string, unknown> | null, done: st
         <UiField v-if="change.plan !== 'free'" id="sub-interval" label="Interval" :error="errors.interval">
           <select id="sub-interval" v-model="change.interval" class="input mt-1.5 w-full">
             <option value="month">Monthly</option>
-            <option value="quarter">3 months (taka only)</option>
-            <option value="half">6 months (taka only)</option>
             <option value="year">Yearly</option>
           </select>
         </UiField>

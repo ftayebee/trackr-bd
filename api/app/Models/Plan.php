@@ -31,7 +31,8 @@ class Plan extends Model
             return null;
         }
 
-        return BillingPeriods::takaPoisha((int) $this->price_bdt_month, $interval);
+        // Monthly is the admin's price as entered (poisha included); longer periods are worked out in whole taka.
+        return $interval === 'month' ? (int) $this->price_bdt_month : BillingPeriods::takaPoisha((int) $this->price_bdt_month, $interval);
     }
 
     public function containers(): HasMany

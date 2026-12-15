@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CatalogPrices } from '~/data/landing/plans'
-import { intentSummary, upgradeQuery, type PlanIntent } from '~/utils/plan-intent'
+import { intentSummary, offeredIntent, upgradeQuery, type PlanIntent } from '~/utils/plan-intent'
 
 /**
  * The plan picked on the pricing table and not paid for yet. The container stays on Free meanwhile;
@@ -19,7 +19,12 @@ onMounted(() => {
     .then(r => { catalog.value = Object.fromEntries(r.data.map(p => [p.code, { bdt: p.bdt, usd: { month: dollars(p.prices.month), year: dollars(p.prices.year) } }])) })
     .catch(() => {}) // keep the list price
 })
-const chosen = computed(() => intentSummary(props.intent, catalog.value) ?? props.intent.plan)
+const { info: platform, load: loadPlatform } = usePlatform()
+onMounted(() => loadPlatform())
+const chosen = computed(() => {
+  const billing = platform.value?.billing
+  return intentSummary(offeredIntent(props.intent, billing), catalog.value, billing?.periods) ?? props.intent.plan
+})
 const planName = computed(() => chosen.value.split(' · ')[0])
 const payNow = computed(() => (props.firstContainerId
   ? { path: `/app/containers/${props.firstContainerId}`, query: upgradeQuery(props.intent) }

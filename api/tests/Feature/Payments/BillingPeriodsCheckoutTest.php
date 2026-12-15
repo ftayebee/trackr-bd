@@ -147,6 +147,25 @@ class BillingPeriodsCheckoutTest extends TestCase
         $this->assertSame(6, (int) round($invoice->period_start->diffInMonths($invoice->period_end)));
     }
 
+    public function test_a_period_starting_on_the_31st_ends_on_the_last_day_of_a_short_month(): void
+    {
+        $sub = $this->takaSubscription('quarter');
+        $sub->update(['current_period_end' => now()->addDays(3)->setDate(2027, 8, 31)]);
+        $this->travelTo('2027-08-29 10:00');
+
+        $invoice = app(LocalBilling::class)->issueRenewal($sub->refresh());
+
+        $this->assertSame('2027-11-30', $invoice->period_end->toDateString());
+    }
+
+    public function test_a_monthly_price_in_poisha_is_charged_exactly_not_rounded_to_whole_taka(): void
+    {
+        $pro = Plan::where('code', 'pro')->first();
+        $pro->update(['price_bdt_month' => 99950]);
+
+        $this->assertSame(99950, $pro->refresh()->bdtPrice('month'));
+    }
+
     public function test_sign_up_remembers_a_longer_period_and_takes_usd_as_taka_when_usd_is_off(): void
     {
         Settings::put('billing.usd_enabled', false);

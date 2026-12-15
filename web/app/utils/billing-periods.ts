@@ -28,6 +28,11 @@ export function periodsFor(currency: 'BDT' | 'USD', taka: PeriodInfo[] | undefin
   return currency === 'BDT' ? on : USD.map(interval => ({ interval, months: MONTHS[interval], discount: 0 }))
 }
 
+/** The period if it is still offered, otherwise monthly (always offered): for a stored choice or subscription. */
+export function fitPeriod(interval: BillingPeriod, offered: PeriodInfo[]): BillingPeriod {
+  return offered.some(p => p.interval === interval) ? interval : 'month'
+}
+
 /** For switches: "Monthly", "3 months", "6 months", "Yearly". */
 export function periodLabel(i: BillingPeriod): string {
   return i === 'month' ? 'Monthly' : i === 'year' ? 'Yearly' : `${MONTHS[i]} months`

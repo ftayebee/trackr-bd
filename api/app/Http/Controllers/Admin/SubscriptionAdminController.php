@@ -53,7 +53,7 @@ class SubscriptionAdminController extends Controller
     {
         $data = $request->validate([
             'plan' => ['required', 'string', Rule::exists('plans', 'code')],
-            'interval' => ['required_unless:plan,free', 'nullable', Rule::in(BillingPeriods::ALL)],
+            'interval' => ['required_unless:plan,free', 'nullable', Rule::in(BillingPeriods::USD)],
             'proration' => ['required', Rule::in(['now', 'next_period'])],
         ]);
         $container = $this->container($subscription);

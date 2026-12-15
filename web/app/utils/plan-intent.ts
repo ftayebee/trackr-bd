@@ -1,5 +1,5 @@
 import { PLANS, shownPrice, type CatalogPrices } from '~/data/landing/plans'
-import { perPeriod, type BillingPeriod } from '~/utils/billing-periods'
+import { fitPeriod, periodsFor, perPeriod, type BillingPeriod, type PeriodInfo } from '~/utils/billing-periods'
 
 /**
  * The paid plan a visitor picked on the pricing table, carried through sign-up so the first container
@@ -44,9 +44,18 @@ export function methodForCurrency(gateways: { key: string, currency: string }[],
 }
 
 /** "Pro · ৳999/month", "Pro · ৳2,847/3 months" or "Pro · ৳9,950/year", live prices first; null for a plan we don't list. */
-export function intentSummary(intent: PlanIntent, catalog?: CatalogPrices): string | null {
+export function intentSummary(intent: PlanIntent, catalog?: CatalogPrices, periods?: PeriodInfo[]): string | null {
   const p = PLANS.find(x => x.code === intent.plan)
   if (!p) return null
-  const shown = shownPrice(p, intent.currency, intent.interval, catalog)
+  const shown = shownPrice(p, intent.currency, intent.interval, catalog, periods)
   return `${p.name} · ${shown.billed ?? shown.perMonth}/${perPeriod(intent.interval)}`
+}
+
+/**
+ * The choice as it can be bought now, as the API stores it at sign-up (CreateNewUser): USD becomes taka while USD
+ * is off, and a period no longer offered in that currency becomes monthly.
+ */
+export function offeredIntent(intent: PlanIntent, billing?: { usd: boolean, periods: PeriodInfo[] }): PlanIntent {
+  const currency = billing?.usd === false ? 'BDT' : intent.currency
+  return { ...intent, currency, interval: fitPeriod(intent.interval, periodsFor(currency, billing?.periods)) }
 }
