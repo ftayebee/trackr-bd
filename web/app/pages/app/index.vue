@@ -49,6 +49,8 @@ watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { imm
       <UiStatCard label="Requests this month" :value="fmtNumber(stats.requests)" :icon="Activity" tone="amber" hint="Across all containers" />
     </div>
 
+    <AppPlanReminder v-if="auth.user?.intended_plan && auth.canManageBilling" :intent="auth.user.intended_plan" :first-container-id="containers?.[0]?.id ?? null" class="mb-6" />
+
     <p v-if="error" class="text-sm text-bad">{{ error }}</p>
 
     <div v-else-if="!containers" class="card divide-y divide-line">
@@ -78,17 +80,19 @@ watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { imm
       <div class="hidden grid-cols-[minmax(0,2fr)_120px_minmax(0,1fr)_90px_minmax(0,1.4fr)] gap-4 border-b border-line bg-surface-2/70 px-5 py-3 md:grid">
         <span class="th-label">Name</span><span class="th-label">Status</span><span class="th-label">GTM container</span><span class="th-label">Custom domains</span><span class="th-label">Requests this month</span>
       </div>
-      <NuxtLink
-        v-for="c in containers" :key="c.id" :to="`/app/containers/${c.id}`"
-        class="row-hover group grid grid-cols-1 gap-3 border-b border-line px-5 py-4 transition-colors last:border-0 md:grid-cols-[minmax(0,2fr)_120px_minmax(0,1fr)_90px_minmax(0,1.4fr)] md:items-center md:gap-4"
+      <div
+        v-for="c in containers" :key="c.id"
+        class="row-hover group relative grid grid-cols-1 gap-3 border-b border-line px-5 py-4 transition-colors last:border-0 md:grid-cols-[minmax(0,2fr)_120px_minmax(0,1fr)_90px_minmax(0,1.4fr)] md:items-center md:gap-4"
       >
         <div class="flex min-w-0 items-center gap-3">
           <span class="grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-signal/15 to-signal/0 text-signal">
             <Boxes class="size-[18px]" />
           </span>
           <div class="min-w-0">
-            <p class="truncate text-sm font-semibold group-hover:text-signal">{{ c.name }}</p>
+            <!-- The name's link covers the whole row; the Upgrade link sits above it. -->
+            <NuxtLink :to="`/app/containers/${c.id}`" class="block truncate text-sm font-semibold after:absolute after:inset-0 group-hover:text-signal">{{ c.name }}</NuxtLink>
             <p class="mono truncate text-xs text-faint">{{ c.public_id }} · {{ c.region?.name }} · {{ c.plan?.name }}</p>
+            <NuxtLink v-if="auth.canManageBilling && c.plan?.code === 'free'" :to="{ path: `/app/containers/${c.id}`, query: { upgrade: '1' } }" class="relative z-10 mt-0.5 inline-block text-xs font-medium text-signal hover:underline" data-testid="row-upgrade">Upgrade plan</NuxtLink>
           </div>
         </div>
         <div><UiStatusBadge :status="c.status" /></div>
@@ -96,7 +100,7 @@ watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { imm
         <p class="text-sm text-muted"><span class="md:hidden">Custom domains: </span>{{ c.domains_count ?? 0 }}</p>
         <AppUsageMeter v-if="c.usage" :usage="c.usage" compact />
         <p v-else class="text-xs text-faint">{{ fmtNumber(c.plan?.request_limit ?? 0) }} / month</p>
-      </NuxtLink>
+      </div>
     </div>
   </div>
 </template>

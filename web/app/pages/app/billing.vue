@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Invoice } from '~/utils/types'
+import type { Container, Invoice } from '~/utils/types'
 import type { PageMeta } from '~/composables/useAdminList'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
@@ -13,17 +13,20 @@ const editing = ref(false)
 const newEmail = ref('')
 const emailErrors = ref<Record<string, string[]>>({})
 const invoices = ref<Invoice[] | null>(null)
+const containers = ref<Container[] | null>(null)
 const meta = ref<PageMeta | null>(null)
 const page = ref(1)
 
 async function load() {
   if (!ws.value || !auth.canManageBilling) return
-  const [acct, list] = await Promise.all([
+  const [acct, list, plans] = await Promise.all([
     api<{ email: string }>(`/api/v1/workspaces/${ws.value.id}/billing`),
     api<{ data: Invoice[], meta: PageMeta }>(`/api/v1/workspaces/${ws.value.id}/transactions?page=${page.value}`),
+    api<{ data: Container[] }>(`/api/v1/workspaces/${ws.value.id}/containers`),
   ])
   email.value = acct.email
   invoices.value = list.data
+  containers.value = plans.data
   meta.value = list.meta
 }
 watch([() => ws.value?.id, page], load, { immediate: true })
@@ -45,10 +48,29 @@ const pdfUrl = (i: Invoice) => `/api/v1/transactions/${i.id}/invoice`
 <template>
   <div class="mx-auto max-w-4xl">
     <h1 class="font-display text-2xl font-semibold">Billing</h1>
-    <p class="mt-1 text-sm text-muted">Plans are chosen per container, on each container's page. Payments are handled by Paddle, our reseller.</p>
+    <p class="mt-1 text-sm text-muted">Each container has its own plan. Upgrade or change it below, or on the container's page.</p>
 
     <p v-if="!auth.canManageBilling" class="card mt-6 p-6 text-sm text-muted">Only the workspace owner and billing members can see invoices.</p>
     <template v-else>
+      <section class="card mt-6 overflow-hidden" data-testid="billing-plans">
+        <h2 class="border-b border-line px-6 py-4 font-display text-lg font-semibold">Plans</h2>
+        <div v-if="!containers" class="px-6 py-4"><div class="skeleton h-4 w-48" /></div>
+        <p v-else-if="!containers.length" class="px-6 py-4 text-sm text-muted">
+          No containers yet. <NuxtLink v-if="auth.canManageInfra" to="/app/containers/new" class="text-signal hover:underline">Create one</NuxtLink> to choose a plan for it.
+        </p>
+        <ul v-else class="divide-y divide-line">
+          <li v-for="c in containers" :key="c.id" class="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium">{{ c.name }}</p>
+              <p class="text-xs text-muted">{{ c.plan?.name }} · {{ fmtNumber(c.plan?.request_limit ?? 0) }} requests / month</p>
+            </div>
+            <NuxtLink :to="{ path: `/app/containers/${c.id}`, query: { upgrade: '1' } }" :class="c.plan?.code === 'free' ? 'btn-primary' : 'btn-ghost'" class="px-3 py-1.5 text-xs">
+              {{ c.plan?.code === 'free' ? 'Upgrade' : 'Change plan' }}
+            </NuxtLink>
+          </li>
+        </ul>
+      </section>
+
       <section class="card mt-6 p-6">
         <h2 class="font-display text-lg font-semibold">Billing email</h2>
         <p class="mt-1 text-sm text-muted">Receipts and invoices go here. A change applies to new subscriptions and invoices; existing subscriptions keep billing the email they started with.</p>
