@@ -1,3 +1,5 @@
+import { PLANS, shownPrice, type CatalogPrices } from '~/data/landing/plans'
+
 /**
  * The paid plan a visitor picked on the pricing table, carried through sign-up so the first container
  * goes straight into checkout for it. The API keeps it on the account (user.intended_plan), so it
@@ -38,4 +40,12 @@ export function upgradeQuery(intent: PlanIntent | null): Record<string, string> 
 /** The payment method to pre-select: the first in the chosen currency, else the first on offer. */
 export function methodForCurrency(gateways: { key: string, currency: string }[], currency: string): string | null {
   return (gateways.find(g => g.currency === currency) ?? gateways[0])?.key ?? null
+}
+
+/** "Pro · ৳999/month" or "Pro · ৳9,990/year" for the chosen plan, live prices first; null for a plan we don't list. */
+export function intentSummary(intent: PlanIntent, catalog?: CatalogPrices): string | null {
+  const p = PLANS.find(x => x.code === intent.plan)
+  if (!p) return null
+  const shown = shownPrice(p, intent.currency, intent.interval, catalog)
+  return intent.interval === 'year' ? `${p.name} · ${shown.billedYearly ?? shown.perMonth}/year` : `${p.name} · ${shown.perMonth}/month`
 }

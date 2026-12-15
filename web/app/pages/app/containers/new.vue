@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Container, Region } from '~/utils/types'
 import { normalizeSite } from '~/utils/landing/site'
+import { intentSummary, upgradeQuery } from '~/utils/plan-intent'
+import type { CatalogPrices } from '~/data/landing/plans'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'New container · Trackr' })
@@ -15,6 +17,16 @@ const busy = ref(false)
 const apiKey = ref('')
 const keySaved = ref(false)
 const created = ref<Container | null>(null)
+
+// A plan picked on the pricing table: name it here, then go straight to paying for it once the container exists.
+const intent = computed(() => auth.user?.intended_plan ?? null)
+const catalog = ref<CatalogPrices>()
+const chosen = computed(() => (intent.value ? intentSummary(intent.value, catalog.value) : null))
+const next = computed(() => created.value
+  ? { path: `/app/containers/${created.value.id}`, query: intent.value ? upgradeQuery(intent.value) : {} }
+  : '/app')
+type CatalogPlan = { code: string, bdt: CatalogPrices[string]['bdt'], prices: Record<'month' | 'year', { amount_cents: number } | null> }
+const dollars = (price: { amount_cents: number } | null) => (price ? price.amount_cents / 100 : null)
 
 // After create, the tagging server takes a minute to start: poll until it's running
 // (or failed), for at most 2 minutes, so the page never claims "ready" too early.
@@ -41,6 +53,11 @@ const running = computed(() => created.value?.status === 'running')
 onMounted(async () => {
   const prefill = typeof route.query.site === 'string' ? normalizeSite(route.query.site) : null
   if (prefill?.ok) form.name ||= prefill.site
+  if (intent.value) {
+    $fetch<{ data: CatalogPlan[] }>('/api/v1/plans')
+      .then(r => { catalog.value = Object.fromEntries(r.data.map(p => [p.code, { bdt: p.bdt, usd: { month: dollars(p.prices.month), year: dollars(p.prices.year) } }])) })
+      .catch(() => {}) // keep the list price
+  }
   regions.value = (await api<{ data: Region[] }>('/api/v1/regions')).data
   form.region = regions.value[0]?.code ?? ''
 })
@@ -101,11 +118,14 @@ async function submit() {
       <p class="mt-5 text-sm text-muted">Container API key, for the Trackr BD WordPress plugin:</p>
       <AppKeyReveal v-model:saved="keySaved" :api-key="apiKey" :public-id="created.public_id" class="mt-1.5" />
 
-      <NuxtLink v-if="keySaved" :to="`/app/containers/${created.id}`" class="btn-primary mt-6">Go to container →</NuxtLink>
-      <button v-else class="btn-primary mt-6" disabled title="Save the API key first">Go to container →</button>
+      <NuxtLink v-if="keySaved" :to="next" class="btn-primary mt-6">{{ intent ? 'Continue to payment →' : 'Go to container →' }}</NuxtLink>
+      <button v-else class="btn-primary mt-6" disabled title="Save the API key first">{{ intent ? 'Continue to payment →' : 'Go to container →' }}</button>
     </div>
 
     <form v-else class="mt-8 space-y-6" @submit.prevent="submit">
+      <p v-if="chosen" class="rounded-xl border border-signal/40 bg-signal/5 px-4 py-3 text-sm" data-testid="chosen-plan">
+        You chose <strong>{{ chosen }}</strong>. You'll pay right after this step.
+      </p>
       <div class="card space-y-5 p-6">
         <UiField id="name" label="Name" :error="errors.name" hint="Usually the website, e.g. “ironflue.com production”.">
           <input id="name" v-model="form.name" class="input" maxlength="80" required autofocus>

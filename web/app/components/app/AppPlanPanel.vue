@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { BillingPlanOption, CheckoutParams, ContainerBilling, Usage } from '~/utils/types'
 import { supportLinks } from '~/utils/support'
+import { intentFromQuery, methodForCurrency } from '~/utils/plan-intent'
 
 const platformInfo = usePlatform()
 onMounted(() => platformInfo.load())
@@ -22,6 +23,8 @@ const waitingFor = ref<string | null>(null)
 const method = ref('paddle')
 const phone = ref('')
 const payOpen = ref(false)
+/** The plan to point out in the picker: the one chosen on the pricing table. */
+const suggested = ref<string | null>(null)
 const base = computed(() => `/api/v1/containers/${props.containerId}`)
 
 async function load() {
@@ -29,6 +32,7 @@ async function load() {
 }
 onMounted(async () => {
   await load()
+  openFromQuery()
   // Back from a gateway: taka payments are already applied; Stripe's arrive by webhook.
   const outcome = route.query.payment
   if (typeof outcome === 'string') {
@@ -135,6 +139,23 @@ async function updateCard() {
     const { url } = await api<{ url: string }>(`${base.value}/payment-method-url`)
     window.open(url, '_blank', 'noopener')
   } catch (e) { toast.bad(message(e)) } finally { busy.value = false }
+}
+
+/**
+ * ?upgrade=1 opens the picker; ?upgrade=<plan>&interval=&currency= (right after sign-up, or the reminder's
+ * "Pay now") opens it on that plan's billing period with a payment method in that currency.
+ */
+function openFromQuery() {
+  const wanted = route.query.upgrade
+  if (typeof wanted !== 'string') return
+  const intent = intentFromQuery({ plan: wanted, interval: route.query.interval, currency: route.query.currency })
+  router.replace({ query: { ...route.query, upgrade: undefined, interval: undefined, currency: undefined } })
+  if (!billing.value?.can_manage) return
+  openPicker()
+  if (!intent) return
+  interval.value = intent.interval
+  if (!subscribed.value) method.value = methodForCurrency(methods.value, intent.currency) ?? method.value
+  suggested.value = intent.plan
 }
 
 function openPicker() {
@@ -250,7 +271,7 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
         </div>
       </div>
       <div class="mt-5 grid gap-3 sm:grid-cols-2">
-        <div v-for="p in options" :key="p.code" class="flex flex-col rounded-xl border p-4" :class="isCurrent(p) ? 'border-signal' : 'border-line'">
+        <div v-for="p in options" :key="p.code" class="flex flex-col rounded-xl border p-4" :class="isCurrent(p) || suggested === p.code ? 'border-signal' : 'border-line'" :data-suggested="suggested === p.code || undefined">
           <p class="font-semibold">{{ p.name }}</p>
           <p class="mt-1 text-sm text-muted">{{ priceLabel(p) }}</p>
           <ul class="mt-3 flex-1 space-y-1 text-xs text-muted">

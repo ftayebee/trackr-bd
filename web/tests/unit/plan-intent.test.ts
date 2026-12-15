@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterSignupPath, intentFromQuery, methodForCurrency, signupLink, upgradeQuery } from '~/utils/plan-intent'
+import { afterSignupPath, intentFromQuery, intentSummary, methodForCurrency, signupLink, upgradeQuery } from '~/utils/plan-intent'
 
 const pro = { plan: 'pro', interval: 'year', currency: 'USD' } as const
 
@@ -74,5 +74,22 @@ describe('payment method for the chosen currency', () => {
 
   it('has nothing to pick when no method is on', () => {
     expect(methodForCurrency([], 'BDT')).toBeNull()
+  })
+})
+
+describe('the note naming the chosen plan', () => {
+  it('names the plan and its price for the period', () => {
+    expect(intentSummary({ plan: 'pro', interval: 'month', currency: 'BDT' })).toBe('Pro · ৳999/month')
+    expect(intentSummary({ plan: 'pro', interval: 'year', currency: 'BDT' })).toBe('Pro · ৳9,990/year')
+    expect(intentSummary({ plan: 'plus', interval: 'month', currency: 'USD' })).toBe('Plus · $19/month')
+  })
+
+  it('prefers the live price list', () => {
+    const catalog = { pro: { bdt: { month: 1200, year: null }, usd: { month: null, year: null } } }
+    expect(intentSummary({ plan: 'pro', interval: 'month', currency: 'BDT' }, catalog)).toBe('Pro · ৳1,200/month')
+  })
+
+  it('has nothing to say about an unknown plan', () => {
+    expect(intentSummary({ plan: 'nope', interval: 'month', currency: 'BDT' })).toBeNull()
   })
 })
