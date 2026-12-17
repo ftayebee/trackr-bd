@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { MoreHorizontal } from 'lucide-vue-next'
 import type { AdminCustomer } from '~/utils/admin-types'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
@@ -22,29 +21,10 @@ const columns = [
   { key: 'actions', label: '', class: 'w-12 text-right' },
 ]
 
-// Row menu: one open at a time, drawn above the page (the table's scroll box would clip it).
-// Any click elsewhere, a scroll or a resize closes it.
 const toast = useToast()
-const menu = ref<{ row: AdminCustomer, top: number, right: number } | null>(null)
 const busy = ref(false)
-const closeMenu = () => { menu.value = null }
-function toggleMenu(row: AdminCustomer, e: MouseEvent) {
-  if (menu.value?.row.id === row.id) return closeMenu()
-  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-  menu.value = { row, top: r.bottom + 4, right: window.innerWidth - r.right }
-}
-onMounted(() => {
-  document.addEventListener('click', closeMenu)
-  window.addEventListener('scroll', closeMenu, true)
-  window.addEventListener('resize', closeMenu)
-})
-onBeforeUnmount(() => {
-  document.removeEventListener('click', closeMenu)
-  window.removeEventListener('scroll', closeMenu, true)
-  window.removeEventListener('resize', closeMenu)
-})
+const ITEM = 'block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-2'
 async function ownerAction(c: AdminCustomer, path: string, done: string) {
-  closeMenu()
   if (!c.owner) return
   busy.value = true
   try {
@@ -98,21 +78,15 @@ function total(c: AdminCustomer) {
       </template>
       <template #cell-created_at="{ row }">{{ fmtDate(row.created_at) }}</template>
       <template #cell-actions="{ row }">
-        <button class="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-fg" :aria-expanded="menu?.row.id === row.id" aria-haspopup="menu" :aria-label="`Actions for ${row.name}`" @click.stop="toggleMenu(row, $event)">
-          <MoreHorizontal class="size-4" />
-        </button>
+        <AdminRowMenu v-slot="{ close }" :label="`Actions for ${row.name}`">
+          <template v-if="row.owner">
+            <button v-if="!row.owner.email_verified" :class="ITEM" role="menuitem" :disabled="busy" @click="close(); ownerAction(row, 'verification-email', 'Verification email sent')">Resend verification email</button>
+            <button :class="ITEM" role="menuitem" :disabled="busy" @click="close(); ownerAction(row, 'password-reset', 'Password reset email sent')">Send password reset</button>
+          </template>
+          <NuxtLink :to="`/admin/customers/${row.id}`" :class="ITEM" role="menuitem" @click="close">Open</NuxtLink>
+          <NuxtLink :to="`/admin/customers/${row.id}?delete=1`" :class="[ITEM, 'text-bad']" role="menuitem" @click="close">Delete…</NuxtLink>
+        </AdminRowMenu>
       </template>
     </AdminTable>
-
-    <Teleport to="body">
-      <div v-if="menu" class="pop fixed z-50 w-56 p-1.5 text-left" :style="{ top: `${menu.top}px`, right: `${menu.right}px` }" role="menu" @click.stop>
-        <template v-if="menu.row.owner">
-          <button v-if="!menu.row.owner.email_verified" class="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-2" role="menuitem" :disabled="busy" @click="ownerAction(menu.row, 'verification-email', 'Verification email sent')">Resend verification email</button>
-          <button class="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-2" role="menuitem" :disabled="busy" @click="ownerAction(menu.row, 'password-reset', 'Password reset email sent')">Send password reset</button>
-        </template>
-        <NuxtLink :to="`/admin/customers/${menu.row.id}`" class="block rounded-lg px-3 py-2 text-sm hover:bg-surface-2" role="menuitem" @click="closeMenu">Open</NuxtLink>
-        <NuxtLink :to="`/admin/customers/${menu.row.id}?delete=1`" class="block rounded-lg px-3 py-2 text-sm text-bad hover:bg-bad/10" role="menuitem" @click="closeMenu">Delete…</NuxtLink>
-      </div>
-    </Teleport>
   </div>
 </template>

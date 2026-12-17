@@ -166,4 +166,14 @@ class CustomerAccountActionsTest extends TestCase
         $own = collect($this->actingAs($member)->getJson("/api/v1/workspaces/{$ws->id}/audit-logs")->assertOk()->json('data'))->pluck('action');
         $this->assertNotContains('user.disabled', $own);
     }
+
+    public function test_users_list_says_whether_the_email_is_verified(): void
+    {
+        [$user] = $this->userWithWorkspace();
+        $user->forceFill(['email_verified_at' => null])->save();
+
+        $row = collect($this->actingAs($this->admin)->getJson('/api/v1/admin/users')->assertOk()->json('data'))->firstWhere('id', $user->id);
+        $this->assertFalse($row['email_verified']);
+        $this->getJson("/api/v1/admin/users/{$this->admin->id}")->assertJsonPath('data.email_verified', true);
+    }
 }

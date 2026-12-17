@@ -16,6 +16,7 @@ class AdminUserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'is_admin' => (bool) $this->is_admin,
+            'email_verified' => $this->hasVerifiedEmail(),
             'two_factor_enabled' => $this->hasTwoFactorEnabled(),
             'disabled_at' => $this->disabled_at,
             'disabled_reason' => $this->disabled_reason,

@@ -67,6 +67,8 @@ const isSelf = computed(() => user.value?.id === auth.user?.id)
     <template v-else>
       <AdminPageHeader class="mt-3" :title="user.name" :subtitle="user.email" eyebrow="User">
         <template #actions>
+          <button v-if="!user.email_verified" class="btn-primary" :disabled="busy" @click="run('/verification-email', null, 'Verification email sent')">Resend verification email</button>
+          <button v-if="!user.email_verified" class="btn-ghost" :disabled="busy" @click="confirmRun('Mark this email as verified without them clicking the link? They get the welcome email.', '/verify', null, 'Email marked as verified')">Mark as verified</button>
           <button class="btn-ghost" :disabled="busy" @click="confirmRun('Email a password reset link to this user?', '/password-reset', null, 'Password reset email sent')">Send password reset</button>
           <button v-if="user.two_factor_enabled" class="btn-ghost" :disabled="busy" @click="confirmRun('Turn off two-factor sign-in for this user? They can set it up again.', '/reset-2fa', null, 'Two-factor reset')">Reset 2FA</button>
           <button v-if="user.disabled_at" class="btn-primary" :disabled="busy" @click="run('/enable', null, 'Sign-in enabled')">Enable sign-in</button>
@@ -91,6 +93,7 @@ const isSelf = computed(() => user.value?.id === auth.user?.id)
         <section class="card p-6 text-sm">
           <dl class="space-y-3">
             <div class="flex justify-between gap-3"><dt class="text-muted">Platform admin</dt><dd>{{ user.is_admin ? 'Yes' : 'No' }}</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-muted">Email</dt><dd :class="user.email_verified ? 'text-ok' : 'text-warn'">{{ user.email_verified ? 'Verified' : 'Not verified' }}</dd></div>
             <div class="flex justify-between gap-3"><dt class="text-muted">Two-factor</dt><dd :class="user.two_factor_enabled ? 'text-ok' : ''">{{ user.two_factor_enabled ? 'On' : 'Off' }}</dd></div>
             <div class="flex justify-between gap-3"><dt class="text-muted">Last sign-in</dt><dd>{{ user.last_login_at ? timeAgo(user.last_login_at) : 'Never' }}</dd></div>
             <div class="flex justify-between gap-3"><dt class="text-muted">Joined</dt><dd>{{ fmtDate(user.created_at) }}</dd></div>

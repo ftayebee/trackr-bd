@@ -7,6 +7,7 @@ export interface AdminUser {
   name: string
   email: string
   is_admin: boolean
+  email_verified: boolean
   two_factor_enabled: boolean
   disabled_at: string | null
   disabled_reason: string | null
