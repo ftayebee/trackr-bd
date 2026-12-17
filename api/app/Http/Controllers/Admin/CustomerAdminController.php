@@ -128,7 +128,7 @@ class CustomerAdminController extends Controller
             ])->save());
         if ($removeOwner) {
             AccountRemoval::remove($owner);
-            AdminAudit::record('user.removed', $owner, $workspace);
+            AdminAudit::record('user.removed', $owner);
         }
 
         return response()->noContent();
@@ -137,7 +137,13 @@ class CustomerAdminController extends Controller
     public function activity(Workspace $workspace)
     {
         return AuditLogResource::collection(
-            AuditLog::with('actor')->where('workspace_id', $workspace->id)->latest('id')->paginate(25)
+            AuditLog::with('actor')
+                ->where(fn ($q) => $q->where('workspace_id', $workspace->id)
+                    // Admin actions on this customer's people are logged without a workspace, so members never see them.
+                    ->orWhere(fn ($u) => $u->whereNull('workspace_id')
+                        ->where('subject_type', (new User)->getMorphClass())
+                        ->whereIn('subject_id', $workspace->members()->pluck('users.id')->push($workspace->owner_id))))
+                ->latest('id')->paginate(25)
         );
     }
 

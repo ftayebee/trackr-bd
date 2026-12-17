@@ -85,7 +85,7 @@ class CustomerAccountActionsTest extends TestCase
         $this->assertSame('Deleted user', $user->name);
         $this->assertNotNull($user->disabled_at);
         $this->assertSame(0, $user->tokens()->count());
-        $this->assertTrue(AuditLog::where('action', 'user.removed')->where('workspace_id', $ws->id)->exists());
+        $this->assertTrue(AuditLog::where('action', 'user.removed')->where('subject_id', $user->id)->whereNull('workspace_id')->exists());
 
         Auth::forgetGuards();
         $this->postJson('/auth/register', [
@@ -150,5 +150,20 @@ class CustomerAccountActionsTest extends TestCase
 
         $this->postJson("/api/v1/admin/users/{$user->id}/verification-email")->assertOk();
         $this->postJson("/api/v1/admin/users/{$user->id}/password-reset")->assertOk();
+    }
+
+    public function test_admin_account_actions_stay_out_of_the_customers_own_log(): void
+    {
+        [$owner, $ws] = $this->userWithWorkspace('Ada Owner');
+        [$member] = $this->userWithWorkspace('Bob Member');
+        $ws->members()->attach($member->id, ['role' => WorkspaceRole::Admin->value]);
+
+        $this->actingAs($this->admin)->postJson("/api/v1/admin/users/{$owner->id}/disable", ['reason' => 'chargeback fraud'])->assertOk();
+
+        $admin = collect($this->getJson("/api/v1/admin/customers/{$ws->id}/activity")->assertOk()->json('data'))->pluck('action');
+        $this->assertContains('user.disabled', $admin);
+
+        $own = collect($this->actingAs($member)->getJson("/api/v1/workspaces/{$ws->id}/audit-logs")->assertOk()->json('data'))->pluck('action');
+        $this->assertNotContains('user.disabled', $own);
     }
 }

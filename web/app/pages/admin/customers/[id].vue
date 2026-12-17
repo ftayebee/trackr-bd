@@ -12,7 +12,10 @@ const busy = ref(false)
 const suspendOpen = ref(false)
 const deleteOpen = ref(route.query.delete === '1')
 const removeOwner = ref(true)
-watch(deleteOpen, (v) => { if (v) removeOwner.value = true })
+watch(deleteOpen, (v) => {
+  if (v) removeOwner.value = true
+  else if (route.query.delete) router.replace({ query: { ...route.query, delete: undefined } }) // a reload must not reopen it
+})
 const edit = reactive({ name: '', owner_id: 0, billing_country: '' })
 const editErrors = ref<Record<string, string[]>>({})
 

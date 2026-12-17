@@ -156,10 +156,12 @@ class UserAdminController extends Controller
         return new AdminUserResource($user->load('workspaces'));
     }
 
-    /** Admin actions on a person show in their customer's Activity tab: the workspace they own, else their first. */
+    /**
+     * Account actions stay off every workspace's log (members would see them, a disable reason included).
+     * The admin customer page finds them by subject instead (CustomerAdminController::activity).
+     */
     private function audit(string $action, User $user, array $props = []): void
     {
-        $workspace = $user->workspaces()->orderByRaw('workspaces.owner_id = ? desc', [$user->id])->first();
-        AdminAudit::record($action, $user, $workspace, $props);
+        AdminAudit::record($action, $user, null, $props);
     }
 }
