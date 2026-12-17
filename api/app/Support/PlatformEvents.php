@@ -26,6 +26,8 @@ class PlatformEvents
         'usage.blocked' => 'Container blocked over its limit',
         'paddle.sync_failed' => 'Paddle sync failed',
         'webhook.signature_failed' => 'Paddle webhook signature failed',
+        'mail.failed' => 'An email to a customer could not be sent',
+        'mail.unreachable' => 'Mail server unreachable',
     ];
 
     /** Queue one delivery per enabled channel routed to $event. Never throws for delivery problems. */

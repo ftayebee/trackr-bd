@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\Container;
 use App\Models\Plan;
 use App\Notifications\Concerns\FreePlanLine;
+use App\Notifications\Concerns\RetriesMail;
 use App\Notifications\Messages\TrackrMailMessage;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
@@ -13,7 +14,7 @@ use Illuminate\Notifications\Notification;
 
 class PlanEndingSoon extends Notification implements ShouldQueue
 {
-    use FreePlanLine, Queueable;
+    use FreePlanLine, Queueable, RetriesMail;
 
     /** @param  'comp'|'cancelled'  $source */
     public function __construct(public Container $container, public Plan $plan, public CarbonInterface $endsAt, public string $source)

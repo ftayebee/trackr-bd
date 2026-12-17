@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Concerns\RetriesMail;
 use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\URL;
  */
 class VerifyEmailNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesMail;
 
     public const EXPIRES_MINUTES = 60;
 

@@ -3,15 +3,16 @@
 namespace App\Notifications;
 
 use App\Models\Container;
+use App\Notifications\Concerns\RetriesMail;
+use App\Notifications\Messages\TrackrMailMessage;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Notifications\Notification;
 
 class DomainLimitNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesMail;
 
     /** @param  'started'|'reminder'|'ended'  $kind */
     public function __construct(

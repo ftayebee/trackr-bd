@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Concerns\RetriesMail;
 use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Bus\Queueable;
@@ -10,7 +11,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 /** Laravel's reset notification (same token handling) in the Trackr layout, linking to the Nuxt page. */
 class ResetPasswordNotification extends ResetPassword implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesMail;
 
     public function toMail($notifiable): TrackrMailMessage
     {

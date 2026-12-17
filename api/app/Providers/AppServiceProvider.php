@@ -24,8 +24,11 @@ use App\Services\Usage\RedisRequestLogSource;
 use App\Services\Usage\RedisUsageSource;
 use App\Services\Usage\RequestLogSource;
 use App\Services\Usage\UsageSource;
+use App\Support\PlatformEvents;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
@@ -80,6 +83,36 @@ class AppServiceProvider extends ServiceProvider
         $this->applySavedSettings();
         // A queue worker boots once and runs for hours: pick up keys an admin saved since (settings are cached).
         Queue::before(fn () => $this->applySavedSettings());
+        Queue::failing(fn (JobFailed $event) => $this->reportFailedEmail($event));
+    }
+
+    /** An email that ran out of tries (RetriesMail) reaches the admins' channels, with who missed it. */
+    private function reportFailedEmail(JobFailed $event): void
+    {
+        // The job's display name is the notification's class; the command inside is what tells it apart.
+        $data = $event->job->payload()['data'] ?? [];
+        if (($data['commandName'] ?? null) !== SendQueuedNotifications::class) {
+            return;
+        }
+        try {
+            $command = unserialize($data['command']);
+        } catch (\Throwable) {
+            return;
+        }
+        if (! $command instanceof SendQueuedNotifications || ! in_array('mail', (array) $command->channels, true)) {
+            return;
+        }
+        $notification = class_basename($command->notification);
+        foreach ($command->notifiables as $notifiable) {
+            $email = $notifiable->routeNotificationFor('mail', $command->notification);
+            $email = is_array($email) ? array_key_first($email) ?? reset($email) : $email;
+            PlatformEvents::fire('mail.failed', [
+                'summary' => "{$notification} to {$email}",
+                'email' => $email,
+                'notification' => $notification,
+                'error' => mb_substr($event->exception->getMessage(), 0, 500),
+            ]);
+        }
     }
 
     /**

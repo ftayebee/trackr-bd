@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Concerns\RetriesMail;
 use App\Notifications\Messages\TrackrMailMessage;
 use App\Support\MailBranding;
 use Illuminate\Bus\Queueable;
@@ -10,7 +11,7 @@ use Illuminate\Notifications\Notification;
 
 class WelcomeNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesMail;
 
     public function via(object $notifiable): array
     {

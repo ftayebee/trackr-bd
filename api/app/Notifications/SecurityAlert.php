@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Concerns\RetriesMail;
 use App\Notifications\Messages\TrackrMailMessage;
 use App\Support\MailBranding;
 use Illuminate\Bus\Queueable;
@@ -11,7 +12,7 @@ use Illuminate\Notifications\Notification;
 /** Tells the account owner about a change to how they sign in, so a stranger's change doesn't go unnoticed. */
 class SecurityAlert extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesMail;
 
     public const KINDS = ['password_changed', 'email_changed', 'two_factor_enabled', 'two_factor_disabled'];
 

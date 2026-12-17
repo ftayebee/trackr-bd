@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\GatewayInvoice;
+use App\Notifications\Concerns\RetriesMail;
 use App\Notifications\Messages\TrackrMailMessage;
 use App\Support\BillingPeriods;
 use App\Support\Money;
@@ -12,7 +13,7 @@ use Illuminate\Notifications\Notification;
 
 class InvoiceIssued extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesMail;
 
     public function __construct(public GatewayInvoice $invoice)
     {

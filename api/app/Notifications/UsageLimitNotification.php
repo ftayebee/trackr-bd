@@ -3,15 +3,16 @@
 namespace App\Notifications;
 
 use App\Models\Container;
+use App\Notifications\Concerns\RetriesMail;
+use App\Notifications\Messages\TrackrMailMessage;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Notifications\Notification;
 
 class UsageLimitNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesMail;
 
     public function __construct(
         public Container $container,

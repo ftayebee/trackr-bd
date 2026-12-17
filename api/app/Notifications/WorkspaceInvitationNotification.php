@@ -3,14 +3,15 @@
 namespace App\Notifications;
 
 use App\Models\WorkspaceInvitation;
+use App\Notifications\Concerns\RetriesMail;
+use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Notifications\Notification;
 
 class WorkspaceInvitationNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesMail;
 
     public function __construct(public WorkspaceInvitation $invitation, public string $token) {}
 

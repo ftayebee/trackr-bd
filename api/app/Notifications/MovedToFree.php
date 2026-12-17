@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Container;
 use App\Notifications\Concerns\FreePlanLine;
+use App\Notifications\Concerns\RetriesMail;
 use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -11,7 +12,7 @@ use Illuminate\Notifications\Notification;
 
 class MovedToFree extends Notification implements ShouldQueue
 {
-    use FreePlanLine, Queueable;
+    use FreePlanLine, Queueable, RetriesMail;
 
     /** @param  'comp_expired'|'unpaid'|'subscription_ended'  $reason */
     public function __construct(public Container $container, public string $reason)

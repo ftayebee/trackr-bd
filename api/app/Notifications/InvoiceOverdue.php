@@ -3,16 +3,17 @@
 namespace App\Notifications;
 
 use App\Models\GatewayInvoice;
+use App\Notifications\Concerns\RetriesMail;
+use App\Notifications\Messages\TrackrMailMessage;
 use App\Support\Money;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use App\Notifications\Messages\TrackrMailMessage;
 use Illuminate\Notifications\Notification;
 
 class InvoiceOverdue extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RetriesMail;
 
     public function __construct(public GatewayInvoice $invoice, public CarbonInterface $graceEndsAt)
     {
