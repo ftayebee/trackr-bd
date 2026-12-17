@@ -69,7 +69,7 @@ async function disable(reason: string) {
           <span v-if="owner.disabled" class="rounded-full bg-bad/10 px-2 py-0.5 text-bad">Sign-in disabled</span>
           <span v-if="owner.two_factor_enabled" class="rounded-full bg-surface-2 px-2 py-0.5 text-muted">2FA on</span>
           <span v-if="owner.intended_plan" class="rounded-full bg-signal/10 px-2 py-0.5 text-signal">
-            Picked {{ owner.intended_plan.plan }} ({{ periodLabel(owner.intended_plan.interval).toLowerCase() }}), not paid yet
+            Picked <span class="capitalize">{{ owner.intended_plan.plan }}</span> ({{ periodLabel(owner.intended_plan.interval).toLowerCase() }}), not paid yet
           </span>
         </div>
         <p v-if="owner.disabled && owner.disabled_reason" class="mt-2 text-xs text-bad">Disabled: {{ owner.disabled_reason }}</p>
