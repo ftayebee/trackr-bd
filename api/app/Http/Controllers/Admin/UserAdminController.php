@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Notifications\SecurityAlert;
-use App\Support\EmailChange;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\AdminUserResource;
 use App\Models\User;
+use App\Notifications\SecurityAlert;
+use App\Notifications\VerifyEmailNotification;
 use App\Support\AdminAudit;
+use App\Support\EmailChange;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -52,7 +54,7 @@ class UserAdminController extends Controller
             $changed[] = 'email';
         }
         if ($changed) {
-            AdminAudit::record('user.updated', $user, null, ['fields' => $changed]);
+            $this->audit('user.updated', $user, ['fields' => $changed]);
         }
 
         return new AdminUserResource($user->load('workspaces'));
@@ -82,7 +84,7 @@ class UserAdminController extends Controller
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
         ])->save();
-        AdminAudit::record('user.2fa_reset', $user);
+        $this->audit('user.2fa_reset', $user);
         if ($hadTwoFactor) {
             $user->notify(new SecurityAlert('two_factor_disabled'));
         }
@@ -106,7 +108,7 @@ class UserAdminController extends Controller
             $user->tokens()->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
         });
-        AdminAudit::record('user.disabled', $user, null, ['reason' => $data['reason']]);
+        $this->audit('user.disabled', $user, ['reason' => $data['reason']]);
 
         return new AdminUserResource($user->load('workspaces'));
     }
@@ -114,7 +116,7 @@ class UserAdminController extends Controller
     public function enable(User $user)
     {
         $user->forceFill(['disabled_at' => null, 'disabled_reason' => null])->save();
-        AdminAudit::record('user.enabled', $user);
+        $this->audit('user.enabled', $user);
 
         return new AdminUserResource($user->load('workspaces'));
     }
@@ -125,8 +127,37 @@ class UserAdminController extends Controller
         if ($status !== Password::RESET_LINK_SENT) {
             throw ValidationException::withMessages(['email' => __($status)]);
         }
-        AdminAudit::record('user.password_reset_sent', $user);
+        $this->audit('user.password_reset_sent', $user);
 
         return response()->json(['message' => 'Password reset email sent.']);
+    }
+
+    /** Sends the verification email now, even while a plan sign-up's email is held for payment. */
+    public function resendVerification(User $user)
+    {
+        if ($user->hasVerifiedEmail()) {
+            throw ValidationException::withMessages(['email' => 'This email is already verified.']);
+        }
+        $user->notify(new VerifyEmailNotification);
+        $this->audit('user.verification_sent', $user);
+
+        return response()->json(['message' => 'Verification email sent.']);
+    }
+
+    public function verify(User $user)
+    {
+        if ($user->markEmailAsVerified()) {
+            event(new Verified($user));
+            $this->audit('user.email_verified', $user);
+        }
+
+        return new AdminUserResource($user->load('workspaces'));
+    }
+
+    /** Admin actions on a person show in their customer's Activity tab: the workspace they own, else their first. */
+    private function audit(string $action, User $user, array $props = []): void
+    {
+        $workspace = $user->workspaces()->orderByRaw('workspaces.owner_id = ? desc', [$user->id])->first();
+        AdminAudit::record($action, $user, $workspace, $props);
     }
 }

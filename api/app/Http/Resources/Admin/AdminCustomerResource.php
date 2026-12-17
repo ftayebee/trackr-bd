@@ -7,6 +7,7 @@ use App\Http\Resources\DomainResource;
 use App\Http\Resources\PlanResource;
 use App\Http\Resources\RegionResource;
 use App\Models\Workspace;
+use App\Support\AccountRemoval;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -42,6 +43,15 @@ class AdminCustomerResource extends JsonResource
                 'id' => $this->owner->id,
                 'name' => $this->owner->name,
                 'email' => $this->owner->email,
+                'email_verified' => $this->owner->hasVerifiedEmail(),
+                'disabled' => $this->owner->disabled_at !== null,
+                ...($this->detail() ? [
+                    'disabled_reason' => $this->owner->disabled_reason,
+                    'two_factor_enabled' => $this->owner->hasTwoFactorEnabled(),
+                    'intended_plan' => $this->owner->intended_plan,
+                    'last_login_at' => $this->owner->last_login_at,
+                    'removable' => AccountRemoval::removable($this->owner, $this->resource, $request->user()),
+                ] : []),
             ] : null),
             'members_count' => $this->whenCounted('members'),
             'containers_by_status' => (object) $containers->countBy(fn ($c) => $c->status->value)->all(),
