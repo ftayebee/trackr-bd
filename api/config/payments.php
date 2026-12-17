@@ -35,7 +35,7 @@ return [
             'merchant_id' => env('EPS_MERCHANT_ID'),
             'store_id' => env('EPS_STORE_ID'),
             // Optional. EPS only accepts return addresses on the website it registered for the merchant; a subdomain of
-            // that site pointed at this API (e.g. https://pay.hivelabsbd.com) carries customers back here.
+            // that site pointed at this API (e.g. https://pay.trackr.bd) carries customers back here.
             'return_base' => env('EPS_RETURN_BASE'),
         ],
     ],

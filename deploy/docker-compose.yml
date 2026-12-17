@@ -55,9 +55,10 @@ services:
       - traefik.http.routers.trackr-api.tls=true
       - traefik.http.routers.trackr-api.tls.certresolver=letsencrypt
       - traefik.http.services.trackr-api.loadbalancer.server.port=80
-      # EPS only accepts return addresses on the site it registered for the merchant (hivelabsbd.com), so customers
-      # come back through pay.hivelabsbd.com (DNS-only A record to this server). Only the return path is served there.
-      - traefik.http.routers.trackr-eps-return.rule=Host(`pay.hivelabsbd.com`) && PathPrefix(`/payments/return/`)
+      # EPS only accepts return addresses on the site it registered for the merchant (now trackr.bd), so customers
+      # come back through pay.trackr.bd (DNS-only A record to this server). Only the return path is served there.
+      # pay.hivelabsbd.com stays for payments started before the move.
+      - traefik.http.routers.trackr-eps-return.rule=(Host(`pay.trackr.bd`) || Host(`pay.hivelabsbd.com`)) && PathPrefix(`/payments/return/`)
       - traefik.http.routers.trackr-eps-return.entrypoints=websecure
       - traefik.http.routers.trackr-eps-return.tls=true
       - traefik.http.routers.trackr-eps-return.tls.certresolver=letsencrypt
