@@ -7,6 +7,7 @@ use App\Http\Resources\Admin\AdminUserResource;
 use App\Models\User;
 use App\Notifications\SecurityAlert;
 use App\Notifications\VerifyEmailNotification;
+use App\Support\AccountRemoval;
 use App\Support\AdminAudit;
 use App\Support\EmailChange;
 use Illuminate\Auth\Events\Verified;
@@ -26,6 +27,7 @@ class UserAdminController extends Controller
             ->when($request->string('q')->trim()->value(), function ($query, string $q) {
                 $query->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%"));
             })
+            ->where(fn ($q) => $q->whereNull('disabled_reason')->orWhere('disabled_reason', '!=', AccountRemoval::REASON))
             ->when($request->boolean('admin'), fn ($q) => $q->where('is_admin', true))
             ->when($request->boolean('disabled'), fn ($q) => $q->whereNotNull('disabled_at'))
             ->latest('id')

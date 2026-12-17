@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\WorkspaceRole;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Notifications\VerifyEmailNotification;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -67,5 +70,71 @@ class CustomerAccountActionsTest extends TestCase
             ->assertJsonPath('data.owner.disabled', false);
         $this->getJson('/api/v1/admin/customers')->assertOk()
             ->assertJsonPath('data.0.owner.email_verified', false);
+    }
+
+    public function test_delete_with_remove_owner_frees_the_email(): void
+    {
+        [$user, $ws] = $this->userWithWorkspace('Arif Rahman');
+        $email = $user->email;
+        $user->createToken('cli');
+
+        $this->actingAs($this->admin)->deleteJson("/api/v1/admin/customers/{$ws->id}", ['remove_owner' => true])->assertNoContent();
+
+        $user->refresh();
+        $this->assertSame("deleted-{$user->id}@deleted.invalid", $user->email);
+        $this->assertSame('Deleted user', $user->name);
+        $this->assertNotNull($user->disabled_at);
+        $this->assertSame(0, $user->tokens()->count());
+        $this->assertTrue(AuditLog::where('action', 'user.removed')->where('workspace_id', $ws->id)->exists());
+
+        Auth::forgetGuards();
+        $this->postJson('/auth/register', [
+            'name' => 'Arif Again',
+            'email' => $email,
+            'password' => 'correct-horse-battery',
+            'password_confirmation' => 'correct-horse-battery',
+        ])->assertCreated();
+    }
+
+    public function test_remove_owner_refused_when_owner_has_another_workspace(): void
+    {
+        [$user, $ws] = $this->userWithWorkspace();
+        $other = Workspace::create(['name' => 'Second', 'owner_id' => $user->id]);
+        $other->members()->attach($user->id, ['role' => WorkspaceRole::Owner->value]);
+
+        $this->actingAs($this->admin)->deleteJson("/api/v1/admin/customers/{$ws->id}", ['remove_owner' => true])->assertStatus(422);
+
+        $this->assertNotSoftDeleted($ws);
+        $this->assertSame($user->email, $user->fresh()->email);
+    }
+
+    public function test_remove_owner_refused_for_admin_owner(): void
+    {
+        [$user, $ws] = $this->userWithWorkspace();
+        $user->forceFill(['is_admin' => true])->save();
+
+        $this->actingAs($this->admin)->deleteJson("/api/v1/admin/customers/{$ws->id}", ['remove_owner' => true])->assertStatus(422);
+
+        $this->assertNotSoftDeleted($ws);
+    }
+
+    public function test_delete_without_remove_owner_keeps_the_login(): void
+    {
+        [$user, $ws] = $this->userWithWorkspace();
+
+        $this->actingAs($this->admin)->deleteJson("/api/v1/admin/customers/{$ws->id}")->assertNoContent();
+
+        $this->assertSame($user->email, $user->fresh()->email);
+        $this->assertNull($user->fresh()->disabled_at);
+    }
+
+    public function test_removed_accounts_hidden_from_users_list(): void
+    {
+        [$user, $ws] = $this->userWithWorkspace();
+        $this->actingAs($this->admin)->deleteJson("/api/v1/admin/customers/{$ws->id}", ['remove_owner' => true])->assertNoContent();
+
+        $ids = collect($this->getJson('/api/v1/admin/users')->assertOk()->json('data'))->pluck('id');
+        $this->assertNotContains($user->id, $ids);
+        $this->assertContains($this->admin->id, $ids);
     }
 }

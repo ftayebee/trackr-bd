@@ -11,6 +11,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Admin\WorkspaceSuspension;
+use App\Support\AccountRemoval;
 use App\Support\AdminAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -99,8 +100,13 @@ class CustomerAdminController extends Controller
         return $this->detail($workspace->refresh());
     }
 
-    public function destroy(Workspace $workspace)
+    public function destroy(Request $request, Workspace $workspace)
     {
+        $removeOwner = $request->boolean('remove_owner');
+        $owner = $workspace->owner;
+        if ($removeOwner && (! $owner || ! AccountRemoval::removable($owner, $workspace, $request->user()))) {
+            return response()->json(['message' => "This owner can't be removed: they have another workspace or are an admin."], 422);
+        }
         foreach (self::$deleteGuards as $guard) {
             if ($message = $guard($workspace)) {
                 return response()->json(['message' => $message], 422);
@@ -120,6 +126,10 @@ class CustomerAdminController extends Controller
             ->each(fn (User $u) => $u->forceFill([
                 'current_workspace_id' => $u->workspaces()->where('workspaces.id', '!=', $workspace->id)->value('workspaces.id'),
             ])->save());
+        if ($removeOwner) {
+            AccountRemoval::remove($owner);
+            AdminAudit::record('user.removed', $owner, $workspace);
+        }
 
         return response()->noContent();
     }
