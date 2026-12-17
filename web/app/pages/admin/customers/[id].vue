@@ -10,7 +10,9 @@ const customer = ref<AdminCustomer | null>(null)
 const error = ref('')
 const busy = ref(false)
 const suspendOpen = ref(false)
-const deleteOpen = ref(false)
+const deleteOpen = ref(route.query.delete === '1')
+const removeOwner = ref(true)
+watch(deleteOpen, (v) => { if (v) removeOwner.value = true })
 const edit = reactive({ name: '', owner_id: 0, billing_country: '' })
 const editErrors = ref<Record<string, string[]>>({})
 
@@ -67,8 +69,9 @@ async function unsuspend() {
 async function remove() {
   busy.value = true
   try {
-    await api(base.value, { method: 'DELETE' })
-    toast.ok('Customer deleted')
+    const remove_owner = removeOwner.value && !!customer.value?.owner?.removable
+    await api(base.value, { method: 'DELETE', body: { remove_owner } })
+    toast.ok(remove_owner ? 'Customer and login deleted. The email can register again.' : 'Customer deleted')
     navigateTo('/admin/customers')
   } catch (e) { toast.bad(toApiError(e).message) } finally { busy.value = false }
 }
@@ -106,6 +109,7 @@ watch(tab, async (t) => {
         >{{ t }}</button>
       </nav>
 
+      <AdminAccountCard v-if="tab === 'overview' && customer.owner" :owner="customer.owner" @changed="load" />
       <section v-if="tab === 'overview'" class="card mt-6 p-6">
         <form class="grid gap-4 sm:grid-cols-3" @submit.prevent="save">
           <UiField id="c-name" label="Name" :error="editErrors.name"><input id="c-name" v-model="edit.name" class="input mt-1.5 w-full"></UiField>
@@ -210,6 +214,12 @@ watch(tab, async (t) => {
     <AdminReasonModal v-model="suspendOpen" title="Suspend customer" confirm-label="Suspend" danger require-reason :busy="busy"
       description="Stops every container in this workspace and turns off changes. Members still see their dashboard with your reason." @confirm="suspend" />
     <AdminReasonModal v-model="deleteOpen" title="Delete customer" confirm-label="Delete customer" danger :busy="busy"
-      description="Deletes the workspace and all its containers and domains. Their sGTM stops at once. This cannot be undone from the dashboard." @confirm="remove" />
+      description="Deletes the workspace and all its containers and domains. Their sGTM stops at once. This cannot be undone from the dashboard." @confirm="remove">
+      <label v-if="customer?.owner?.removable" class="mb-4 flex items-start gap-2.5 text-sm">
+        <input v-model="removeOwner" type="checkbox" class="mt-0.5">
+        <span>Also delete the login for <span class="font-medium">{{ customer.owner.email }}</span>, so this email can register again.</span>
+      </label>
+      <p v-else-if="customer?.owner" class="mb-4 text-xs text-muted">The owner's login stays: they have another workspace or are an admin.</p>
+    </AdminReasonModal>
   </div>
 </template>

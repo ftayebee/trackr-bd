@@ -29,6 +29,21 @@ export interface AdminCustomerContainer {
   created_at: string
 }
 
+/** The workspace owner's sign-in account. The detail adds the fields marked optional. */
+export interface AdminCustomerOwner {
+  id: number
+  name: string
+  email: string
+  email_verified: boolean
+  disabled: boolean
+  disabled_reason?: string | null
+  two_factor_enabled?: boolean
+  intended_plan?: import('~/utils/plan-intent').PlanIntent | null
+  last_login_at?: string | null
+  /** Deleting the customer may also remove this login (no other workspace, not an admin). */
+  removable?: boolean
+}
+
 export interface AdminCustomer {
   id: string
   name: string
@@ -37,7 +52,7 @@ export interface AdminCustomer {
   suspended_at: string | null
   suspended_reason: string | null
   created_at: string
-  owner: { id: number, name: string, email: string } | null
+  owner: AdminCustomerOwner | null
   members_count?: number
   containers_by_status: Partial<Record<ContainerStatus, number>>
   members?: { id: number, name: string, email: string, role: Role, two_factor_enabled: boolean, disabled: boolean }[]
