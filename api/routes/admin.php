@@ -29,8 +29,8 @@ Route::controller(UserAdminController::class)->prefix('users')->group(function (
     Route::post('{user}/reset-2fa', 'resetTwoFactor');
     Route::post('{user}/disable', 'disable');
     Route::post('{user}/enable', 'enable');
-    Route::post('{user}/password-reset', 'sendPasswordReset')->middleware('throttle:6,1');
-    Route::post('{user}/verification-email', 'resendVerification')->middleware('throttle:6,1');
+    Route::post('{user}/password-reset', 'sendPasswordReset')->middleware('throttle:6,1,admin-email');
+    Route::post('{user}/verification-email', 'resendVerification')->middleware('throttle:6,1,admin-email');
     Route::post('{user}/verify', 'verify');
 });
 

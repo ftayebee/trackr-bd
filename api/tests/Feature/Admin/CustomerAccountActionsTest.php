@@ -137,4 +137,18 @@ class CustomerAccountActionsTest extends TestCase
         $this->assertNotContains($user->id, $ids);
         $this->assertContains($this->admin->id, $ids);
     }
+
+    public function test_email_actions_have_their_own_limit_apart_from_admin_browsing(): void
+    {
+        Notification::fake();
+        [$user] = $this->userWithWorkspace();
+        $user->forceFill(['email_verified_at' => null])->save();
+        $this->actingAs($this->admin);
+        for ($i = 0; $i < 10; $i++) {
+            $this->getJson('/api/v1/admin/customers')->assertOk();
+        }
+
+        $this->postJson("/api/v1/admin/users/{$user->id}/verification-email")->assertOk();
+        $this->postJson("/api/v1/admin/users/{$user->id}/password-reset")->assertOk();
+    }
 }
