@@ -3,17 +3,17 @@
 namespace App\Models;
 
 use App\Enums\WorkspaceRole;
+use App\Notifications\ResetPasswordNotification;
+use App\Notifications\VerifyEmailNotification;
+use App\Notifications\WelcomeNotification;
+use App\Support\Settings;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use App\Notifications\ResetPasswordNotification;
-use App\Notifications\VerifyEmailNotification;
-use App\Notifications\WelcomeNotification;
-use App\Support\Settings;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -57,7 +57,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
         if ($paid) {
             // Paid: the choice is done with. Forget it, so a plan that ends later never brings the reminder back.
-            $this->forceFill(['intended_plan' => null])->saveQuietly();
+            $this->forgetPlanIntent();
 
             return null;
         }
@@ -87,6 +87,28 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->roleIn($workspace) !== null;
     }
 
+    /**
+     * Done with the plan picked before sign-up (paid, or "Stay on Free"). Someone who signed up with a
+     * plan pays first and verifies after, so this is when their verification email goes out.
+     */
+    public function forgetPlanIntent(): void
+    {
+        $this->forceFill(['intended_plan' => null])->saveQuietly();
+        if ($this->needsVerification()) {
+            $this->sendEmailVerificationNotification();
+        }
+    }
+
+    /**
+     * Signed up with a paid plan, hasn't paid yet and has no container: may create the first container
+     * before verifying, so it can be paid for straight away. It stays offline until paid or verified.
+     */
+    public function maySkipVerificationToPay(): bool
+    {
+        return $this->intended_plan !== null
+            && ! Container::whereIn('workspace_id', $this->workspaces()->select('workspaces.id'))->exists();
+    }
+
     /** Unverified while verification is required (Admin → Settings → Sign-up): can't create containers yet. */
     public function needsVerification(): bool
     {
@@ -109,6 +131,10 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function sendEmailVerificationNotification(): void
     {
+        // A plan sign-up pays first; the email waits for forgetPlanIntent().
+        if ($this->intended_plan !== null) {
+            return;
+        }
         $this->notify(new VerifyEmailNotification);
     }
 

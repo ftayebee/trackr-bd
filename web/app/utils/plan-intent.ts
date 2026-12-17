@@ -33,6 +33,16 @@ export function afterSignupPath(opts: { redirect?: string, site?: string, intent
   return opts.intent ? '/app/containers/new' : '/app'
 }
 
+/** A plan sign-up's first container, made for them so they can pay straight away: named after their site. */
+export function firstContainerName(site: string): string {
+  return site || 'My container'
+}
+
+/** Where a plan sign-up pays: their first container, with the picker open on the chosen plan. */
+export function payFirstPath(containerId: string, intent: PlanIntent): { path: string, query: Record<string, string> } {
+  return { path: `/app/containers/${containerId}`, query: upgradeQuery(intent) }
+}
+
 /** The query that opens a container's plan picker, pre-set to a chosen plan when there is one. */
 export function upgradeQuery(intent: PlanIntent | null): Record<string, string> {
   return intent ? { upgrade: intent.plan, interval: intent.interval, currency: intent.currency } : { upgrade: '1' }

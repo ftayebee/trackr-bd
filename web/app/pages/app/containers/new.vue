@@ -20,6 +20,9 @@ const created = ref<Container | null>(null)
 
 // A plan picked on the pricing table: name it here, then go straight to paying for it once the container exists.
 const intent = computed(() => auth.user?.intended_plan ?? null)
+// Signed up with a plan and not verified yet: may make this container to pay for it; it goes live once paid.
+const payFirst = computed(() => !!(auth.user?.needs_verification && intent.value))
+const blocked = computed(() => !!auth.user?.needs_verification && !payFirst.value)
 const catalog = ref<CatalogPrices>()
 const chosen = computed(() => (intent.value ? intentSummary(intent.value, catalog.value) : null))
 const next = computed(() => created.value
@@ -69,7 +72,7 @@ async function submit() {
   try {
     const res = await api<{ data: Container, api_key: string }>(`/api/v1/workspaces/${auth.workspace.id}/containers`, {
       method: 'POST',
-      body: { name: form.name, region: form.region, gtm_config: form.gtm_config.trim() || null },
+      body: { name: form.name, region: form.region, gtm_config: payFirst.value ? null : form.gtm_config.trim() || null },
     })
     created.value = res.data
     apiKey.value = res.api_key
@@ -150,17 +153,17 @@ async function submit() {
         </fieldset>
       </div>
 
-      <div class="card space-y-3 p-6">
+      <div v-if="!payFirst" class="card space-y-3 p-6">
         <UiField id="cfg" label="GTM config string (optional)" :error="errors.gtm_config"
                  hint="GTM → your server container → Admin → Container settings → Container config. You can add it later.">
           <textarea id="cfg" v-model="form.gtm_config" rows="3" class="input mono text-xs" placeholder="aWQ9R1RNLVhYWFhYWFgmZW52PTEmYXV0aD0uLi4=" />
         </UiField>
       </div>
 
-      <p v-if="auth.user?.needs_verification" class="text-right text-xs text-muted">Verify your email address to create containers.</p>
+      <p v-if="blocked" class="text-right text-xs text-muted">Verify your email address to create containers.</p>
       <div class="flex justify-end gap-2">
         <NuxtLink to="/app" class="btn-ghost">Cancel</NuxtLink>
-        <button class="btn-primary" :disabled="busy || !form.region || auth.user?.needs_verification"><UiSpinner v-if="busy" /> Create container</button>
+        <button class="btn-primary" :disabled="busy || !form.region || blocked"><UiSpinner v-if="busy" /> Create container</button>
       </div>
     </form>
   </div>

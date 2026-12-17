@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterSignupPath, intentFromQuery, intentSummary, offeredIntent, methodForCurrency, signupLink, upgradeQuery } from '~/utils/plan-intent'
+import { afterSignupPath, firstContainerName, payFirstPath, intentFromQuery, intentSummary, offeredIntent, methodForCurrency, signupLink, upgradeQuery } from '~/utils/plan-intent'
 
 const pro = { plan: 'pro', interval: 'year', currency: 'USD' } as const
 
@@ -47,6 +47,17 @@ describe('where a new account goes', () => {
   it('keeps the old behaviour otherwise', () => {
     expect(afterSignupPath({ site: 'shop.com', intent: null })).toBe('/app/containers/new?site=shop.com')
     expect(afterSignupPath({ intent: null })).toBe('/app')
+  })
+})
+
+describe('paying straight after sign-up', () => {
+  it('names the first container after the site, else a plain default', () => {
+    expect(firstContainerName('shop.com')).toBe('shop.com')
+    expect(firstContainerName('')).toBe('My container')
+  })
+
+  it('opens payment for the chosen plan on that container', () => {
+    expect(payFirstPath('abc123', pro)).toEqual({ path: '/app/containers/abc123', query: { upgrade: 'pro', interval: 'year', currency: 'USD' } })
   })
 })
 

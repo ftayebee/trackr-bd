@@ -39,7 +39,7 @@ const sections = computed<ShellNavSection[]>(() => [
       <div v-if="platform.info.value?.maintenance.enabled && platform.info.value.maintenance.message" class="mb-6 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm font-medium text-warn" role="status">
         {{ platform.info.value.maintenance.message }}
       </div>
-      <div v-if="auth.user?.needs_verification" class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm" role="status">
+      <div v-if="auth.user?.needs_verification && !auth.user.intended_plan" class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm" role="status">
         <p class="min-w-0 flex-1 text-fg">
           Check your inbox to verify <strong class="font-semibold">{{ auth.user.email }}</strong>. You can create containers once it's verified.
         </p>

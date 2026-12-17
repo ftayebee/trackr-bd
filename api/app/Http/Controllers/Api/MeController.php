@@ -23,7 +23,7 @@ class MeController extends Controller
     /** "Stay on Free": drop the reminder to pay for the plan picked before sign-up. */
     public function forgetIntendedPlan(Request $request)
     {
-        $request->user()->forceFill(['intended_plan' => null])->save();
+        $request->user()->forgetPlanIntent();
 
         return response()->noContent();
     }

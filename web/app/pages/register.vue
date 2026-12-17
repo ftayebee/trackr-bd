@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { normalizeSite } from '~/utils/landing/site'
 import type { CatalogPrices } from '~/data/landing/plans'
-import { afterSignupPath, intentFromQuery, intentSummary, offeredIntent } from '~/utils/plan-intent'
+import type { Container } from '~/utils/types'
+import { afterSignupPath, firstContainerName, intentFromQuery, intentSummary, offeredIntent, payFirstPath } from '~/utils/plan-intent'
 
 definePageMeta({ layout: 'auth', middleware: 'guest' })
 useSeoMeta({ title: 'Create account · Trackr' })
@@ -40,7 +41,17 @@ async function submit() {
   errors.value = {}
   try {
     await auth.register({ ...form, ...(intent ?? {}) })
-    await navigateTo(afterSignupPath({ redirect: route.query.redirect as string | undefined, site, intent }))
+    const redirect = route.query.redirect as string | undefined
+    // Chose a paid plan: pay first, verify the email after. Make the container to pay for and open payment.
+    const stored = auth.user?.intended_plan
+    if (!redirect && stored && auth.workspace) {
+      try {
+        const res = await api<{ data: Container }>(`/api/v1/workspaces/${auth.workspace.id}/containers`, { method: 'POST', body: { name: firstContainerName(site) } })
+        await auth.fetchMe()
+        return await navigateTo(payFirstPath(res.data.id, stored))
+      } catch { /* fall back to the container form */ }
+    }
+    await navigateTo(afterSignupPath({ redirect, site, intent }))
   } catch (e) {
     const err = toApiError(e)
     errors.value = Object.keys(err.errors).length ? err.errors : { email: [err.message] }
@@ -53,7 +64,7 @@ async function submit() {
 <template>
   <div class="card p-7">
     <h1 class="font-display text-2xl font-semibold">Create your account</h1>
-    <p v-if="chosen" class="mt-1 text-sm text-muted">You chose <strong class="text-fg">{{ chosen }}</strong>. Create your account and your first container, then pay. No overage charges.</p>
+    <p v-if="chosen" class="mt-1 text-sm text-muted">You chose <strong class="text-fg">{{ chosen }}</strong>. Create your account, then pay. You'll confirm your email after. No overage charges.</p>
     <p v-else class="mt-1 text-sm text-muted">Free plan, no card. No overage charges.</p>
     <p v-if="closed" class="mt-4 rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
       Sign-up is closed right now. If a workspace invited you, use the email address the invitation was sent to.

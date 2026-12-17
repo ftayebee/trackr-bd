@@ -34,7 +34,8 @@ class ContainerController extends Controller
     public function store(Request $request, Workspace $workspace)
     {
         $this->authorize('manageInfrastructure', $workspace);
-        if ($request->user()->needsVerification()) {
+        $user = $request->user();
+        if ($user->needsVerification() && ! ($user->maySkipVerificationToPay() && ! $request->filled('gtm_config'))) {
             return response()->json(['message' => 'Verify your email address to create containers.', 'code' => 'email_unverified'], 403);
         }
         $data = $request->validate([
@@ -113,6 +114,10 @@ class ContainerController extends Controller
     {
         $this->authorize('update', $container);
         abort_if($container->status === ContainerStatus::Disabled, 409, 'This container has been disabled by the platform. Contact support to re-enable it.');
+        // Created before verifying so it could be paid for: it goes live once paid, or once verified.
+        if ($request->user()->needsVerification() && $container->plan?->code === 'free') {
+            return response()->json(['message' => 'Pay for your plan, or verify your email address, to put this container live.', 'code' => 'email_unverified'], 403);
+        }
         $data = $request->validate(['gtm_config' => ['required', 'string', 'max:2000', $this->configRule()]]);
 
         $this->applyConfig($container, $data['gtm_config']);
