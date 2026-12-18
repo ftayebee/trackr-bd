@@ -33,7 +33,7 @@ test('the active nav link and its indicator follow scrolling', async ({ page }, 
     return Math.abs(pill.x - link.x) <= 1 && Math.abs(pill.width - link.width) <= 1
   }
 
-  for (const [id, label] of [['plans', 'Plans'], ['tour', 'Product'], ['journey', 'How a hit travels'], ['compare', 'Compare']] as const) {
+  for (const [id, label] of [['tour', 'Product'], ['journey', 'How a hit travels'], ['compare', 'Compare']] as const) {
     await page.evaluate(i => document.getElementById(i)!.scrollIntoView(), id)
     await expect(nav(page).locator('a[aria-current="location"]')).toHaveText(label)
     await expect(nav(page).locator('a[aria-current]')).toHaveCount(1)

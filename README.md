@@ -1,7 +1,7 @@
 # Trackr (working name): managed server-side GTM platform
 
 The control plane of a Stape-class hosting platform. The audit and design are in [`docs/`](docs/). Start with
-[`docs/01-executive-summary.md`](docs/01-executive-summary.md) and [`docs/05-saas-technical-architecture.md`](docs/05-saas-technical-architecture.md).
+[`docs/01-executive-summary.md`](docs/01-executive-summary.md) and [`docs/05-saas-technical-architecture.md`](docs/05-saas-technical-architecture.md). Picking up the work? Read [`docs/HANDOVER.md`](docs/HANDOVER.md) for the current state, production and recent changes.
 
 | Folder | What it is |
 |---|---|

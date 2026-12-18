@@ -12,7 +12,6 @@ const links = computed(() => [
   { id: 'journey', label: t('header.nav.journey') },
   { id: 'tour', label: t('header.nav.tour') },
   { id: 'compare', label: t('header.nav.compare') },
-  { id: 'plans', label: t('header.nav.plans') },
 ])
 
 /** Header background: transparent at the very top, frosted once the page moves under it. */
