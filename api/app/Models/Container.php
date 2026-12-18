@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ContainerStatus;
 use App\Observers\ContainerObserver;
 use App\Services\Billing\SubscriptionMapper;
+use App\Support\Settings;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[ObservedBy(ContainerObserver::class)]
@@ -132,6 +134,33 @@ class Container extends Model
     }
 
     /** 8 lowercase alphanumerics, like Stape's container ids. */
+    /**
+     * A new container in a workspace, on the default plan and awaiting its GTM config, with its built-in
+     * domain already active. Used by the dashboard and by admin customer invitations.
+     */
+    public static function openIn(Workspace $workspace, string $name, ?string $regionCode = null): self
+    {
+        return DB::transaction(function () use ($workspace, $name, $regionCode) {
+            $region = Region::where('code', $regionCode ?? Settings::get('defaults.region'))->firstOrFail();
+            $container = $workspace->containers()->create([
+                'name' => $name,
+                'region_id' => $region->id,
+                'plan_id' => (Plan::where('code', Settings::get('defaults.plan'))->first() ?? Plan::default())->id,
+                'status' => ContainerStatus::AwaitingConfig,
+            ]);
+
+            $container->domains()->create([
+                'host' => $container->builtinHost(),
+                'kind' => 'builtin',
+                'expected_target' => $region->ingress_host,
+                'status' => 'active',
+                'verified_at' => now(),
+            ]);
+
+            return $container;
+        });
+    }
+
     public static function newPublicId(): string
     {
         do {

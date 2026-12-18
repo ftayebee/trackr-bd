@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\ContainerController;
+use App\Http\Controllers\Api\CustomerInviteController;
 use App\Http\Controllers\Api\DomainController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\InvoiceController;
@@ -21,6 +22,8 @@ Route::prefix('v1')->group(function () {
     Route::get('platform', PlatformController::class);
     Route::post('plan-requests', [PlanRequestController::class, 'store'])->middleware('throttle:5,10');
     Route::get('invitations/{token}', [InvitationController::class, 'preview'])->middleware('throttle:20,1');
+    Route::get('customer-invites/{token}', [CustomerInviteController::class, 'show'])->middleware('throttle:20,1');
+    Route::post('customer-invites/{token}/accept', [CustomerInviteController::class, 'accept'])->middleware('throttle:10,1');
 
     // The Trackr BD WordPress plugin: authenticated by a container API key, not a session.
     Route::get('plugin/container', [PluginController::class, 'container'])->middleware(['throttle:60,1', 'container_key']);

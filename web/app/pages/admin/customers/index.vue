@@ -42,7 +42,11 @@ function total(c: AdminCustomer) {
 
 <template>
   <div>
-    <AdminPageHeader title="Customers" subtitle="Every workspace, with its people, containers and billing." />
+    <AdminPageHeader title="Customers" subtitle="Every workspace, with its people, containers and billing.">
+      <template #actions>
+        <NuxtLink to="/admin/invites?new=1" class="btn-primary" data-testid="customers-invite">Invite customer</NuxtLink>
+      </template>
+    </AdminPageHeader>
 
     <div class="mt-6 flex flex-wrap items-center gap-2">
       <input v-model="search" type="search" class="input w-full sm:w-96" placeholder="Name, owner email, container ID or domain" aria-label="Search customers">

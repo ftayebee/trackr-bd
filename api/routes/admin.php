@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuditLogAdminController;
 use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
+use App\Http\Controllers\Admin\CustomerInviteAdminController;
 use App\Http\Controllers\Admin\DomainAdminController;
 use App\Http\Controllers\Admin\GatewayBillingAdminController;
 use App\Http\Controllers\Admin\InvoiceAdminController;
@@ -102,6 +103,12 @@ Route::controller(PlanAdminController::class)->prefix('plans')->group(function (
     Route::post('{plan}/sync', 'sync');
     Route::post('{plan}/offers', 'offer');
     Route::delete('{plan}/offers/{workspace}', 'withdraw');
+});
+
+Route::controller(CustomerInviteAdminController::class)->prefix('customer-invites')->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'store')->middleware('throttle:20,1,admin-email');
+    Route::post('{customerInvite}/resend', 'resend')->whereUuid('customerInvite')->middleware('throttle:6,1,admin-email');
 });
 
 Route::controller(PlanRequestAdminController::class)->prefix('plan-requests')->group(function () {

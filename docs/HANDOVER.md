@@ -87,6 +87,39 @@ Before this, an admin could hide a plan or put a container on any plan for free,
 
 Test results at deploy time: API 618 passed, web unit tests 150 passed, `nuxi build` succeeded.
 
+## Built and deployed later on 2026-12-18
+
+### Invite a new customer on a plan, with the PDF invoice
+
+An admin can now sign up a customer who has no account yet, on a chosen plan, in one step.
+
+**How it works:**
+1. **Admin → Invitations → Invite customer** (also linked from the Customers page). From a plan request with no account, use **Invite with a plan**, which also marks the request won.
+2. The admin enters name, email, company (used as the workspace name), plan, billing period, payment terms (3, 7, 14 or 30 days), the first container's name and an optional personal note.
+3. Trackr creates the user (with no usable password yet), the workspace, a first container (default region, awaiting its GTM config) and a taka invoice for the plan. If the plan is hidden, it is also offered to that workspace so they can renew it.
+4. The customer gets **one email** (`CustomerInvitation`) with the invoice attached as a PDF and a **Set up your account** button to `/welcome/{token}`. The usual "invoice issued" email is not sent alongside it.
+5. On `/welcome/{token}` they choose a password. That marks their email verified, signs them in and opens the invoice on `/app/billing?invoice={id}`. Paying it puts the container on the plan, through the normal taka payment flow.
+6. **Resend** on the Invitations page sends a fresh link (the old one stops working) with the same invoice.
+
+**Rules:**
+- The email must not already have an account. If it does, use New invoice or Offer a plan on that customer.
+- The plan must be paid, not retired, have a taka price, and the billing period must be switched on.
+- A taka payment gateway must be on. Without one, nothing is created.
+- The link lasts at least 7 days, and at least as long as the payment terms.
+
+**Code:**
+
+| Area | Files |
+|---|---|
+| API | migration `2026_12_18_133646_create_customer_invites_table.php`, `app/Models/CustomerInvite.php`, `app/Services/Admin/CustomerInvites.php`, `app/Notifications/CustomerInvitation.php`, `app/Http/Controllers/Admin/CustomerInviteAdminController.php` (`GET/POST /api/v1/admin/customer-invites`, `POST .../{id}/resend`), `app/Http/Controllers/Api/CustomerInviteController.php` (public `GET /api/v1/customer-invites/{token}`, `POST .../accept`) |
+| Shared change | `Container::openIn()` now holds the container-creation steps, used by the dashboard and by invites. `LocalBilling::issueManual()` takes `notify: false` to skip its own email. |
+| Web | `web/app/pages/admin/invites.vue`, `web/app/components/admin/AdminInviteCustomerModal.vue`, `web/app/pages/welcome/[token].vue`; buttons added in `admin/customers/index.vue` and `admin/plan-requests.vue`; nav item in `layouts/admin.vue` |
+| Tests | `api/tests/Feature/Admin/CustomerInviteTest.php` (10 tests). Full API suite: 628 passed. Web unit tests: 150 passed. `nuxi build` succeeded. |
+
+**Checked in a browser locally:** the `/welcome/{token}` page, setting a password and being signed in. **Not checked in a browser:** the admin invite form, because local admin sign-in needs a 2FA code and no taka gateway is on locally. The API behind it is covered by tests.
+
+**Deploy:** live on trackr.bd. It added one migration (`customer_invites`), which the API ran on start.
+
 ## Open items
 
 - **Plan descriptions:** the Starter card reads "on 1 custom domains". The sentence seems to come from the plan's settings in Admin → Plans. Check there first, then the code that builds it.

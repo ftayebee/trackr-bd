@@ -57,7 +57,7 @@ class LocalBilling
      * An admin bills a container's plan by invoice: a pending subscription and an open taka invoice the customer
      * pays from their Billing page with any taka gateway. Paying it activates the plan, like a checkout.
      */
-    public function issueManual(Container $container, Plan $plan, string $interval, int $dueDays): GatewayInvoice
+    public function issueManual(Container $container, Plan $plan, string $interval, int $dueDays, bool $notify = true): GatewayInvoice
     {
         $gateway = $this->registry->enabledFor('BDT')[0] ?? null;
         if (! $gateway) {
@@ -81,7 +81,9 @@ class LocalBilling
             return $this->invoiceFor($sub, $plan, $interval, $amount, now(), now()->addDays($dueDays));
         });
         $invoice->loadMissing('workspace');
-        Notification::send($this->billingContacts($invoice), new InvoiceIssued($invoice));
+        if ($notify) {
+            Notification::send($this->billingContacts($invoice), new InvoiceIssued($invoice));
+        }
 
         return $invoice;
     }

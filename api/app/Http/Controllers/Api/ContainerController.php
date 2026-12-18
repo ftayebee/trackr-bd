@@ -9,15 +9,11 @@ use App\Jobs\DeprovisionContainerJob;
 use App\Jobs\ProvisionContainerJob;
 use App\Models\AuditLog;
 use App\Models\Container;
-use App\Models\Plan;
-use App\Models\Region;
 use App\Models\Workspace;
 use App\Services\Billing\SubscriptionManager;
 use App\Support\GtmConfig;
-use App\Support\Settings;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ContainerController extends Controller
@@ -44,25 +40,7 @@ class ContainerController extends Controller
             'gtm_config' => ['nullable', 'string', 'max:2000', $this->configRule()],
         ]);
 
-        $container = DB::transaction(function () use ($workspace, $data) {
-            $region = Region::where('code', $data['region'] ?? Settings::get('defaults.region'))->firstOrFail();
-            $container = $workspace->containers()->create([
-                'name' => $data['name'],
-                'region_id' => $region->id,
-                'plan_id' => (Plan::where('code', Settings::get('defaults.plan'))->first() ?? Plan::default())->id,
-                'status' => ContainerStatus::AwaitingConfig,
-            ]);
-
-            $container->domains()->create([
-                'host' => $container->builtinHost(),
-                'kind' => 'builtin',
-                'expected_target' => $region->ingress_host,
-                'status' => 'active',
-                'verified_at' => now(),
-            ]);
-
-            return $container;
-        });
+        $container = Container::openIn($workspace, $data['name'], $data['region'] ?? null);
 
         $apiKey = $container->rotateApiKey();
 

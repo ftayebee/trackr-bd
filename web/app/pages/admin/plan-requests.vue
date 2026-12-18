@@ -61,6 +61,7 @@ async function remove(r: AdminPlanRequest) {
 }
 
 const offerOpen = ref(false)
+const inviteOpen = ref(false)
 function offered() {
   list.reload()
   loadCounts()
@@ -153,7 +154,13 @@ const columns = [
           </div>
           <div class="flex flex-wrap gap-2">
             <button class="btn-ghost text-bad" @click="remove(open)">Delete</button>
-            <button class="btn-primary" @click="offerOpen = true">Offer a plan</button>
+            <template v-if="open.user">
+              <button class="btn-primary" @click="offerOpen = true">Offer a plan</button>
+            </template>
+            <template v-else>
+              <button class="btn-ghost" @click="offerOpen = true">Offer to an account</button>
+              <button class="btn-primary" data-testid="request-invite" @click="inviteOpen = true">Invite with a plan</button>
+            </template>
           </div>
         </div>
       </div>
@@ -163,6 +170,11 @@ const columns = [
       v-if="open" v-model="offerOpen" :plan-request-id="open.id" :search="open.email"
       :customer="open.workspace ? { id: open.workspace.id, name: open.workspace.name, email: open.email } : null"
       @offered="offered"
+    />
+    <AdminInviteCustomerModal
+      v-if="open" v-model="inviteOpen" :plan-request-id="open.id"
+      :prefill="{ name: open.name, email: open.email, company: open.company }"
+      @invited="offered"
     />
   </div>
 </template>

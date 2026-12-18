@@ -248,3 +248,21 @@ export interface AdminPlanRequest {
   handled_at: string | null
   created_at: string
 }
+
+/** A new customer an admin invited on a plan, with the plan's first invoice. */
+export interface AdminCustomerInvite {
+  id: string
+  status: 'pending' | 'accepted' | 'expired'
+  user: { id: number, name: string, email: string } | null
+  workspace: { id: string, name: string } | null
+  container_id: string | null
+  plan: { id: number, code: string, name: string } | null
+  interval: string
+  invoice: { id: number, number: string | null, status: string, amount_minor: number, currency: string, due_at: string | null } | null
+  inviter: string | null
+  message: string | null
+  expires_at: string
+  accepted_at: string | null
+  sent_at: string | null
+  created_at: string
+}
