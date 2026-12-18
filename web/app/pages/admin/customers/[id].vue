@@ -196,7 +196,8 @@ watch(tab, async (t) => {
           </li>
         </ul>
       </section>
-      <section v-else-if="tab === 'invoices'" class="mt-6">
+      <section v-else-if="tab === 'invoices'" class="mt-6 space-y-6">
+        <AdminGatewayInvoiceList :workspace="customer.id" />
         <AdminInvoiceTable :workspace="customer.id" />
       </section>
 

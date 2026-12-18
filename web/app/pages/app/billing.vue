@@ -89,8 +89,10 @@ const pdfUrl = (i: Invoice) => `/api/v1/transactions/${i.id}/invoice`
         </div>
       </section>
 
-      <section class="card mt-6 overflow-hidden">
-        <h2 class="border-b border-line px-6 py-4 font-display text-lg font-semibold">Invoices</h2>
+      <AppGatewayInvoices v-if="ws" :workspace-id="ws.id" />
+      <!-- Paddle (USD) invoices: only shown once there are some. -->
+      <section v-if="invoices?.length" class="card mt-6 overflow-hidden">
+        <h2 class="border-b border-line px-6 py-4 font-display text-lg font-semibold">Card invoices (USD)</h2>
         <div v-if="!invoices" class="h-24 animate-pulse" />
         <p v-else-if="!invoices.length" class="p-6 text-sm text-muted">No invoices yet. They appear here after your first payment.</p>
         <table v-else class="w-full text-left text-sm">
@@ -120,7 +122,6 @@ const pdfUrl = (i: Invoice) => `/api/v1/transactions/${i.id}/invoice`
           <button class="btn-ghost px-2 py-1" :disabled="page >= meta.last_page" @click="page++">Next</button>
         </div>
       </section>
-      <AppGatewayInvoices v-if="ws" :workspace-id="ws.id" />
     </template>
   </div>
 </template>

@@ -34,12 +34,13 @@ const label: Record<string, string> = { open: 'Due', paid: 'Paid', paid_late: 'P
 </script>
 
 <template>
-  <section v-if="loaded && rows.length" class="card mt-6 overflow-hidden">
+  <section v-if="loaded" class="card mt-6 overflow-hidden">
     <div class="p-6 pb-3">
-      <h2 class="font-display text-lg font-semibold">Payments</h2>
-      <p class="mt-1 text-sm text-muted">Invoices paid with bKash, SSLCommerz, EPS or Stripe.</p>
+      <h2 class="font-display text-lg font-semibold">Invoices</h2>
+      <p class="mt-1 text-sm text-muted">Open an invoice to view or download it as a PDF. Each one is also emailed to your billing email.</p>
     </div>
-    <div class="overflow-x-auto">
+    <p v-if="!rows.length" class="px-6 pb-6 text-sm text-muted">No invoices yet. They appear here after your first payment.</p>
+    <div v-else class="overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-line text-left">
@@ -61,7 +62,10 @@ const label: Record<string, string> = { open: 'Due', paid: 'Paid', paid_late: 'P
               <p v-else-if="r.due_at" class="text-xs text-muted">by {{ fmtDate(r.due_at) }}</p>
             </td>
             <td class="px-6 py-3 text-right">
-              <button v-if="r.status === 'open'" class="btn-primary h-8 px-3 text-[13px]" @click="pay(r)">Pay now</button>
+              <div class="flex items-center justify-end gap-2">
+                <NuxtLink :to="`/app/invoices/${r.id}`" class="btn-ghost h-8 px-3 text-[13px]">View</NuxtLink>
+                <button v-if="r.status === 'open'" class="btn-primary h-8 px-3 text-[13px]" @click="pay(r)">Pay now</button>
+              </div>
             </td>
           </tr>
         </tbody>

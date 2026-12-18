@@ -158,6 +158,7 @@ const invoiceColumns = [
   { key: 'amount', label: 'Amount' },
   { key: 'status', label: 'Status' },
   { key: 'paid', label: 'Paid', class: 'hidden md:table-cell' },
+  { key: 'pdf', label: '', class: 'text-right' },
 ]
 const tone: Record<string, string> = { active: 'text-ok', paid: 'text-ok', past_due: 'text-bad', open: 'text-warn', paid_late: 'text-bad', pending: 'text-muted' }
 </script>
@@ -286,6 +287,9 @@ const tone: Record<string, string> = { active: 'text-ok', paid: 'text-ok', past_
         <template #cell-paid="{ row }">
           <template v-if="row.paid_at">{{ fmtDate(row.paid_at) }}<p class="text-xs text-muted">{{ row.paid_gateway }} · <span class="font-mono">{{ row.reference }}</span></p></template>
           <span v-else class="text-faint">—</span>
+        </template>
+        <template #cell-pdf="{ row }">
+          <a :href="`/api/v1/admin/gateway-invoices/${row.id}/pdf`" target="_blank" rel="noopener" class="text-xs text-signal hover:underline">PDF</a>
         </template>
       </AdminTable>
     </template>
