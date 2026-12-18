@@ -15,6 +15,7 @@ use App\Services\Payments\GatewayException;
 use App\Services\Payments\GatewayRegistry;
 use App\Services\Payments\LocalBilling;
 use App\Services\Payments\Payer;
+use App\Support\InvoiceDocument;
 use Illuminate\Http\Request;
 
 /** A workspace's invoices and billing email: Owner and Billing members. */
@@ -105,5 +106,31 @@ class InvoiceController extends Controller
 
             return response()->json(['error' => 'gateway_error', 'message' => $e->getMessage()], 502);
         }
+    }
+
+    /** The invoice as the in-app page shows it. */
+    public function gatewayInvoiceHtml(GatewayInvoice $invoice)
+    {
+        $this->authorizeDocument($invoice);
+
+        return response(InvoiceDocument::html($invoice))->header('Content-Type', 'text/html; charset=utf-8');
+    }
+
+    public function gatewayInvoicePdf(GatewayInvoice $invoice)
+    {
+        $this->authorizeDocument($invoice);
+
+        return response(InvoiceDocument::pdf($invoice), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.InvoiceDocument::filename($invoice).'"',
+        ]);
+    }
+
+    /** Owner and Billing members of the invoice's workspace; a void invoice doesn't exist for them. */
+    private function authorizeDocument(GatewayInvoice $invoice): void
+    {
+        $invoice->loadMissing('workspace');
+        abort_unless($invoice->workspace && request()->user()->can('manageBilling', $invoice->workspace), 403);
+        abort_if($invoice->status === 'void', 404);
     }
 }

@@ -1,0 +1,100 @@
+<?php
+
+namespace Tests\Feature\Payments;
+
+use App\Enums\WorkspaceRole;
+use App\Models\Container;
+use App\Models\GatewayInvoice;
+use App\Models\Plan;
+use App\Models\User;
+use App\Models\Workspace;
+use Tests\TestCase;
+
+class InvoiceDocumentTest extends TestCase
+{
+    private User $owner;
+
+    private Workspace $ws;
+
+    private Container $container;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        [$this->owner, $this->ws] = $this->userWithWorkspace('Ada Lovelace');
+        $this->ws->forceFill(['name' => 'Analytical Engines'])->save();
+        $this->container = $this->makeContainer($this->ws, 'eu', 'pro');
+    }
+
+    private function invoice(array $attrs = []): GatewayInvoice
+    {
+        return GatewayInvoice::create([
+            'workspace_id' => $this->ws->id, 'container_id' => $this->container->id,
+            'plan_id' => Plan::where('code', 'pro')->value('id'), 'interval' => 'quarter', 'currency' => 'BDT', 'amount_minor' => 299700,
+            'status' => 'paid', 'period_start' => now()->startOfDay(), 'period_end' => now()->startOfDay()->addMonths(3),
+            'due_at' => now(), 'paid_at' => now(), 'paid_gateway' => 'eps', 'reference' => 'EPS-REF-7781',
+            ...$attrs,
+        ]);
+    }
+
+    public function test_owner_downloads_the_pdf(): void
+    {
+        $invoice = $this->invoice();
+
+        $res = $this->actingAs($this->owner)->get("/api/v1/gateway-invoices/{$invoice->id}/pdf")->assertOk();
+
+        $this->assertStringStartsWith('application/pdf', $res->headers->get('Content-Type'));
+        $this->assertStringContainsString("{$invoice->number}.pdf", $res->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF', $res->getContent());
+    }
+
+    public function test_html_shows_the_invoice(): void
+    {
+        $invoice = $this->invoice();
+
+        $this->actingAs($this->owner)->get("/api/v1/gateway-invoices/{$invoice->id}/html")->assertOk()
+            ->assertSee($invoice->number)->assertSee('BDT 2,997.00')->assertSee('Analytical Engines')
+            ->assertSee($this->owner->email)->assertSee('Paid')->assertSee('EPS')->assertSee('EPS-REF-7781');
+    }
+
+    public function test_open_invoice_shows_due_date(): void
+    {
+        $invoice = $this->invoice(['status' => 'open', 'paid_at' => null, 'paid_gateway' => null, 'reference' => null, 'due_at' => now()->addDays(7)]);
+
+        $this->actingAs($this->owner)->get("/api/v1/gateway-invoices/{$invoice->id}/html")->assertOk()
+            ->assertSee('Due')->assertSee(now()->addDays(7)->toFormattedDateString());
+    }
+
+    public function test_other_workspace_gets_403(): void
+    {
+        $invoice = $this->invoice();
+        [$stranger] = $this->userWithWorkspace('Grace Hopper');
+
+        $this->actingAs($stranger)->get("/api/v1/gateway-invoices/{$invoice->id}/pdf")->assertForbidden();
+        $this->get("/api/v1/gateway-invoices/{$invoice->id}/html")->assertForbidden();
+    }
+
+    public function test_member_without_billing_gets_403(): void
+    {
+        $invoice = $this->invoice();
+        [$dev] = $this->userWithWorkspace('Dev Person');
+        $this->ws->members()->attach($dev->id, ['role' => WorkspaceRole::Developer->value]);
+
+        $this->actingAs($dev)->get("/api/v1/gateway-invoices/{$invoice->id}/pdf")->assertForbidden();
+    }
+
+    public function test_void_invoice_is_404_for_customers(): void
+    {
+        $invoice = $this->invoice(['status' => 'void', 'paid_at' => null]);
+
+        $this->actingAs($this->owner)->get("/api/v1/gateway-invoices/{$invoice->id}/pdf")->assertNotFound();
+    }
+
+    public function test_renders_without_container_or_period_end(): void
+    {
+        $invoice = $this->invoice(['container_id' => null, 'period_end' => null]);
+
+        $this->actingAs($this->owner)->get("/api/v1/gateway-invoices/{$invoice->id}/html")->assertOk()->assertSee($invoice->number);
+        $this->get("/api/v1/gateway-invoices/{$invoice->id}/pdf")->assertOk();
+    }
+}
