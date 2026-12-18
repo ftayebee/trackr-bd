@@ -55,7 +55,10 @@ export function methodForCurrency(gateways: { key: string, currency: string }[],
 
 /** "Pro · ৳999/month", "Pro · ৳2,847/3 months" or "Pro · ৳9,950/year", live prices first; null for a plan we don't list. */
 export function intentSummary(intent: PlanIntent, catalog?: CatalogPrices, periods?: PeriodInfo[]): string | null {
+  const live = catalog?.[intent.plan]
+  // A plan the admin added is not in the built-in list: build it from the price list.
   const p = PLANS.find(x => x.code === intent.plan)
+    ?? (live?.name && live.requests ? { code: intent.plan, name: live.name, requests: live.requests, domains: 0, logsDays: null, bdtMonth: live.bdt.month ?? 0, usdMonth: live.usd.month ?? 0, usdYear: live.usd.year ?? 0 } : null)
   if (!p) return null
   const shown = shownPrice(p, intent.currency, intent.interval, catalog, periods)
   return `${p.name} · ${shown.billed ?? shown.perMonth}/${perPeriod(intent.interval)}`

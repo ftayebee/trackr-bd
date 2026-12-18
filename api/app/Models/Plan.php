@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Support\BillingPeriods;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['code', 'name', 'request_limit', 'domain_limit', 'log_retention_days', 'replicas', 'features', 'sort', 'public', 'price_bdt_month', 'price_bdt_year'])]
@@ -33,6 +35,29 @@ class Plan extends Model
 
         // Monthly is the admin's price as entered (poisha included); longer periods are worked out in whole taka.
         return $interval === 'month' ? (int) $this->price_bdt_month : BillingPeriods::takaPoisha((int) $this->price_bdt_month, $interval);
+    }
+
+    /** Customers a hidden (custom) plan is offered to: they see it in their plan picker and can buy it. */
+    public function workspaces(): BelongsToMany
+    {
+        return $this->belongsToMany(Workspace::class, 'plan_workspace')->withTimestamps();
+    }
+
+    /** Plans a workspace may choose: on sale to everyone, or offered to it; never retired. */
+    public function scopeAvailableTo(Builder $query, ?Workspace $workspace): Builder
+    {
+        return $query->whereNull('retired_at')->where(function (Builder $q) use ($workspace) {
+            $q->where('public', true);
+            if ($workspace) {
+                $q->orWhereHas('workspaces', fn (Builder $w) => $w->whereKey($workspace->getKey()));
+            }
+        });
+    }
+
+    /** Whether a workspace may choose this plan (Free always). */
+    public function isAvailableTo(?Workspace $workspace): bool
+    {
+        return $this->isFree() || self::whereKey($this->id)->availableTo($workspace)->exists();
     }
 
     public function containers(): HasMany

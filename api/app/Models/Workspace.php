@@ -55,6 +55,12 @@ class Workspace extends Model
         return $this->members()->wherePivotIn('role', [WorkspaceRole::Owner->value, WorkspaceRole::Billing->value])->get();
     }
 
+    /** Custom plans offered to this customer only. */
+    public function customPlans(): BelongsToMany
+    {
+        return $this->belongsToMany(Plan::class, 'plan_workspace')->withTimestamps();
+    }
+
     public function containers(): HasMany
     {
         return $this->hasMany(Container::class);

@@ -44,12 +44,12 @@ export default defineNuxtConfig({
     experimental: { prerenderMessages: true },
   },
   hooks: {
-    // Only the landing page and the setup guide (/docs) are localised. Marking every other page `i18n: false` keeps
+    // Only the landing page, /pricing and the setup guide (/docs) are localised. Marking every other page `i18n: false` keeps
     // /login, /register, /app/** and the rest at their English-only URLs, with no /bn/... copies.
     'pages:extend'(pages) {
       const optOut = (list: typeof pages) => {
         for (const page of list) {
-          if (page.path !== '/' && !page.path.startsWith('/docs')) page.meta = { ...page.meta, i18n: false }
+          if (page.path !== '/' && page.path !== '/pricing' && !page.path.startsWith('/docs')) page.meta = { ...page.meta, i18n: false }
           if (page.children?.length) optOut(page.children)
         }
       }
@@ -81,6 +81,15 @@ export default defineNuxtConfig({
         tagPriority: 'critical',
         innerHTML: `(function(){try{var p=location.pathname,c=['/app','/admin','/login','/register','/forgot-password','/reset-password','/verify-email','/two-factor','/invitations'].some(function(x){return p===x||p.indexOf(x+'/')===0});var t=localStorage.getItem('trackr-theme')||'system';if(t==='system')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var e=document.documentElement.classList;if(c)e.add('console');e.add('theme-'+t)}catch(_){}})()`,
       }],
+    },
+  },
+
+  // /pricing renders from the live price list, cached for a few minutes in production (in development the cache would
+  // keep serving the page as it was before an edit).
+  $production: {
+    routeRules: {
+      '/pricing': { swr: 300 },
+      '/bn/pricing': { swr: 300 },
     },
   },
 

@@ -16,6 +16,7 @@ const columns = computed(() => [
       { href: `${home.value}#tour`, label: t('footer.links.tour') },
       { href: `${home.value}#integrations`, label: t('footer.links.integrations') },
       { href: `${home.value}#plans`, label: t('footer.links.plans') },
+      { to: localePath('/pricing'), label: t('footer.links.pricing') },
     ],
   },
   {

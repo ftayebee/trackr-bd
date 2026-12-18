@@ -27,6 +27,10 @@ class AdminPlanResource extends PlanResource
             'usd_enabled' => BillingPeriods::usdEnabled(),
             'paddle_sync_error' => $paddle ? $this->paddle_sync_error : null,
             'containers_count' => $this->whenCounted('containers'),
+            // Customers this plan is offered to (a custom plan): they can choose it even while it is hidden.
+            'offered_to' => $this->whenLoaded('workspaces', fn () => $this->workspaces->map(fn ($w) => [
+                'id' => $w->id, 'name' => $w->name, 'owner_email' => $w->owner?->email, 'offered_at' => $w->pivot->created_at,
+            ])->values()),
         ];
     }
 }

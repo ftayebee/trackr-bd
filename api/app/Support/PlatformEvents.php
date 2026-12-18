@@ -13,6 +13,7 @@ class PlatformEvents
 {
     public const EVENTS = [
         'customer.signed_up' => 'A customer signed up',
+        'plan.requested' => 'A custom plan was requested',
         'subscription.created' => 'Subscription created',
         'subscription.canceled' => 'Subscription canceled',
         'subscription.past_due' => 'Subscription past due',

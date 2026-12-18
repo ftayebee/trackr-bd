@@ -55,12 +55,13 @@ class BillingController extends Controller
             throw ValidationException::withMessages(['gateway' => 'This payment method is not available.']);
         }
         if ($gateway === 'paddle') {
-            [$plan, $interval] = $this->validated($request, requireInterval: true, intervals: BillingPeriods::USD);
+            [$plan, $interval] = $this->validated($request, requireInterval: true, intervals: BillingPeriods::USD, container: $container);
 
             return $this->paddle(fn () => response()->json($this->subscriptions->checkout($container->load('workspace.owner'), $plan, $interval)));
         }
 
         $plan = Plan::where('code', $request->validate(['plan' => ['required', 'string', Rule::exists('plans', 'code')]])['plan'])->firstOrFail();
+        $this->ensureChoosable($plan, $container);
         $intervals = $this->gateways->get($gateway)->currency() === 'BDT' ? BillingPeriods::enabled() : BillingPeriods::USD;
         $interval = $request->validate(['interval' => ['required', Rule::in($intervals)]])['interval'];
         $container->load('workspace.owner');
@@ -80,7 +81,7 @@ class BillingController extends Controller
         $this->authorize('manageBilling', $container);
         $local = $container->gatewaySubscription();
         [$plan, $interval] = $this->validated($request, requireInterval: false,
-            intervals: $local?->currency === 'BDT' ? BillingPeriods::enabled() : BillingPeriods::USD);
+            intervals: $local?->currency === 'BDT' ? BillingPeriods::enabled() : BillingPeriods::USD, container: $container);
         if ($local) {
             return $this->gateway(function () use ($request, $container, $local, $plan, $interval) {
                 $this->changeLocal($local, $container, $plan, $interval);
@@ -178,9 +179,10 @@ class BillingController extends Controller
             ], array_values(array_filter([...$this->gateways->enabledFor('USD'), ...$this->gateways->enabledFor('BDT')], $this->offered(...)))),
             'local' => $local ? $this->localState($local) : null,
             'billing_phone' => $container->workspace->billing_phone,
-            'available' => Plan::with('activePrices')->where('public', true)->whereNull('retired_at')->orderBy('sort')->get()
+            // On sale to everyone, plus custom plans an admin offered to this customer.
+            'available' => Plan::with('activePrices')->availableTo($container->workspace)->orderBy('sort')->get()
                 ->map(fn (Plan $p) => [
-                    'code' => $p->code, 'name' => $p->name, 'request_limit' => $p->request_limit, 'domain_limit' => $p->domain_limit,
+                    'code' => $p->code, 'name' => $p->name, 'custom' => ! $p->public, 'request_limit' => $p->request_limit, 'domain_limit' => $p->domain_limit,
                     'features' => $p->features ?? [], 'prices' => PlanResource::prices($p),
                     'bdt' => collect(BillingPeriods::enabled())->mapWithKeys(fn ($i) => [$i => $p->bdtPrice($i)])->all(), // poisha: what taka checkout charges
                     'bdt_estimate' => BdtPrice::all($p), // whole taka shown beside USD: the admin's taka price, else USD at the display rate
@@ -285,14 +287,28 @@ class BillingController extends Controller
      * @param  list<string>  $intervals  the billing periods allowed here
      * @return array{0: Plan, 1: ?string}
      */
-    private function validated(Request $request, bool $requireInterval, array $intervals): array
+    private function validated(Request $request, bool $requireInterval, array $intervals, Container $container): array
     {
         $data = $request->validate([
             'plan' => ['required', 'string', Rule::exists('plans', 'code')],
             'interval' => [$requireInterval ? 'required' : 'required_unless:plan,free', 'nullable', Rule::in($intervals)],
         ]);
+        $plan = Plan::where('code', $data['plan'])->firstOrFail();
+        $this->ensureChoosable($plan, $container);
 
-        return [Plan::where('code', $data['plan'])->firstOrFail(), $data['interval'] ?? null];
+        return [$plan, $data['interval'] ?? null];
+    }
+
+    /**
+     * A plan this customer may choose: on sale, or a custom plan offered to them. Their current plan stays choosable
+     * (to change its billing period) even after it is hidden or retired.
+     */
+    private function ensureChoosable(Plan $plan, Container $container): void
+    {
+        if ($plan->id === $container->plan_id || $plan->isAvailableTo($container->workspace)) {
+            return;
+        }
+        throw ValidationException::withMessages(['plan' => 'This plan is not available.']);
     }
 
     private function live(Container $container): Subscription

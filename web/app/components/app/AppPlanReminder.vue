@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CatalogPrices } from '~/data/landing/plans'
+import { catalogFromApi, type ApiPlan, type CatalogPrices } from '~/data/landing/plans'
 import { intentSummary, offeredIntent, upgradeQuery, type PlanIntent } from '~/utils/plan-intent'
 
 /**
@@ -12,11 +12,9 @@ const auth = useAuth()
 const toast = useToast()
 const busy = ref(false)
 const catalog = ref<CatalogPrices>()
-type CatalogPlan = { code: string, bdt: CatalogPrices[string]['bdt'], prices: Record<'month' | 'year', { amount_cents: number } | null> }
-const dollars = (price: { amount_cents: number } | null) => (price ? price.amount_cents / 100 : null)
 onMounted(() => {
-  $fetch<{ data: CatalogPlan[] }>('/api/v1/plans')
-    .then(r => { catalog.value = Object.fromEntries(r.data.map(p => [p.code, { bdt: p.bdt, usd: { month: dollars(p.prices.month), year: dollars(p.prices.year) } }])) })
+  $fetch<{ data: ApiPlan[] }>('/api/v1/plans')
+    .then(r => { catalog.value = catalogFromApi(r.data) })
     .catch(() => {}) // keep the list price
 })
 const { info: platform, load: loadPlatform } = usePlatform()

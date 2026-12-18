@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MemberController;
+use App\Http\Controllers\Api\PlanRequestController;
 use App\Http\Controllers\Api\PlatformController;
 use App\Http\Controllers\Api\PluginController;
 use App\Http\Controllers\Api\RequestLogController;
@@ -18,6 +19,7 @@ Route::prefix('v1')->group(function () {
     Route::get('regions', [CatalogController::class, 'regions']);
     Route::get('plans', [CatalogController::class, 'plans']);
     Route::get('platform', PlatformController::class);
+    Route::post('plan-requests', [PlanRequestController::class, 'store'])->middleware('throttle:5,10');
     Route::get('invitations/{token}', [InvitationController::class, 'preview'])->middleware('throttle:20,1');
 
     // The Trackr BD WordPress plugin: authenticated by a container API key, not a session.

@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\NotificationAdminController;
 use App\Http\Controllers\Admin\OverviewAdminController;
 use App\Http\Controllers\Admin\PaymentGatewayAdminController;
 use App\Http\Controllers\Admin\PlanAdminController;
+use App\Http\Controllers\Admin\PlanRequestAdminController;
 use App\Http\Controllers\Admin\SettingsAdminController;
 use App\Http\Controllers\Admin\SubscriptionAdminController;
 use App\Http\Controllers\Admin\UserAdminController;
@@ -99,6 +100,14 @@ Route::controller(PlanAdminController::class)->prefix('plans')->group(function (
     Route::post('{plan}/retire', 'retire');
     Route::post('{plan}/unretire', 'unretire');
     Route::post('{plan}/sync', 'sync');
+    Route::post('{plan}/offers', 'offer');
+    Route::delete('{plan}/offers/{workspace}', 'withdraw');
+});
+
+Route::controller(PlanRequestAdminController::class)->prefix('plan-requests')->group(function () {
+    Route::get('/', 'index');
+    Route::patch('{planRequest}', 'update');
+    Route::delete('{planRequest}', 'destroy');
 });
 
 Route::controller(SubscriptionAdminController::class)->prefix('subscriptions')->group(function () {

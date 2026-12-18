@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { normalizeSite } from '~/utils/landing/site'
-import type { CatalogPrices } from '~/data/landing/plans'
+import { catalogFromApi, type ApiPlan, type CatalogPrices } from '~/data/landing/plans'
 import type { Container } from '~/utils/types'
 import { afterSignupPath, firstContainerName, intentFromQuery, intentSummary, offeredIntent, payFirstPath } from '~/utils/plan-intent'
 
@@ -19,13 +19,11 @@ const site = parsedSite.ok ? parsedSite.site : ''
 const intent = intentFromQuery(route.query)
 const platform = usePlatform()
 const catalog = ref<CatalogPrices>()
-type CatalogPlan = { code: string, bdt: CatalogPrices[string]['bdt'], prices: Record<'month' | 'year', { amount_cents: number } | null> }
-const dollars = (price: { amount_cents: number } | null) => (price ? price.amount_cents / 100 : null)
 onMounted(() => {
   platform.load()
   if (intent) {
-    $fetch<{ data: CatalogPlan[] }>('/api/v1/plans')
-      .then(r => { catalog.value = Object.fromEntries(r.data.map(p => [p.code, { bdt: p.bdt, usd: { month: dollars(p.prices.month), year: dollars(p.prices.year) } }])) })
+    $fetch<{ data: ApiPlan[] }>('/api/v1/plans')
+      .then(r => { catalog.value = catalogFromApi(r.data) })
       .catch(() => {}) // keep the list price
   }
 })

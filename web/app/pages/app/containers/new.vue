@@ -2,7 +2,7 @@
 import type { Container, Region } from '~/utils/types'
 import { normalizeSite } from '~/utils/landing/site'
 import { intentSummary, upgradeQuery } from '~/utils/plan-intent'
-import type { CatalogPrices } from '~/data/landing/plans'
+import { catalogFromApi, type ApiPlan, type CatalogPrices } from '~/data/landing/plans'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'New container · Trackr' })
@@ -28,8 +28,6 @@ const chosen = computed(() => (intent.value ? intentSummary(intent.value, catalo
 const next = computed(() => created.value
   ? { path: `/app/containers/${created.value.id}`, query: intent.value ? upgradeQuery(intent.value) : {} }
   : '/app')
-type CatalogPlan = { code: string, bdt: CatalogPrices[string]['bdt'], prices: Record<'month' | 'year', { amount_cents: number } | null> }
-const dollars = (price: { amount_cents: number } | null) => (price ? price.amount_cents / 100 : null)
 
 // After create, the tagging server takes a minute to start: poll until it's running
 // (or failed), for at most 2 minutes, so the page never claims "ready" too early.
@@ -57,8 +55,8 @@ onMounted(async () => {
   const prefill = typeof route.query.site === 'string' ? normalizeSite(route.query.site) : null
   if (prefill?.ok) form.name ||= prefill.site
   if (intent.value) {
-    $fetch<{ data: CatalogPlan[] }>('/api/v1/plans')
-      .then(r => { catalog.value = Object.fromEntries(r.data.map(p => [p.code, { bdt: p.bdt, usd: { month: dollars(p.prices.month), year: dollars(p.prices.year) } }])) })
+    $fetch<{ data: ApiPlan[] }>('/api/v1/plans')
+      .then(r => { catalog.value = catalogFromApi(r.data) })
       .catch(() => {}) // keep the list price
   }
   regions.value = (await api<{ data: Region[] }>('/api/v1/regions')).data

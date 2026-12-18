@@ -6,12 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\AdminPlanResource;
 use App\Models\Container;
 use App\Models\Plan;
+use App\Models\PlanRequest;
+use App\Models\Workspace;
+use App\Notifications\CustomPlanOffered;
 use App\Services\Billing\PlanSync;
 use App\Services\PlanLimitsChanged;
 use App\Support\AdminAudit;
 use App\Support\PlanFeatures;
 use App\Support\Settings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -120,6 +124,47 @@ class PlanAdminController extends Controller
         return response()->noContent();
     }
 
+    /**
+     * Offer a plan to one customer: it shows in their plan picker even while hidden from the pricing page. With a
+     * plan request, that request is marked won. The customer's billing contacts get an email unless notify is false.
+     */
+    public function offer(Request $request, Plan $plan)
+    {
+        $data = $request->validate([
+            'workspace_id' => ['required', 'uuid', Rule::exists('workspaces', 'id')->whereNull('deleted_at')],
+            'plan_request_id' => ['nullable', 'integer', Rule::exists('plan_requests', 'id')],
+            'notify' => ['sometimes', 'boolean'],
+        ]);
+        if ($plan->isFree() || $plan->retired_at) {
+            throw ValidationException::withMessages(['plan' => 'Offer a plan that is on sale: not Free and not retired.']);
+        }
+        $workspace = Workspace::findOrFail($data['workspace_id']);
+        $new = ! $plan->workspaces()->whereKey($workspace->id)->exists();
+        $plan->workspaces()->syncWithoutDetaching([$workspace->id]);
+        if (! empty($data['plan_request_id'])) {
+            PlanRequest::whereKey($data['plan_request_id'])->update([
+                'status' => 'won', 'plan_id' => $plan->id, 'workspace_id' => $workspace->id, 'handled_at' => now(),
+            ]);
+        }
+        if ($new) {
+            AdminAudit::record('plan.offered', $plan, $workspace, ['code' => $plan->code]);
+            if ($data['notify'] ?? true) {
+                Notification::send($workspace->billingContacts(), new CustomPlanOffered($plan, $workspace));
+            }
+        }
+
+        return $this->resource($plan);
+    }
+
+    public function withdraw(Plan $plan, Workspace $workspace)
+    {
+        if ($plan->workspaces()->detach($workspace->id)) {
+            AdminAudit::record('plan.offer_withdrawn', $plan, $workspace, ['code' => $plan->code]);
+        }
+
+        return $this->resource($plan);
+    }
+
     public function sync(Plan $plan)
     {
         $this->sync->syncPlan($plan);
@@ -155,6 +200,6 @@ class PlanAdminController extends Controller
 
     private function resource(Plan $plan): AdminPlanResource
     {
-        return new AdminPlanResource($plan->refresh()->load('activePrices')->loadCount('containers'));
+        return new AdminPlanResource($plan->refresh()->load(['activePrices', 'workspaces.owner'])->loadCount('containers'));
     }
 }

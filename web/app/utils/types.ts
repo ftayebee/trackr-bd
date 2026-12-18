@@ -97,6 +97,8 @@ export interface AuditEntry { id: number, action: string, actor: { id: number, n
 export interface PlanRef { code: string, name: string }
 export interface BillingPlanOption {
   code: string, name: string, request_limit: number, domain_limit: number, features: string[], prices: Plan['prices']
+  /** A custom plan an admin offered to this customer only. */
+  custom?: boolean
   /** Poisha: what taka checkout charges for each period on offer (null: not sold in taka). */
   bdt: TakaPrices
   /** Whole taka shown beside a USD price: the admin's taka price, else USD at the display rate. */

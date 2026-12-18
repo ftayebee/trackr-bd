@@ -7,7 +7,7 @@ useSeoMeta({ title: 'Plans · Admin · Trackr' })
 const toast = useToast()
 const plans = ref<AdminPlan[] | null>(null)
 const syncing = ref(false)
-const createOpen = ref(false)
+const createOpen = ref(useRoute().query.new === '1')
 const form = reactive({ code: '', name: '', request_limit: 1000000, domain_limit: 5, log_retention_days: 7, replicas: 2 })
 const errors = ref<Record<string, string[]>>({})
 

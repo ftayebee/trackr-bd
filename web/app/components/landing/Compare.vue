@@ -2,6 +2,7 @@
 import { COMPARE, compareCellText } from '~/data/landing/compare'
 
 const { t } = useI18n()
+const localePath = useLocalePath()
 </script>
 
 <template>
@@ -40,6 +41,9 @@ const { t } = useI18n()
         <template v-for="(s, i) in COMPARE.sources" :key="s.id">
           <a :href="s.url" target="_blank" rel="noopener noreferrer" class="text-server underline underline-offset-2 hover:decoration-2">{{ t(`compare.sourceNames.${s.key}`, { name: s.name }) }}<span class="sr-only"> {{ t('common.opensInNewTab') }}</span></a><span v-if="i < COMPARE.sources.length - 1">, </span>
         </template>.
+      </p>
+      <p class="mt-4">
+        <a :href="`${localePath('/pricing')}#vs-stape`" class="text-sm font-medium text-server underline underline-offset-4 hover:decoration-2" data-testid="vs-stape-link">{{ t('compare.fullStape') }} →</a>
       </p>
     </div>
   </section>

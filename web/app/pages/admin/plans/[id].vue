@@ -16,6 +16,14 @@ const bdt = reactive({ month: '' as string })
 const bdtErrors = ref<Record<string, string[]>>({})
 
 const base = computed(() => `/api/v1/admin/plans/${route.params.id}`)
+const offerOpen = ref(false)
+async function withdraw(ws: { id: string, name: string }) {
+  if (!confirm(`Stop offering ${plan.value?.name} to ${ws.name}? It leaves their plan picker; a container already on it keeps it.`)) return
+  try {
+    set((await api<{ data: AdminPlan }>(`${base.value}/offers/${ws.id}`, { method: 'DELETE' })).data)
+    toast.ok('Offer withdrawn')
+  } catch (e) { toast.bad(toApiError(e).message) }
+}
 useSeoMeta({ title: () => `${plan.value?.name ?? 'Plan'} · Admin · Trackr` })
 
 function set(p: AdminPlan) {
@@ -135,6 +143,29 @@ async function remove() {
           </form>
         </section>
 
+        <section v-if="plan.code !== 'free'" class="card p-6 lg:col-span-2" data-testid="plan-offers">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="font-display text-lg font-semibold">Offered to customers</h2>
+              <p class="mt-1 max-w-2xl text-sm text-muted">
+                These customers see this plan in their plan picker and can buy it{{ plan.public ? '' : ', even though it is hidden from everyone else' }}.
+                <template v-if="plan.public"> This plan is public, so everyone can already choose it: untick “Show on the pricing page” to make it a custom plan.</template>
+              </p>
+            </div>
+            <button class="btn-primary" :disabled="plan.retired" @click="offerOpen = true">Offer to a customer</button>
+          </div>
+          <ul v-if="plan.offered_to?.length" class="mt-4 divide-y divide-line rounded-xl border border-line">
+            <li v-for="w in plan.offered_to" :key="w.id" class="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+              <div>
+                <NuxtLink :to="`/admin/customers/${w.id}`" class="font-medium hover:text-signal">{{ w.name }}</NuxtLink>
+                <p class="text-xs text-muted">{{ w.owner_email }} · offered {{ fmtDate(w.offered_at) }}</p>
+              </div>
+              <button class="btn-ghost px-2.5 py-1 text-xs text-bad" @click="withdraw(w)">Withdraw</button>
+            </li>
+          </ul>
+          <p v-else class="mt-4 text-sm text-muted">Not offered to anyone yet.</p>
+        </section>
+
         <section v-if="plan.usd_enabled" class="card p-6">
           <h2 class="font-display text-lg font-semibold">Prices (USD)</h2>
           <p class="mt-1 text-sm text-muted">Changes apply to new subscriptions. Existing subscribers keep their price.</p>
@@ -167,6 +198,7 @@ async function remove() {
           </div>
         </section>
       </div>
+      <AdminOfferPlanModal v-model="offerOpen" :plan-id="plan.id" @offered="set" />
     </template>
   </div>
 </template>

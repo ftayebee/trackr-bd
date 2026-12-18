@@ -1,6 +1,7 @@
 import { DEFAULT_PERIODS, monthsOf, takaFor, type BillingPeriod, type PeriodInfo } from '~/utils/billing-periods'
 
-export type PlanCode = 'free' | 'pro' | 'plus' | 'business'
+/** A plan's code. The built-in lineup is free, pro, plus and business; an admin can add more (Admin → Plans). */
+export type PlanCode = string
 
 export interface PlanInfo {
   code: PlanCode
@@ -18,6 +19,63 @@ export interface PlanInfo {
   usdYear: number
   /** Shown as "Most popular". */
   featured?: boolean
+  /** Feature keys (api/app/Support/PlanFeatures.php), from the price list; empty in the built-in list. */
+  features?: string[]
+  /** Gateway instances the container runs on. */
+  replicas?: number
+  /** False when the plan has no USD price (it is sold in taka only). */
+  usd?: boolean
+}
+
+/** The plan marked "Most popular" when it is on sale. */
+export const FEATURED_CODE = 'plus'
+
+/** The landing page's plan cards, a short list; /pricing shows every plan. */
+export const LANDING_CODES = ['free', 'pro', 'plus', 'business']
+
+/** A plan as GET /api/v1/plans gives it (api/app/Http/Resources/PlanResource.php). */
+export interface ApiPlan {
+  code: string
+  name: string
+  request_limit: number
+  domain_limit: number
+  log_retention_days: number | null
+  replicas: number
+  features?: string[]
+  prices: Record<'month' | 'year', { amount_cents: number } | null>
+  bdt: Partial<Record<BillingPeriod, number | null>>
+}
+
+const dollars = (price: { amount_cents: number } | null | undefined) => (price ? price.amount_cents / 100 : null)
+
+/** A plan from the price list, in the shape the cards use. */
+export function planFromApi(p: ApiPlan): PlanInfo {
+  const month = dollars(p.prices?.month)
+  const year = dollars(p.prices?.year)
+  return {
+    code: p.code,
+    name: p.name,
+    requests: p.request_limit,
+    domains: p.domain_limit,
+    logsDays: p.log_retention_days || null,
+    bdtMonth: p.bdt?.month ?? 0,
+    usdMonth: month ?? 0,
+    usdYear: year ?? 0,
+    featured: p.code === FEATURED_CODE,
+    features: p.features ?? [],
+    replicas: p.replicas,
+    usd: p.code === 'free' || month !== null || year !== null,
+  }
+}
+
+/** The price list's prices by plan code, with each plan's name and requests (for plans the built-in list lacks). */
+export function catalogFromApi(list: ApiPlan[]): CatalogPrices {
+  return Object.fromEntries(list.map(p => [p.code, {
+    bdt: p.bdt,
+    usd: { month: dollars(p.prices?.month), year: dollars(p.prices?.year) },
+    name: p.name,
+    requests: p.request_limit,
+  }]))
 }
 
 // Limits and prices mirror api/database/seeders/CatalogSeeder.php (tests/unit/plans-price.test.ts checks them).
@@ -41,6 +99,8 @@ export type { BillingPeriod }
 export type CatalogPrices = Record<string, {
   bdt: Partial<Record<BillingPeriod, number | null>>
   usd: { month: number | null, year: number | null }
+  name?: string
+  requests?: number
 }>
 
 export interface ShownPrice {

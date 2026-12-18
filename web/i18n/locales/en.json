@@ -31,7 +31,8 @@
       "tour": "Product",
       "compare": "Compare",
       "plans": "Plans",
-      "docs": "Docs"
+      "docs": "Docs",
+      "pricing": "Pricing"
     }
   },
   "footer": {
@@ -49,7 +50,8 @@
       "migrate": "Migrate",
       "security": "Security",
       "faq": "FAQ",
-      "docs": "Setup guide"
+      "docs": "Setup guide",
+      "pricing": "Pricing"
     },
     "copyright": "© {year} Trackr BD",
     "trademark": "Google Tag Manager is a trademark of Google LLC. Trackr is not affiliated with Google.",
@@ -362,7 +364,8 @@
     "sourceNames": {
       "pricing": "{name} pricing",
       "requestLimits": "{name} request limits"
-    }
+    },
+    "fullStape": "Full Trackr vs Stape price comparison"
   },
   "migrate": {
     "eyebrow": "Migrate",
@@ -615,6 +618,159 @@
         "summary": "Check events in Meta Test events and GTM Preview, then remove the test code.",
         "body": "## Watch the events arrive\n1. In Meta Events Manager open your Pixel, then **Test events**, and copy the test code.\n2. Paste it in the Conversions API tag's Test event code field.\n3. In the server container, click **Preview**. In the web container, click Preview too and open your site.\n4. Browse a product, add it to the cart and place a test order.\n5. In Test events, each event should show both Browser and Server, marked **Deduplicated**.\n\nIn Trackr, the Install step ticks itself when the first request arrives. On Pro, Plus and Business plans the Requests panel shows each request as it comes in.\n\n## Go live\n1. Remove the test event code from the Conversions API tag.\n2. Submit both containers.\n3. Tick **Test and go live** on your container page.\n\n> If an event is missing, check that its trigger's Client Name matches, and that the server container URL in GTM is your active subdomain."
       }
+    }
+  },
+  "pricing": {
+    "eyebrow": "Pricing",
+    "title": "Pay for traffic, not for features.",
+    "lede": "{n} plans, priced in taka. Every container gets real server-side GTM on your own domain; plans differ in requests, custom domains and log history. Pay monthly, or for 3, 6 or 12 months upfront and save.",
+    "seeAll": "See all {n} plans and compare",
+    "blurbFallback": "Up to {requests} requests a month on {domains} custom domains.",
+    "takaOnly": "Sold in taka only",
+    "yes": "Included",
+    "no": "Not included",
+    "custom": {
+      "title": "Need more?",
+      "body": "More than {requests} requests a month, more domains or longer log history: we set up a plan for you."
+    },
+    "features": {
+      "custom_loader": "Custom loader",
+      "geo_headers": "Geo headers",
+      "logs": "Request logs",
+      "cookie_keeper": "Cookie keeper",
+      "bot_detection": "Bot detection",
+      "alerts_email": "Email alerts",
+      "alerts_slack": "Slack alerts",
+      "alerts_webhook": "Webhook alerts",
+      "multi_domain": "Multiple domains"
+    },
+    "matrix": {
+      "eyebrow": "Plans side by side",
+      "title": "Compare every plan",
+      "lede": "Limits, prices and what each plan includes. Prices follow the currency and billing period you picked above.",
+      "plan": "Plan",
+      "price": "Price",
+      "months": "months",
+      "requests": "Requests / month",
+      "per1k": "Per 1k requests",
+      "domains": "Custom domains",
+      "logs": "Request log history",
+      "instances": "Gateway instances",
+      "instancesHint": "more instances, more headroom",
+      "builtInUrl": "Built-in URL",
+      "choose": "Choose a plan"
+    },
+    "vs": {
+      "eyebrow": "Trackr vs Stape",
+      "title": "The same server-side GTM, priced for Bangladesh",
+      "lede": "Stape is the best-known sGTM host. Here is what the same traffic costs on each, and how the plans differ.",
+      "volumeTitle": "What the same traffic costs",
+      "volumeLede": "The cheapest plan on each side that covers the traffic, billed monthly. Stape bills in US dollars; its prices are shown in taka at today's rate of ৳{rate} per US$.",
+      "requests": "Requests / month",
+      "difference": "On Trackr",
+      "free": "Free",
+      "quote": "Custom quote",
+      "stapeQuote": "Stape: custom quote",
+      "less": "{pct}% less",
+      "more": "{pct}% more",
+      "yearlyNote": "Billed yearly, Stape costs {pro} (Pro), {business} (Business) and {enterprise} (Enterprise) a month. Trackr's longer periods save too: switch the billing period above.",
+      "featureTitle": "Plan by plan",
+      "rows": {
+        "realSgtm": "Real server-side GTM",
+        "currency": "Prices in",
+        "payment": "Pay with",
+        "freePlan": "Free plan",
+        "entryPlan": "First paid plan",
+        "billing": "Billing periods",
+        "logs": "Request log history",
+        "domains": "Custom domains",
+        "cookieKeeper": "Cookie keeper",
+        "botDetection": "Bot detection",
+        "alerts": "Alerts",
+        "overLimit": "Over the limit",
+        "dns": "DNS diagnostics",
+        "language": "Language"
+      },
+      "currencyTrackr": "Bangladeshi taka (৳)",
+      "currencyTrackrUsd": "Bangladeshi taka (৳), or US dollars",
+      "currencyStape": "US dollars",
+      "paymentTrackr": "bKash, local cards and mobile banking (SSLCommerz)",
+      "paymentStape": "International card, in US dollars",
+      "freeTrackr": "{n} requests/mo, no card needed",
+      "freeStape": "10k requests/mo, no card needed",
+      "entry": "{plan}: {price}/mo for {n} requests",
+      "billingTrackr": "{list} (save up to {pct}%)",
+      "billingStape": "Monthly or yearly ({pct}% off)",
+      "logsTrackr": "{first} days from {plan}, up to {max} days",
+      "logsStape": "3 days on Pro, 10 days on Business",
+      "domainsTrackr": "Up to {max} per container",
+      "domainsStape": "Up to 20 on Business, 50 on Enterprise",
+      "fromPlan": "From {plan}",
+      "notListed": "Not listed",
+      "alertsTrackr": "Email: {email}. Slack and webhook: {slack}",
+      "alertsStape": "Monitoring from Business",
+      "dnsTrackr": "Yes: what each resolver sees, and what to fix",
+      "languageTrackr": "English and Bangla, site and setup guide",
+      "languageStape": "English",
+      "aheadTitle": "Where Stape is ahead:",
+      "ahead": "Stape offers extra power-ups (such as File Proxy, Request Delay and a Data Store), multi-zone hosting from Business, and SSO, a dedicated IP or a private cluster on custom plans. If you need those today, Stape is a good choice.",
+      "checked": "Stape prices and limits checked on {date}. They change; check the source:"
+    },
+    "faq": {
+      "title": "Pricing questions",
+      "perContainerQ": "Is the price per container?",
+      "perContainerA": "Yes. Each server container has its own plan, so a store and a blog can be on different plans. Free containers never need a card.",
+      "overQ": "What happens if I go over my requests?",
+      "payQ": "How do I pay?",
+      "payA": "In taka, with bKash or a local card or mobile banking through SSLCommerz. You get an invoice for every payment.",
+      "changeQ": "Can I change plans later?",
+      "changeA": "Yes. Pick a bigger or smaller plan from the container's page whenever your traffic changes.",
+      "stapeQ": "Can I move from Stape?",
+      "stapeA": "Yes. Trackr runs Google's own server-side GTM image, so you import the same container and point your tracking subdomain at Trackr. The setup guide walks you through it."
+    },
+    "meta": {
+      "title": "Trackr pricing: server-side GTM hosting in taka, compared with Stape",
+      "description": "Every Trackr plan, priced in taka, with a plan-by-plan comparison and what the same traffic costs on Stape."
+    },
+    "tile": {
+      "eyebrow": "Custom",
+      "title": "A plan built around your traffic",
+      "body": "Agencies, marketplaces and high-traffic stores: tell us what you need and we set up a plan that only your account can see.",
+      "points": {
+        "traffic": "More than {requests} requests a month",
+        "domains": "More domains and longer log history",
+        "price": "A price agreed with you, in taka"
+      },
+      "cta": "Request a custom plan"
+    },
+    "form": {
+      "eyebrow": "Custom plan",
+      "title": "Tell us what you need",
+      "steps": {
+        "one": "Send the form. We usually reply within one working day.",
+        "two": "We agree limits and a price with you, then set the plan up on your account.",
+        "three": "It appears in your plan picker: pay with bKash or card, like any plan."
+      },
+      "orEmail": "Prefer email?",
+      "name": "Your name",
+      "email": "Email",
+      "phone": "Phone",
+      "company": "Company",
+      "website": "Website(s)",
+      "requests": "Requests per month",
+      "notSure": "Not sure yet",
+      "upTo": "Up to {n}",
+      "moreThan": "More than {n}",
+      "domains": "Custom domains needed",
+      "message": "What do you need?",
+      "messageHint": "Traffic, number of sites, log history, anything special.",
+      "privacy": "We only use this to answer your request.",
+      "submit": "Send request",
+      "sending": "Sending…",
+      "sentTitle": "Request sent",
+      "sentBody": "Thanks. We will reply to {email}, usually within one working day.",
+      "failed": "Your request could not be sent. Please try again, or email us.",
+      "tooMany": "Too many requests from your network. Please wait a few minutes and try again."
     }
   }
 }

@@ -283,7 +283,10 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
       </div>
       <div class="mt-5 grid gap-3 sm:grid-cols-2">
         <div v-for="p in options" :key="p.code" class="flex flex-col rounded-xl border p-4" :class="isCurrent(p) || suggested === p.code ? 'border-signal' : 'border-line'" :data-suggested="suggested === p.code || undefined">
-          <p class="font-semibold">{{ p.name }}</p>
+          <p class="flex items-center gap-2 font-semibold">
+            {{ p.name }}
+            <span v-if="p.custom" class="rounded-full bg-signal/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-signal" data-testid="plan-custom">Custom for you</span>
+          </p>
           <p class="mt-1 text-sm text-muted">{{ priceLabel(p) }}</p>
           <ul class="mt-3 flex-1 space-y-1 text-xs text-muted">
             <li>{{ fmtNumber(p.request_limit) }} requests / month</li>

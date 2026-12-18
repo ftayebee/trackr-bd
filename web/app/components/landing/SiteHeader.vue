@@ -123,6 +123,7 @@ onBeforeUnmount(() => cleanup?.())
       </nav>
 
       <div class="flex items-center justify-self-end gap-1.5 sm:gap-2">
+        <NuxtLink :to="localePath('/pricing')" class="btn hidden px-3 hover:text-fg md:inline-flex" :class="route.path === localePath('/pricing') ? 'text-fg' : 'text-muted'" data-testid="pricing-link">{{ t('header.nav.pricing') }}</NuxtLink>
         <NuxtLink :to="localePath('/docs')" class="btn hidden px-3 text-muted hover:text-fg md:inline-flex" data-testid="docs-link">{{ t('header.nav.docs') }}</NuxtLink>
         <LandingLangSwitch />
         <NuxtLink to="/login" class="btn hidden px-3 text-muted hover:text-fg lg:hidden xl:inline-flex" :class="signInFrom">{{ t('common.signIn') }}</NuxtLink>

@@ -113,6 +113,8 @@ export interface AdminPlan extends Plan {
   paddle_sync_error: string | null
   price_bdt_month: number | null
   price_bdt_year: number | null
+  /** Customers this plan is offered to: they can choose it even while it is hidden. */
+  offered_to?: { id: string, name: string, owner_email: string | null, offered_at: string }[]
   containers_count?: number
 }
 
@@ -223,4 +225,26 @@ export interface AdminOverview {
 
 export interface AdminAuditEntry extends AuditEntry {
   workspace?: { id: string, name: string } | null
+}
+
+export type PlanRequestStatus = 'new' | 'contacted' | 'won' | 'closed'
+
+/** A custom plan request from the pricing page. */
+export interface AdminPlanRequest {
+  id: number
+  name: string
+  email: string
+  phone: string | null
+  company: string | null
+  website: string | null
+  monthly_requests: number | null
+  domains: number | null
+  message: string
+  status: PlanRequestStatus
+  admin_note: string | null
+  user: { id: number, name: string, email: string } | null
+  workspace: { id: string, name: string } | null
+  plan: { id: number, code: string, name: string } | null
+  handled_at: string | null
+  created_at: string
 }
