@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\GatewayInvoice;
 use App\Models\GatewaySubscription;
+use App\Support\InvoiceDocument;
 use Illuminate\Http\Request;
 
 /** Subscriptions and invoices of every gateway except Paddle, for the admin billing pages. */
@@ -15,6 +16,7 @@ class GatewayBillingAdminController extends Controller
         $page = GatewaySubscription::with(['workspace', 'container', 'plan'])
             ->when($request->query('gateway'), fn ($q, $g) => $q->where('gateway', $g))
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
+            ->when($request->query('workspace'), fn ($q, $w) => $q->where('workspace_id', $w))
             ->latest('id')->paginate(25);
 
         return response()->json([
@@ -37,6 +39,7 @@ class GatewayBillingAdminController extends Controller
             ->when($request->query('gateway'), fn ($q, $g) => $q->where(fn ($w) => $w->where('paid_gateway', $g)
                 ->orWhereHas('subscription', fn ($s) => $s->where('gateway', $g))))
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
+            ->when($request->query('workspace'), fn ($q, $w) => $q->where('workspace_id', $w))
             ->latest('id')->paginate(25);
 
         return response()->json([
@@ -50,6 +53,20 @@ class GatewayBillingAdminController extends Controller
                 'paid_at' => $i->paid_at, 'paid_gateway' => $i->paid_gateway, 'reference' => $i->reference,
             ]),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem()],
+        ]);
+    }
+
+    /** Any invoice, void ones included, as the customer sees it. */
+    public function invoiceHtml(GatewayInvoice $invoice)
+    {
+        return response(InvoiceDocument::html($invoice))->header('Content-Type', 'text/html; charset=utf-8');
+    }
+
+    public function invoicePdf(GatewayInvoice $invoice)
+    {
+        return response(InvoiceDocument::pdf($invoice), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.InvoiceDocument::filename($invoice).'"',
         ]);
     }
 }

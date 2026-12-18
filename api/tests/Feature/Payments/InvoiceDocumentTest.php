@@ -115,6 +115,26 @@ class InvoiceDocumentTest extends TestCase
         $this->assertPdfAttached((new PaymentReceived($invoice))->toMail($this->owner), $invoice);
     }
 
+    public function test_admin_downloads_any_invoice_pdf_including_void(): void
+    {
+        $invoice = $this->invoice(['status' => 'void', 'paid_at' => null]);
+
+        $this->actingAs($this->platformAdmin())->get("/api/v1/admin/gateway-invoices/{$invoice->id}/pdf")->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+        $this->get("/api/v1/admin/gateway-invoices/{$invoice->id}/html")->assertOk()->assertSee($invoice->number);
+        $this->actingAs($this->owner)->get("/api/v1/admin/gateway-invoices/{$invoice->id}/pdf")->assertForbidden();
+    }
+
+    public function test_admin_invoice_list_filters_by_workspace(): void
+    {
+        $mine = $this->invoice();
+        [, $otherWs] = $this->userWithWorkspace('Grace Hopper');
+        $this->invoice(['workspace_id' => $otherWs->id, 'container_id' => null]);
+
+        $ids = collect($this->actingAs($this->platformAdmin())->getJson("/api/v1/admin/gateway-invoices?workspace={$this->ws->id}")->assertOk()->json('data'))->pluck('id');
+        $this->assertEquals([$mine->id], $ids->all());
+    }
+
     private function assertPdfAttached(MailMessage $mail, GatewayInvoice $invoice): void
     {
         $this->assertCount(1, $mail->rawAttachments);

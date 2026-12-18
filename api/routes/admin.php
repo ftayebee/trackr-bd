@@ -85,6 +85,8 @@ Route::controller(PaymentGatewayAdminController::class)->prefix('payment-gateway
 });
 Route::get('gateway-subscriptions', [GatewayBillingAdminController::class, 'subscriptions']);
 Route::get('gateway-invoices', [GatewayBillingAdminController::class, 'invoices']);
+Route::get('gateway-invoices/{invoice}/html', [GatewayBillingAdminController::class, 'invoiceHtml'])->whereNumber('invoice');
+Route::get('gateway-invoices/{invoice}/pdf', [GatewayBillingAdminController::class, 'invoicePdf'])->whereNumber('invoice')->middleware('throttle:30,1,admin-pdf');
 
 Route::controller(PlanAdminController::class)->prefix('plans')->group(function () {
     Route::get('/', 'index');
