@@ -10,7 +10,10 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Notifications\InvoiceIssued;
 use App\Notifications\PaymentReceived;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Exceptions;
+use RuntimeException;
 use Tests\TestCase;
 
 class InvoiceDocumentTest extends TestCase
@@ -133,6 +136,30 @@ class InvoiceDocumentTest extends TestCase
 
         $ids = collect($this->actingAs($this->platformAdmin())->getJson("/api/v1/admin/gateway-invoices?workspace={$this->ws->id}")->assertOk()->json('data'))->pluck('id');
         $this->assertEquals([$mine->id], $ids->all());
+    }
+
+    public function test_email_still_sends_without_the_pdf_when_it_fails(): void
+    {
+        Exceptions::fake();
+        Pdf::shouldReceive('loadHTML')->andThrow(new RuntimeException('dompdf broke'));
+        $invoice = $this->invoice();
+
+        $mail = (new PaymentReceived($invoice))->toMail($this->owner);
+
+        $this->assertSame([], $mail->rawAttachments);
+        $this->assertStringContainsString($invoice->number, $mail->subject);
+        Exceptions::assertReported(RuntimeException::class);
+    }
+
+    public function test_opening_invoices_does_not_use_up_the_pay_limit(): void
+    {
+        $invoice = $this->invoice(['status' => 'open', 'paid_at' => null, 'paid_gateway' => null, 'reference' => null]);
+        $this->actingAs($this->owner);
+        foreach (range(1, 12) as $_) {
+            $this->get("/api/v1/gateway-invoices/{$invoice->id}/html")->assertOk();
+        }
+
+        $this->assertNotSame(429, $this->postJson("/api/v1/gateway-invoices/{$invoice->id}/pay", ['gateway' => 'eps'])->status());
     }
 
     private function assertPdfAttached(MailMessage $mail, GatewayInvoice $invoice): void

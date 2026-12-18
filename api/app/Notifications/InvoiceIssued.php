@@ -31,7 +31,7 @@ class InvoiceIssued extends Notification implements ShouldQueue
         $invoice = $this->invoice->loadMissing(['plan', 'container', 'workspace']);
         $amount = Money::format($invoice->amount_minor, $invoice->currency);
 
-        return (new TrackrMailMessage)->greetingFor($notifiable)
+        $mail = (new TrackrMailMessage)->greetingFor($notifiable)
             ->subject("Invoice {$invoice->number}: {$amount}")
             ->line("Here's the invoice for the next period of your {$invoice->plan->name} plan. Please pay it by ".$invoice->due_at->toFormattedDateString().'.')
             ->summary(array_filter([
@@ -44,7 +44,8 @@ class InvoiceIssued extends Notification implements ShouldQueue
             ]))
             ->action('Pay invoice', rtrim(config('platform.frontend_url'), '/')."/app/billing?invoice={$invoice->id}")
             ->line("If it isn't paid by then, the plan stays on for a few grace days and then moves to Free.")
-            ->reason("You're receiving this because you're a billing contact for {$invoice->workspace->name}.")
-            ->attachData(InvoiceDocument::pdf($invoice), InvoiceDocument::filename($invoice), ['mime' => 'application/pdf']);
+            ->reason("You're receiving this because you're a billing contact for {$invoice->workspace->name}.");
+
+        return InvoiceDocument::attachTo($mail, $invoice);
     }
 }

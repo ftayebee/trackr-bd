@@ -37,8 +37,8 @@ Route::prefix('v1')->group(function () {
             Route::get('workspaces/{workspace}/billing', 'account');
             Route::get('workspaces/{workspace}/gateway-invoices', 'gatewayInvoices');
             Route::post('gateway-invoices/{invoice}/pay', 'payGatewayInvoice')->whereNumber('invoice')->middleware('throttle:10,1');
-            Route::get('gateway-invoices/{invoice}/html', 'gatewayInvoiceHtml')->whereNumber('invoice')->middleware('throttle:30,1');
-            Route::get('gateway-invoices/{invoice}/pdf', 'gatewayInvoicePdf')->whereNumber('invoice')->middleware('throttle:30,1');
+            Route::get('gateway-invoices/{invoice}/html', 'gatewayInvoiceHtml')->whereNumber('invoice')->middleware('throttle:30,1,invoice-doc');
+            Route::get('gateway-invoices/{invoice}/pdf', 'gatewayInvoicePdf')->whereNumber('invoice')->middleware('throttle:30,1,invoice-doc');
             Route::patch('workspaces/{workspace}/billing-email', 'updateEmail')->middleware('throttle:10,1');
             Route::get('transactions/{transaction}/invoice', 'pdf')->whereNumber('transaction')->middleware('throttle:30,1');
         });

@@ -30,7 +30,7 @@ class PaymentReceived extends Notification implements ShouldQueue
         $invoice = $this->invoice->loadMissing(['plan', 'container', 'workspace']);
         $amount = Money::format($invoice->amount_minor, $invoice->currency);
 
-        return (new TrackrMailMessage)->greetingFor($notifiable)
+        $mail = (new TrackrMailMessage)->greetingFor($notifiable)
             ->subject("Payment received: {$invoice->number}")
             ->line("Thank you. We've received your payment of {$amount}. This email is your receipt.")
             ->summary(array_filter([
@@ -43,7 +43,8 @@ class PaymentReceived extends Notification implements ShouldQueue
                 'Reference' => $invoice->reference,
             ]))
             ->action('View billing', rtrim(config('platform.frontend_url'), '/').'/app/billing')
-            ->reason("You're receiving this because you're a billing contact for {$invoice->workspace->name}.")
-            ->attachData(InvoiceDocument::pdf($invoice), InvoiceDocument::filename($invoice), ['mime' => 'application/pdf']);
+            ->reason("You're receiving this because you're a billing contact for {$invoice->workspace->name}.");
+
+        return InvoiceDocument::attachTo($mail, $invoice);
     }
 }

@@ -5,6 +5,8 @@ namespace App\Support;
 use App\Models\GatewayInvoice;
 use App\Services\Payments\GatewayRegistry;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Notifications\Messages\MailMessage;
+use Throwable;
 
 /**
  * A gateway invoice as a document: one Blade view renders the in-app page, the PDF download and the
@@ -24,6 +26,21 @@ class InvoiceDocument
             ->setPaper('a4')
             ->setOption(['isRemoteEnabled' => false, 'isFontSubsettingEnabled' => true, 'defaultFont' => 'DejaVu Sans'])
             ->output();
+    }
+
+    /**
+     * Adds the PDF to a billing email. A PDF that won't render is reported and left off: the email
+     * (the pay link, the receipt) matters more than its attachment, and a retry wouldn't fix it.
+     */
+    public static function attachTo(MailMessage $mail, GatewayInvoice $invoice): MailMessage
+    {
+        try {
+            return $mail->attachData(self::pdf($invoice), self::filename($invoice), ['mime' => 'application/pdf']);
+        } catch (Throwable $e) {
+            report($e);
+
+            return $mail;
+        }
     }
 
     public static function filename(GatewayInvoice $invoice): string
