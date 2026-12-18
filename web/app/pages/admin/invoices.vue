@@ -9,7 +9,7 @@ const table = ref<{ reload: () => Promise<void> } | null>(null)
 const open = ref(false)
 const busy = ref(false)
 const errors = ref<Record<string, string[]>>({})
-const result = ref<{ transaction_id: string, checkout_url: string | null } | null>(null)
+const result = ref<{ transaction_id: string | null, checkout_url: string | null, invoice?: { id: number, number: string } } | null>(null)
 const plans = ref<AdminPlan[]>([])
 const customerSearch = ref('')
 const customers = ref<AdminCustomer[]>([])
@@ -55,8 +55,8 @@ async function submit() {
     ? { kind: 'one_off', workspace_id: customer.value.id, billing_email: form.billing_email, due_days: form.due_days, country_code: form.country_code || null, items: form.items.map(i => ({ description: i.description, amount_cents: Math.round(Number(i.amount) * 100), quantity: i.quantity })) }
     : { kind: 'container_plan', workspace_id: customer.value.id, billing_email: form.billing_email, due_days: form.due_days, country_code: form.country_code || null, container_id: form.container_id, plan: form.plan, interval: form.interval }
   try {
-    result.value = await api<{ transaction_id: string, checkout_url: string | null }>('/api/v1/admin/invoices/manual', { method: 'POST', body })
-    toast.ok('Invoice created; Paddle emails it to the client')
+    result.value = await api<NonNullable<typeof result.value>>('/api/v1/admin/invoices/manual', { method: 'POST', body })
+    toast.ok(result.value.invoice ? `Invoice ${result.value.invoice.number} created and emailed to the customer` : 'Invoice created; Paddle emails it to the client')
     table.value?.reload()
   } catch (e) {
     const err = toApiError(e)
@@ -77,7 +77,11 @@ const err = (k: string) => errors.value[k]
 
     <UiModal v-model="open" title="New invoice" wide>
       <div v-if="result" class="space-y-4">
-        <p class="text-sm">Invoice <span class="mono">{{ result.transaction_id }}</span> is issued. Paddle emails it to {{ form.billing_email }}.</p>
+        <p v-if="result.invoice" class="text-sm">
+          Invoice <span class="mono">{{ result.invoice.number }}</span> is issued in taka and emailed to the customer's billing contacts with the PDF. They pay it from their Billing page; the plan starts once it's paid.
+          <a :href="`/api/v1/admin/gateway-invoices/${result.invoice.id}/pdf`" target="_blank" rel="noopener" class="text-signal hover:underline">Open PDF</a>
+        </p>
+        <p v-else class="text-sm">Invoice <span class="mono">{{ result.transaction_id }}</span> is issued. Paddle emails it to {{ form.billing_email }}.</p>
         <div v-if="result.checkout_url">
           <p class="label">Payment link</p>
           <div class="mt-1.5 flex items-center gap-1 rounded-lg border border-line bg-ink-2 px-3 py-2">

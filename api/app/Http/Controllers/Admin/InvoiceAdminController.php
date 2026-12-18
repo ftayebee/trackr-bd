@@ -5,15 +5,20 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\AdminTransactionResource;
 use App\Models\BillingAccount;
+use App\Models\Container;
+use App\Models\Plan;
 use App\Models\Transaction;
 use App\Services\Billing\ManualInvoices;
 use App\Services\Billing\PaddleClient;
 use App\Services\Billing\PaddleException;
+use App\Services\Payments\GatewayRegistry;
+use App\Services\Payments\LocalBilling;
 use App\Support\AdminAudit;
 use App\Support\BillingPeriods;
 use App\Support\PlatformEvents;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class InvoiceAdminController extends Controller
 {
@@ -123,8 +128,26 @@ class InvoiceAdminController extends Controller
             'items.*.quantity' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'container_id' => ['required_if:kind,container_plan', 'nullable', 'uuid'],
             'plan' => ['required_if:kind,container_plan', 'nullable', 'string', Rule::exists('plans', 'code')],
-            'interval' => ['required_if:kind,container_plan', 'nullable', Rule::in(BillingPeriods::USD)],
+            'interval' => ['required_if:kind,container_plan', 'nullable', Rule::in(BillingPeriods::ALL)],
         ]);
+
+        // Paddle not connected: a plan invoice goes out in taka instead; custom one-off lines need Paddle.
+        if (! app(GatewayRegistry::class)->enabled('paddle')) {
+            if ($data['kind'] !== 'container_plan') {
+                throw ValidationException::withMessages(['kind' => 'One-off charges are billed through Paddle, which is not connected. Use "Invoiced plan for a container" instead.']);
+            }
+            $container = Container::where('workspace_id', $data['workspace_id'])->find($data['container_id']);
+            if (! $container) {
+                throw ValidationException::withMessages(['container_id' => 'That container is not in this customer\'s workspace.']);
+            }
+            $invoice = app(LocalBilling::class)->issueManual($container, Plan::where('code', $data['plan'])->firstOrFail(), $data['interval'], (int) $data['due_days']);
+            AdminAudit::record('invoice.issued', $invoice, $container->workspace, ['number' => $invoice->number, 'amount_minor' => $invoice->amount_minor, 'currency' => $invoice->currency]);
+
+            return response()->json(['transaction_id' => null, 'checkout_url' => null, 'invoice' => ['id' => $invoice->id, 'number' => $invoice->number]], 201);
+        }
+        if (! in_array($data['interval'] ?? 'month', BillingPeriods::USD, true)) {
+            throw ValidationException::withMessages(['interval' => 'Paddle bills monthly or yearly only.']);
+        }
 
         try {
             return response()->json($invoices->create($data, $request->user()), 201);

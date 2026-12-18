@@ -53,6 +53,39 @@ class LocalBilling
         return $this->registry->redirect($gateway)->start($attempt, $payer, $this->returnUrl($attempt));
     }
 
+    /**
+     * An admin bills a container's plan by invoice: a pending subscription and an open taka invoice the customer
+     * pays from their Billing page with any taka gateway. Paying it activates the plan, like a checkout.
+     */
+    public function issueManual(Container $container, Plan $plan, string $interval, int $dueDays): GatewayInvoice
+    {
+        $gateway = $this->registry->enabledFor('BDT')[0] ?? null;
+        if (! $gateway) {
+            throw ValidationException::withMessages(['plan' => 'No taka payment gateway is switched on, so there is no way for the customer to pay this invoice.']);
+        }
+        $amount = $plan->bdtPrice($interval);
+        if (! $amount) {
+            throw ValidationException::withMessages(['plan' => "{$plan->name} has no taka price for this interval."]);
+        }
+        if ($container->liveSubscription() || $container->gatewaySubscriptions()->whereIn('status', GatewaySubscription::LIVE)->exists()) {
+            throw ValidationException::withMessages(['container_id' => 'This container already has a subscription. Change its plan instead.']);
+        }
+
+        $invoice = DB::transaction(function () use ($container, $plan, $interval, $gateway, $amount, $dueDays) {
+            $this->voidPending($container);
+            $sub = GatewaySubscription::create([
+                'container_id' => $container->id, 'workspace_id' => $container->workspace_id, 'plan_id' => $plan->id,
+                'interval' => $interval, 'gateway' => $gateway, 'currency' => 'BDT', 'amount_minor' => $amount, 'status' => 'pending',
+            ]);
+
+            return $this->invoiceFor($sub, $plan, $interval, $amount, now(), now()->addDays($dueDays));
+        });
+        $invoice->loadMissing('workspace');
+        Notification::send($this->billingContacts($invoice), new InvoiceIssued($invoice));
+
+        return $invoice;
+    }
+
     /** Start a Stripe subscription through Checkout; the webhook activates it. */
     public function checkoutStripe(Container $container, Plan $plan, string $interval, string $email): string
     {

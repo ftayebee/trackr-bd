@@ -30,8 +30,10 @@ class RenewGatewaySubscriptions extends Command
             });
         };
 
-        // Checkouts never paid.
-        $each(GatewaySubscription::where('status', 'pending')->where('created_at', '<', now()->subDay()), function ($sub) use ($billing, &$counts) {
+        // Checkouts never paid. An invoice an admin issued with payment terms stays open until it is due.
+        $stale = GatewaySubscription::where('status', 'pending')->where('created_at', '<', now()->subDay())
+            ->whereDoesntHave('invoices', fn ($q) => $q->where('status', 'open')->where('due_at', '>', now()));
+        $each($stale, function ($sub) use ($billing, &$counts) {
             if ($billing->end($sub, 'canceled', 'checkout was never paid', fn ($q) => $q->where('status', 'pending'))) {
                 $counts['stale']++;
             }
