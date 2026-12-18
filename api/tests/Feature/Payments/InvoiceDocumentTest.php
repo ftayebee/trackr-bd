@@ -8,6 +8,9 @@ use App\Models\GatewayInvoice;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Notifications\InvoiceIssued;
+use App\Notifications\PaymentReceived;
+use Illuminate\Notifications\Messages\MailMessage;
 use Tests\TestCase;
 
 class InvoiceDocumentTest extends TestCase
@@ -96,5 +99,28 @@ class InvoiceDocumentTest extends TestCase
 
         $this->actingAs($this->owner)->get("/api/v1/gateway-invoices/{$invoice->id}/html")->assertOk()->assertSee($invoice->number);
         $this->get("/api/v1/gateway-invoices/{$invoice->id}/pdf")->assertOk();
+    }
+
+    public function test_invoice_issued_email_attaches_pdf(): void
+    {
+        $invoice = $this->invoice(['status' => 'open', 'paid_at' => null, 'paid_gateway' => null, 'due_at' => now()->addDays(7)]);
+
+        $this->assertPdfAttached((new InvoiceIssued($invoice))->toMail($this->owner), $invoice);
+    }
+
+    public function test_payment_received_email_attaches_pdf(): void
+    {
+        $invoice = $this->invoice();
+
+        $this->assertPdfAttached((new PaymentReceived($invoice))->toMail($this->owner), $invoice);
+    }
+
+    private function assertPdfAttached(MailMessage $mail, GatewayInvoice $invoice): void
+    {
+        $this->assertCount(1, $mail->rawAttachments);
+        $a = $mail->rawAttachments[0];
+        $this->assertSame("{$invoice->number}.pdf", $a['name']);
+        $this->assertSame('application/pdf', $a['options']['mime']);
+        $this->assertStringStartsWith('%PDF', $a['data']);
     }
 }

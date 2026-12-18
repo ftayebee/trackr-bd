@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\GatewayInvoice;
 use App\Notifications\Concerns\RetriesMail;
 use App\Notifications\Messages\TrackrMailMessage;
+use App\Support\InvoiceDocument;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,6 +43,7 @@ class PaymentReceived extends Notification implements ShouldQueue
                 'Reference' => $invoice->reference,
             ]))
             ->action('View billing', rtrim(config('platform.frontend_url'), '/').'/app/billing')
-            ->reason("You're receiving this because you're a billing contact for {$invoice->workspace->name}.");
+            ->reason("You're receiving this because you're a billing contact for {$invoice->workspace->name}.")
+            ->attachData(InvoiceDocument::pdf($invoice), InvoiceDocument::filename($invoice), ['mime' => 'application/pdf']);
     }
 }

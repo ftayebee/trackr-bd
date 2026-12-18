@@ -6,6 +6,7 @@ use App\Models\GatewayInvoice;
 use App\Notifications\Concerns\RetriesMail;
 use App\Notifications\Messages\TrackrMailMessage;
 use App\Support\BillingPeriods;
+use App\Support\InvoiceDocument;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -43,6 +44,7 @@ class InvoiceIssued extends Notification implements ShouldQueue
             ]))
             ->action('Pay invoice', rtrim(config('platform.frontend_url'), '/')."/app/billing?invoice={$invoice->id}")
             ->line("If it isn't paid by then, the plan stays on for a few grace days and then moves to Free.")
-            ->reason("You're receiving this because you're a billing contact for {$invoice->workspace->name}.");
+            ->reason("You're receiving this because you're a billing contact for {$invoice->workspace->name}.")
+            ->attachData(InvoiceDocument::pdf($invoice), InvoiceDocument::filename($invoice), ['mime' => 'application/pdf']);
     }
 }
