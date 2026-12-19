@@ -14,7 +14,7 @@ const emit = defineEmits<{ page: [page: number] }>()
 
 <template>
   <div class="card overflow-hidden">
-    <div class="overflow-x-auto">
+    <div class="relative overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead class="border-b border-line bg-surface-2/70">
           <tr>

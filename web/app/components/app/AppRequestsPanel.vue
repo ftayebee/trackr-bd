@@ -55,7 +55,7 @@ function tone(s: number) { return s >= 500 ? 'text-bad' : s >= 400 ? 'text-warn'
     <div v-else-if="!entries.length" class="card mt-4 p-5 text-sm text-muted">
       No requests yet. Once your site sends tracking through this container, each request shows here within a few seconds.
     </div>
-    <div v-else class="card mt-4 overflow-x-auto">
+    <div v-else class="card mt-4 relative overflow-x-auto">
       <table class="w-full text-left text-xs">
         <thead class="text-faint">
           <tr class="border-b border-line">

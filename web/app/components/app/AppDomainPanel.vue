@@ -120,7 +120,7 @@ const verdictLabel: Record<string, string> = { match: 'matches', mismatch: 'wron
       <!-- Record to add -->
       <div v-if="d.status !== 'active' && d.records?.length" class="border-t border-line px-5 py-4">
         <p class="label">Add this record at your DNS provider</p>
-        <div class="overflow-x-auto rounded-lg border border-line">
+        <div class="relative overflow-x-auto rounded-lg border border-line">
           <table class="w-full text-left text-sm">
             <thead class="bg-ink-2 text-xs text-faint">
               <tr><th class="px-3 py-2 font-medium">Type</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Value</th></tr>

@@ -23,7 +23,7 @@ const listed = computed(() => features.value.filter(k => props.plans.some(p => p
 </script>
 
 <template>
-  <div class="overflow-x-auto rounded-2xl border border-line" role="region" aria-labelledby="matrix-title" tabindex="0" data-testid="plan-matrix">
+  <div class="relative overflow-x-auto rounded-2xl border border-line" role="region" aria-labelledby="matrix-title" tabindex="0" data-testid="plan-matrix">
     <table class="w-full border-collapse text-left text-sm" :style="{ minWidth: `${200 + plans.length * 130}px` }">
       <thead>
         <tr>

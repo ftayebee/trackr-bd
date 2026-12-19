@@ -60,7 +60,7 @@ const table = computed(() => [
     <h3 class="font-display text-xl font-semibold text-fg">{{ t('pricing.vs.volumeTitle') }}</h3>
     <p class="mt-2 max-w-3xl text-sm leading-relaxed text-muted">{{ t('pricing.vs.volumeLede', { rate: bdtPerUsd.toFixed(2) }) }}</p>
 
-    <div class="mt-6 overflow-x-auto rounded-2xl border border-line" role="region" :aria-label="t('pricing.vs.volumeTitle')" tabindex="0" data-testid="vs-volume">
+    <div class="mt-6 relative overflow-x-auto rounded-2xl border border-line" role="region" :aria-label="t('pricing.vs.volumeTitle')" tabindex="0" data-testid="vs-volume">
       <table class="w-full min-w-[720px] border-collapse text-left text-sm">
         <thead>
           <tr>
@@ -108,7 +108,7 @@ const table = computed(() => [
         <dd class="mt-1 leading-relaxed text-muted"><span class="mono mr-1 text-[11px]">Stape</span> {{ row.stape }}</dd>
       </div>
     </dl>
-    <div class="mt-6 hidden overflow-x-auto rounded-2xl border border-line sm:block" role="region" :aria-label="t('pricing.vs.featureTitle')" tabindex="0" data-testid="vs-features">
+    <div class="mt-6 hidden relative overflow-x-auto rounded-2xl border border-line sm:block" role="region" :aria-label="t('pricing.vs.featureTitle')" tabindex="0" data-testid="vs-features">
       <table class="w-full min-w-[720px] border-collapse text-left text-sm">
         <thead>
           <tr>

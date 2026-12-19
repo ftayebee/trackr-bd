@@ -105,7 +105,7 @@ watch(tab, async (t) => {
         Suspended {{ fmtDate(customer.suspended_at) }}: {{ customer.suspended_reason }}
       </p>
 
-      <nav class="mt-6 flex gap-1 overflow-x-auto border-b border-line" aria-label="Customer sections">
+      <nav class="mt-6 flex gap-1 relative overflow-x-auto border-b border-line" aria-label="Customer sections">
         <button
           v-for="t in tabs" :key="t" class="-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm capitalize transition"
           :class="tab === t ? 'border-signal text-fg' : 'border-transparent text-muted hover:text-fg'" @click="tab = t"

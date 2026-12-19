@@ -28,7 +28,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
 
 <template>
   <div>
-    <div role="tablist" :aria-label="label" class="flex gap-1 overflow-x-auto border-b border-line">
+    <div role="tablist" :aria-label="label" class="flex gap-1 relative overflow-x-auto border-b border-line">
       <button
         v-for="(tab, i) in tabs"
         :id="tabId(tab.id)"

@@ -40,7 +40,7 @@ const label: Record<string, string> = { open: 'Due', paid: 'Paid', paid_late: 'P
       <p class="mt-1 text-sm text-muted">Open an invoice to view or download it as a PDF. Each one is also emailed to your billing email.</p>
     </div>
     <p v-if="!rows.length" class="px-6 pb-6 text-sm text-muted">No invoices yet. They appear here after your first payment.</p>
-    <div v-else class="overflow-x-auto">
+    <div v-else class="relative overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-line text-left">

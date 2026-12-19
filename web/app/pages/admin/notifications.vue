@@ -150,7 +150,7 @@ function target(c: Channel) {
           <h2 class="font-display text-lg font-semibold">Routing</h2>
           <button class="btn-primary" :disabled="!routesDirty" @click="saveRoutes">Save routing</button>
         </div>
-        <div class="overflow-x-auto">
+        <div class="relative overflow-x-auto">
           <table class="w-full text-sm">
             <thead class="th-label border-b border-line bg-surface-2/70 text-left">
               <tr>

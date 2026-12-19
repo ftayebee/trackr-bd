@@ -10,7 +10,7 @@ const localePath = useLocalePath()
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
       <LandingSectionHeading id="compare-title" index="09" :eyebrow="t('compare.eyebrow')" :title="t('compare.title')" />
 
-      <div class="mt-14 overflow-x-auto rounded-2xl border border-line" role="region" aria-labelledby="compare-title" tabindex="0">
+      <div class="mt-14 relative overflow-x-auto rounded-2xl border border-line" role="region" aria-labelledby="compare-title" tabindex="0">
         <table class="w-full min-w-[760px] border-collapse text-left text-sm">
           <caption class="px-5 py-4 text-left text-[13px] text-muted">
             {{ t('compare.caption', { date: COMPARE.checkedOn }) }}
