@@ -94,7 +94,7 @@ test('plans sizing slider recommends Free at the minimum and a custom plan at th
   await expect(page.locator('#plans details')).toContainText('counts as one request')
 })
 
-const SECTION_ORDER = ['top', 'proof', 'problem', 'journey', 'how', 'dns', 'limits', 'tour', 'integrations', 'who', 'compare', 'migrate', 'plans', 'security', 'faq', 'start']
+const SECTION_ORDER = ['top', 'proof', 'problem', 'journey', 'how', 'dns', 'limits', 'tour', 'integrations', 'wordpress', 'who', 'compare', 'migrate', 'plans', 'security', 'faq', 'start']
 
 test('sections appear in the agreed order', async ({ page }) => {
   await page.goto('/')
@@ -102,12 +102,12 @@ test('sections appear in the agreed order', async ({ page }) => {
   expect(ids).toEqual(SECTION_ORDER)
 })
 
-test('section heading indexes run 01 to 13 in page order', async ({ page }) => {
+test('section heading indexes run 01 to 14 in page order', async ({ page }) => {
   await page.goto('/')
   const indexes = await page.locator('main section:not(#top, #proof, #start) h2').evaluateAll(els =>
     els.map(h => h.parentElement?.querySelector('p.mono > span.text-signal')?.textContent?.trim() ?? ''),
   )
-  expect(indexes).toEqual(Array.from({ length: 13 }, (_, i) => String(i + 1).padStart(2, '0')))
+  expect(indexes).toEqual(Array.from({ length: 14 }, (_, i) => String(i + 1).padStart(2, '0')))
 })
 
 test('faq has one details per item and opens on click', async ({ page }) => {

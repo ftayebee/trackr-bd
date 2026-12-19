@@ -45,7 +45,7 @@ onMounted(() => {
 <template>
   <section id="plans" aria-labelledby="plans-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="plans-title" index="11" :eyebrow="t('plans.eyebrow')" :title="t('plans.title')">
+      <LandingSectionHeading id="plans-title" index="12" :eyebrow="t('plans.eyebrow')" :title="t('plans.title')">
         {{ t('plans.lede') }}
       </LandingSectionHeading>
 

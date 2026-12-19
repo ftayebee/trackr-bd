@@ -34,6 +34,7 @@ const columns = computed(() => [
       { href: `${home.value}#security`, label: t('footer.links.security') },
       { href: `${home.value}#faq`, label: t('footer.links.faq') },
       { to: localePath('/docs'), label: t('footer.links.docs') },
+      { href: '/downloads/trackr-bd.zip', label: t('footer.links.wpPlugin'), download: true },
     ],
   },
   {
@@ -67,7 +68,7 @@ const columns = computed(() => [
             <ul class="mt-4 space-y-3 text-sm">
               <li v-for="l in col.links" :key="l.label">
                 <NuxtLink v-if="'to' in l" :to="l.to" class="footer-link">{{ l.label }}</NuxtLink>
-                <a v-else :href="l.href" class="footer-link">{{ l.label }}</a>
+                <a v-else :href="l.href" :download="'download' in l ? '' : undefined" class="footer-link">{{ l.label }}</a>
               </li>
             </ul>
           </nav>

@@ -8,7 +8,7 @@ const items = computed(() => faqItems(t))
 <template>
   <section id="faq" aria-labelledby="faq-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="faq-title" index="13" :eyebrow="t('faq.eyebrow')" :title="t('faq.title')" />
+      <LandingSectionHeading id="faq-title" index="14" :eyebrow="t('faq.eyebrow')" :title="t('faq.title')" />
       <div class="mt-14 max-w-3xl space-y-3">
         <details v-for="item in items" :key="item.id" class="card group p-5 sm:p-6">
           <summary class="flex cursor-pointer list-none items-start justify-between gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal [&::-webkit-details-marker]:hidden">

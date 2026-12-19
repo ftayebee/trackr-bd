@@ -15,7 +15,7 @@ const regions = REGIONS.map(r => ({ label: regionLabel(t, r), recommended: r.cod
 <template>
   <section id="security" aria-labelledby="security-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="security-title" index="12" :eyebrow="t('security.eyebrow')" :title="t('security.title')" />
+      <LandingSectionHeading id="security-title" index="13" :eyebrow="t('security.eyebrow')" :title="t('security.title')" />
 
       <div class="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <article v-for="i in items" :key="i.id" class="card p-6 sm:p-8">

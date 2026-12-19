@@ -8,7 +8,7 @@ const localePath = useLocalePath()
 <template>
   <section id="compare" aria-labelledby="compare-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="compare-title" index="09" :eyebrow="t('compare.eyebrow')" :title="t('compare.title')" />
+      <LandingSectionHeading id="compare-title" index="10" :eyebrow="t('compare.eyebrow')" :title="t('compare.title')" />
 
       <div class="mt-14 relative overflow-x-auto rounded-2xl border border-line" role="region" aria-labelledby="compare-title" tabindex="0">
         <table class="w-full min-w-[760px] border-collapse text-left text-sm">

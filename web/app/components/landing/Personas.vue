@@ -14,7 +14,7 @@ const active = ref('ecommerce')
 <template>
   <section id="who" aria-labelledby="who-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="who-title" index="08" :eyebrow="t('personas.eyebrow')" :title="t('personas.title')" />
+      <LandingSectionHeading id="who-title" index="09" :eyebrow="t('personas.eyebrow')" :title="t('personas.title')" />
 
       <div class="mt-12">
         <LandingTabs v-model="active" :tabs="tabs" :label="t('personas.tabsLabel')">

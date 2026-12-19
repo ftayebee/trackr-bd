@@ -51,7 +51,8 @@
       "security": "Security",
       "faq": "FAQ",
       "docs": "Setup guide",
-      "pricing": "Pricing"
+      "pricing": "Pricing",
+      "wpPlugin": "WordPress plugin"
     },
     "copyright": "© {year} Trackr BD",
     "trademark": "Google Tag Manager is a trademark of Google LLC. Trackr is not affiliated with Google.",
@@ -78,7 +79,9 @@
       "firstPartyHits": "first-party hits",
       "container": "hosted sGTM container",
       "otherApi": "Any HTTP API"
-    }
+    },
+    "plugin": "WordPress plugin",
+    "pluginDownload": "Download free"
   },
   "domainForm": {
     "label": "Your website",
@@ -90,7 +93,10 @@
   },
   "proof": {
     "title": "What Trackr runs and forwards to",
-    "officialImage": "Runs Google's official server-side GTM image"
+    "officialImage": "Runs Google's official server-side GTM image",
+    "caption": "Google's official server-side GTM image, sending to the tools you already use",
+    "destinations": "Ad and analytics tools Trackr sends to",
+    "platforms": "Site platforms and tools Trackr works with"
   },
   "problem": {
     "eyebrow": "The problem",
@@ -301,6 +307,71 @@
     "worksOn": "Works on",
     "customSites": "Custom sites",
     "trademarks": "Product names and logos are trademarks of their owners."
+  },
+  "wordpress": {
+    "eyebrow": "WordPress plugin",
+    "title": "WooCommerce tracking in a few clicks",
+    "pluginName": "Trackr BD for WordPress",
+    "pluginMeta": "Free · WordPress 5.8+ · WooCommerce",
+    "lede": "Install the free plugin, paste your container API key, and your shop sends its ecommerce events through your own tracking subdomain.",
+    "points": {
+      "connect": {
+        "title": "Connect with one key.",
+        "body": "Paste your container API key: the plugin fills in your server URL."
+      },
+      "subdomain": {
+        "title": "GTM from your own domain.",
+        "body": "gtm.js loads from your tracking subdomain, first-party, so most ad blockers leave it alone."
+      },
+      "dataLayer": {
+        "title": "Ecommerce events, done.",
+        "body": "view_item, add_to_cart, begin_checkout, purchase and more, each with an event ID so Meta counts it once."
+      },
+      "webhooks": {
+        "title": "Orders sent from your server.",
+        "body": "Purchases and refunds reach your server container even when the browser never fires."
+      },
+      "cod": {
+        "title": "Built for cash on delivery.",
+        "body": "Send Purchase at checkout, or only once you confirm the order, so fake orders never count."
+      },
+      "bangladesh": {
+        "title": "Made for Bangladesh.",
+        "body": "Phone numbers sent in the 880 format Meta and Google expect; settings in English and Bangla."
+      }
+    },
+    "download": "Download the plugin",
+    "guide": "Setup guide",
+    "screenshotAlt": "The Trackr BD plugin settings page in WordPress, connected to a container with its API key.",
+    "caption": "The plugin settings in WordPress",
+    "featuresTitle": "Everything else Trackr handles",
+    "featuresLede": "The parts of server-side tracking that usually take a developer, handled for you.",
+    "features": {
+      "https": {
+        "title": "Your domain, with HTTPS",
+        "body": "Point a subdomain at Trackr and its certificate is issued and renewed automatically."
+      },
+      "dns": {
+        "title": "DNS checks that explain",
+        "body": "If a record is wrong, proxied by Cloudflare or blocked by CAA, Trackr says which and what to change."
+      },
+      "logs": {
+        "title": "Request logs",
+        "body": "On paid plans, see the hits your container received, to check a tag is firing before you trust the numbers."
+      },
+      "alerts": {
+        "title": "Usage alerts, no overage bills",
+        "body": "Emails at 80% and 100% of your plan; you never pay extra for going over."
+      },
+      "team": {
+        "title": "Team roles and two-factor",
+        "body": "Invite people as owner, admin, developer, billing or viewer, with two-factor sign-in and an audit log."
+      },
+      "billing": {
+        "title": "Pay in taka",
+        "body": "Pay with local payment methods and get a PDF invoice for every payment."
+      }
+    }
   },
   "personas": {
     "eyebrow": "Audience",

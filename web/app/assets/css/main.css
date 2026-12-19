@@ -279,3 +279,16 @@ html:lang(bn) [class*="leading-tight"], html:lang(bn) [class*="leading-snug"] { 
   0%, 100% { box-shadow: 0 0 6px color-mix(in oklab, var(--color-accent) 45%, transparent), 0 0 0 0 color-mix(in oklab, var(--color-accent) 0%, transparent); }
   50% { box-shadow: 0 0 20px color-mix(in oklab, var(--color-accent) 80%, transparent), 0 0 0 4px color-mix(in oklab, var(--color-accent) 22%, transparent); }
 }
+
+/* Homepage logo marquee (LogoMarquee.vue): the list is drawn twice, so moving by half the track loops seamlessly.
+   Hover pauses; reduced motion stands still (the component then wraps the first copy and hides the second). */
+@utility marquee-track {
+  animation: marquee var(--marquee-duration, 45s) linear infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track { animation-play-state: paused; }
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}

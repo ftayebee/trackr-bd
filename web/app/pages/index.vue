@@ -86,6 +86,7 @@ useSchemaOrg([
       <LazyLandingLimits hydrate-never />
       <LandingTour />
       <LazyLandingIntegrations hydrate-never />
+      <LazyLandingWordPress hydrate-never />
       <LandingPersonas />
       <LazyLandingCompare hydrate-never />
       <LazyLandingMigration hydrate-never />

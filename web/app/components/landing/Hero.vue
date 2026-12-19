@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { HERO_RECORD } from '~/data/landing/hero'
 import { PLANS, shortCount } from '~/data/landing/plans'
+import { siWordpress } from 'simple-icons'
 
 const { t } = useI18n()
 const freeRequests = shortCount(PLANS.find(p => p.code === 'free')!.requests)
@@ -44,6 +45,18 @@ onMounted(initMotion)
         <a href="#journey" class="btn-ghost px-5 py-3 text-[15px]">{{ t('hero.seeHow') }}</a>
       </div>
       <p class="mono mt-1 text-xs text-muted">{{ t('hero.fine', { requests: freeRequests }) }}</p>
+      <a
+        href="/downloads/trackr-bd.zip"
+        download
+        class="mt-5 inline-flex items-center gap-2.5 rounded-full border border-line bg-surface py-1.5 pl-1.5 pr-4 text-sm text-muted transition-colors hover:border-line-2 hover:text-fg"
+        data-testid="hero-plugin-download"
+      >
+        <span class="grid h-7 w-7 place-items-center rounded-full bg-ink-2 text-fg">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path :d="siWordpress.path" /></svg>
+        </span>
+        <span><span class="font-medium text-fg">{{ t('hero.plugin') }}</span> · {{ t('hero.pluginDownload') }}</span>
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5v9m-4-4 4 4 4-4M4 16.5h12" /></svg>
+      </a>
     </div>
 
     <div class="relative">

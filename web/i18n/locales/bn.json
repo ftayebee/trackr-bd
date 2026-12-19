@@ -51,7 +51,8 @@
       "security": "নিরাপত্তা",
       "faq": "প্রশ্নোত্তর",
       "docs": "সেটআপ গাইড",
-      "pricing": "মূল্য"
+      "pricing": "মূল্য",
+      "wpPlugin": "WordPress প্লাগইন"
     },
     "copyright": "© {year} Trackr BD",
     "trademark": "Google Tag Manager হলো Google LLC-এর ট্রেডমার্ক। Google-এর সঙ্গে Trackr-এর কোনো সংশ্লিষ্টতা নেই।",
@@ -78,7 +79,9 @@
       "firstPartyHits": "first-party হিট",
       "container": "হোস্ট করা sGTM container",
       "otherApi": "অন্য HTTP API"
-    }
+    },
+    "plugin": "WordPress প্লাগইন",
+    "pluginDownload": "ফ্রি ডাউনলোড"
   },
   "domainForm": {
     "label": "আপনার ওয়েবসাইট",
@@ -90,7 +93,10 @@
   },
   "proof": {
     "title": "Trackr কী চালায় আর কোথায় পাঠায়",
-    "officialImage": "চলে Google-এর অফিশিয়াল server-side GTM image-এ"
+    "officialImage": "চলে Google-এর অফিশিয়াল server-side GTM image-এ",
+    "caption": "Google-এর অফিশিয়াল server-side GTM image, আপনার চেনা টুলগুলোতে ডেটা পাঠায়",
+    "destinations": "যেসব অ্যাড ও অ্যানালিটিক্স টুলে Trackr ডেটা পাঠায়",
+    "platforms": "যেসব সাইট প্ল্যাটফর্ম ও টুলের সাথে Trackr কাজ করে"
   },
   "problem": {
     "eyebrow": "সমস্যা",
@@ -301,6 +307,71 @@
     "worksOn": "যেখানে কাজ করে",
     "customSites": "কাস্টম সাইট",
     "trademarks": "প্রোডাক্টের নাম ও লোগো তাদের নিজ নিজ মালিকের ট্রেডমার্ক।"
+  },
+  "wordpress": {
+    "eyebrow": "WordPress প্লাগইন",
+    "title": "কয়েক ক্লিকে WooCommerce ট্র্যাকিং",
+    "pluginName": "WordPress-এর জন্য Trackr BD",
+    "pluginMeta": "ফ্রি · WordPress 5.8+ · WooCommerce",
+    "lede": "ফ্রি প্লাগইনটি ইনস্টল করুন, কন্টেইনারের API key পেস্ট করুন, ব্যস: আপনার শপের ইকমার্স ইভেন্ট যাবে আপনার নিজের ট্র্যাকিং সাবডোমেইন দিয়ে।",
+    "points": {
+      "connect": {
+        "title": "এক key-তেই কানেক্ট।",
+        "body": "কন্টেইনারের API key পেস্ট করুন: সার্ভার URL প্লাগইন নিজেই বসিয়ে দেয়।"
+      },
+      "subdomain": {
+        "title": "আপনার নিজের ডোমেইন থেকে GTM।",
+        "body": "gtm.js লোড হয় আপনার ট্র্যাকিং সাবডোমেইন থেকে, ফার্স্ট-পার্টি হিসেবে, তাই বেশিরভাগ অ্যাড ব্লকার এটা আটকায় না।"
+      },
+      "dataLayer": {
+        "title": "ইকমার্স ইভেন্ট তৈরি।",
+        "body": "view_item, add_to_cart, begin_checkout, purchase সহ আরও, প্রতিটিতে event ID থাকে যাতে Meta একবারই গোনে।"
+      },
+      "webhooks": {
+        "title": "অর্ডার যায় আপনার সার্ভার থেকে।",
+        "body": "ব্রাউজার ইভেন্ট না পাঠালেও Purchase আর রিফান্ড পৌঁছায় আপনার সার্ভার কন্টেইনারে।"
+      },
+      "cod": {
+        "title": "ক্যাশ অন ডেলিভারির জন্য তৈরি।",
+        "body": "Purchase পাঠান চেকআউটে, অথবা অর্ডার কনফার্ম করার পরেই, যাতে ভুয়া অর্ডার কখনো গোনা না হয়।"
+      },
+      "bangladesh": {
+        "title": "বাংলাদেশের জন্য তৈরি।",
+        "body": "ফোন নম্বর যায় Meta আর Google-এর চাওয়া 880 ফরম্যাটে; সেটিংস ইংরেজি ও বাংলায়।"
+      }
+    },
+    "download": "প্লাগইন ডাউনলোড করুন",
+    "guide": "সেটআপ গাইড",
+    "screenshotAlt": "WordPress-এ Trackr BD প্লাগইনের সেটিংস পেজ, API key দিয়ে একটি কন্টেইনারের সাথে কানেক্টেড।",
+    "caption": "WordPress-এ প্লাগইনের সেটিংস",
+    "featuresTitle": "বাকি যা কিছু Trackr সামলায়",
+    "featuresLede": "server-side ট্র্যাকিংয়ের যে কাজগুলোতে সাধারণত ডেভেলপার লাগে, সেগুলো আমরা সামলাই।",
+    "features": {
+      "https": {
+        "title": "HTTPS সহ আপনার ডোমেইন",
+        "body": "একটি সাবডোমেইন Trackr-এর দিকে পয়েন্ট করুন: সার্টিফিকেট নিজে থেকেই ইস্যু ও রিনিউ হয়।"
+      },
+      "dns": {
+        "title": "বুঝিয়ে বলা DNS চেক",
+        "body": "রেকর্ড ভুল হলে, Cloudflare প্রক্সি করলে বা CAA আটকালে, Trackr জানায় কোনটা আর কী বদলাতে হবে।"
+      },
+      "logs": {
+        "title": "রিকোয়েস্ট লগ",
+        "body": "পেইড প্ল্যানে দেখুন আপনার কন্টেইনারে কোন হিট এসেছে, যাতে সংখ্যায় ভরসা করার আগে ট্যাগ চলছে কিনা যাচাই করতে পারেন।"
+      },
+      "alerts": {
+        "title": "ইউসেজ অ্যালার্ট, বাড়তি বিল নেই",
+        "body": "প্ল্যানের 80% ও 100%-এ ইমেইল; সীমা ছাড়ালেও কখনো বাড়তি টাকা দিতে হয় না।"
+      },
+      "team": {
+        "title": "টিম রোল ও টু-ফ্যাক্টর",
+        "body": "owner, admin, developer, billing বা viewer হিসেবে মানুষ যোগ করুন, সাথে টু-ফ্যাক্টর সাইন-ইন ও অডিট লগ।"
+      },
+      "billing": {
+        "title": "টাকায় পেমেন্ট",
+        "body": "লোকাল পেমেন্ট মেথডে টাকা দিন, প্রতিটি পেমেন্টের PDF ইনভয়েস পান।"
+      }
+    }
   },
   "personas": {
     "eyebrow": "কাদের জন্য",
