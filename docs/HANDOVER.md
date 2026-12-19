@@ -2,7 +2,7 @@
 
 Read this first if you are picking up Trackr (trackr.bd) in a new session or from another account. For the project as a whole, see the [README](../README.md). Design notes for each feature are in [`docs/superpowers/specs/`](superpowers/specs/).
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-20 (homepage and plugin 1.0.1 deploy).
 
 ## The project in one paragraph
 
@@ -136,6 +136,31 @@ Commit `fed2696`.
 
 **Caching note:** pricing pages are sent with `Cache-Control: s-maxage=300, stale-while-revalidate`, which has no `max-age`. A phone that loaded the page before the fix can keep its saved copy for a while, until the page is reloaded.
 
+## Deployed on 2026-12-20: WordPress plugin 1.0.1 and new homepage sections
+
+Commits `9340380` (plugin 1.0.1), `5cfb2ff` (WordPress.org listing assets) and `956a1aa` (homepage), on `main` and `deploy-vps`. Backup taken before the deploy: `/opt/trackr/backups/db-20261219-204756-pre-homepage-wp.sql.gz` (server time is UTC). No database changes.
+
+### WordPress plugin 1.0.1
+
+- Prepared for WordPress.org: the self-hosted updater is removed (WordPress.org delivers updates), tested up to WordPress 7.2, new Bangla strings.
+- `web/public/downloads/trackr-bd.zip` is rebuilt from `wordpress-plugin/trackr-bd/` and matches it file for file. `api/resources/wp-plugin.json` says 1.0.1.
+- `wordpress-plugin/wporg-assets/` holds the WordPress.org icons, banners and screenshots (a test shop called "Your Shop", API key hidden), with a README on where each file goes.
+- **Not yet submitted to WordPress.org.** That is a manual step on wordpress.org by the account owner.
+- A stale comment remains in `trackr-bd.php` ("Update checks also run from WP-Cron…"). It was left in so the zip stays identical to the reviewed source; remove it in the next plugin release.
+
+### Homepage (`/` and `/bn`)
+
+- **Logo slider** (`#proof`, `landing/ProofStrip.vue` + `landing/LogoMarquee.vue`, logos in `web/app/data/landing/logos.ts`). It replaces the old text pills. There are two rows: the tools Trackr sends to, and the platforms it works with. They scroll in opposite directions in pure CSS (`marquee-track` in `main.css`). The list is drawn twice and moves by half its width, so the loop has no seam, and the second copy is `aria-hidden`. Hover pauses it. With reduced motion it stands still and wraps. Icons come from the `simple-icons` package; brands without one (LinkedIn, Microsoft Ads, Klaviyo) show as text. Stape and Stripe are deliberately not shown: Stape is a competitor and Trackr doesn't use Stripe, so their logos would suggest a partnership that doesn't exist.
+- **WordPress plugin section** (`#wordpress`, `landing/WordPress.vue`, numbered 08, right after Integrations). It has six plugin points taken from the plugin readme, a download button, a link to the "install on your site" guide, and the plugin settings screenshot (`web/public/screens/wp-plugin.png`, a copy of `wporg-assets/screenshot-1.png`). Below them sit six "Everything else Trackr handles" cards: HTTPS, DNS checks, request logs (paid plans only), usage alerts, team roles with 2FA, and paying in taka. Every claim matches what is built today.
+- **Plugin download in three places:** the hero (a pill under the sign-up row, `data-testid="hero-plugin-download"`), the WordPress section, and the footer's Resources column. All point at `/downloads/trackr-bd.zip` with the `download` attribute.
+- Sections after the new one moved up one number (Personas 09 … FAQ 14). `web/tests/e2e/content.spec.ts` now expects `wordpress` in the section order and heading numbers 01 to 14.
+- New strings: `proof.caption/destinations/platforms`, `wordpress.*`, `hero.plugin/pluginDownload`, `footer.links.wpPlugin`, in English and Bangla. `proof.officialImage` is gone.
+- Both new sections are `hydrate-never`-safe: plain anchors, no state.
+
+**Screenshots in local dev:** `NuxtPicture` images (`/_ipx/...`) return 404 under `nuxi dev`, because the `ipxStatic` provider only serves images prerendered by `nuxi build`. This also affects the existing product-tour screenshots. The images work in production. Check them with a build: `find .output/public/_ipx -name 'wp-plugin*'`.
+
+**Checked:** 150 unit tests pass and `nuxi build` succeeds. On the live site the new sections are in the HTML, the zip is 1.0.1 (`application/zip`), the screenshot loads, the API is healthy, and a 375px phone measures 375 at scale 1. The Playwright e2e suite was not run: its browser isn't installed on the dev machine (`npx playwright install chromium-headless-shell` would fix that). Section order and heading numbers were checked by hand instead.
+
 ## Open items
 
 - **Plan descriptions:** the Starter card reads "on 1 custom domains". The sentence seems to come from the plan's settings in Admin → Plans. Check there first, then the code that builds it.
@@ -143,7 +168,8 @@ Commit `fed2696`.
 - **Homepage figures:** the hero and comparison sections still say "10k free", but the live Free plan is 15k.
 - **Never clicked through on the live site:** the admin Plan requests and plan-offer screens (signing in needs 2FA). Their API is covered by tests.
 - **No live test request sent:** the request form was tested locally only, to keep the live inbox clean.
-- **Uncommitted, unrelated work:** WordPress plugin changes (and the rebuilt `web/public/downloads/trackr-bd.zip`) sit uncommitted in the local working tree. They are not part of this release.
+- **WordPress.org submission:** plugin 1.0.1 and its listing assets are ready in `wordpress-plugin/`, but nothing has been submitted yet.
+- **E2E tests:** install Playwright's browser and run `npx playwright test` once, to confirm the homepage changes against the full suite.
 
 ## Local development gotchas
 
