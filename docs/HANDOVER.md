@@ -2,7 +2,7 @@
 
 Read this first if you are picking up Trackr (trackr.bd) in a new session or from another account. For the project as a whole, see the [README](../README.md). Design notes for each feature are in [`docs/superpowers/specs/`](superpowers/specs/).
 
-Last updated: 2026-12-18.
+Last updated: 2026-12-20.
 
 ## The project in one paragraph
 
@@ -119,6 +119,22 @@ An admin can now sign up a customer who has no account yet, on a chosen plan, in
 **Checked in a browser locally:** the `/welcome/{token}` page, setting a password and being signed in. **Not checked in a browser:** the admin invite form, because local admin sign-in needs a 2FA code and no taka gateway is on locally. The API behind it is covered by tests.
 
 **Deploy:** live on trackr.bd. It added one migration (`customer_invites`), which the API ran on start.
+
+## Fixed on 2026-12-20 (deployed and live): pricing page zoomed out on phones
+
+Commit `fed2696`.
+
+**Symptom:** on phones, `/pricing` and `/bn/pricing` were about 1,400px wide instead of the screen width (375px), so the browser zoomed the whole page out to a tiny size. Other pages were fine.
+
+**Cause:** the plan comparison table (`web/app/components/pricing/Matrix.vue`) marks each feature cell with a screen-reader label ("Included" / "Not included") using Tailwind's `sr-only` class, which is `position: absolute`. The table's `overflow-x-auto` scroll box was not positioned, so those labels were placed against the page instead of the box. That let them escape the box's clipping and stretch the page.
+
+**Fix:** every horizontal scroll box (`overflow-x-auto`) in the web app is now also `relative`, so anything absolute inside it stays clipped. This covers the pricing tables (`Matrix.vue`, `VsStape.vue`), the homepage comparison (`Compare.vue`), tab strips (`Tabs.vue`, admin customer page), `AdminTable.vue`, and the dashboard tables (`AppDomainPanel.vue`, `AppGatewayInvoices.vue`, `AppRequestsPanel.vue`, admin notifications). Code blocks on the docs pages don't need it.
+
+**Rule for new code:** give any `overflow-x-auto` wrapper the `relative` class too.
+
+**How to check:** at a 375px viewport, `document.documentElement.scrollWidth` should be 375 on every page, and `visualViewport.scale` should be 1. After the fix, `/`, `/bn`, `/pricing`, `/bn/pricing`, `/docs`, `/login`, `/register`, `/forgot-password` and `/welcome/{token}` all measure 375.
+
+**Caching note:** pricing pages are sent with `Cache-Control: s-maxage=300, stale-while-revalidate`, which has no `max-age`. A phone that loaded the page before the fix can keep its saved copy for a while, until the page is reloaded.
 
 ## Open items
 
