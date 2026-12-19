@@ -234,7 +234,7 @@ class Trackr_BD_Advanced_Params {
 		$fields_config = $this->get_fields_config();
 		?>
 		<p class="description gtm-adv-note">
-			<?php esc_html_e( 'Choose what value goes into each field so it matches the key your ad catalog uses. Defaults match the current behaviour, nothing changes unless you edit a field. These settings apply to both your data layer and webhooks.', TRACKR_BD_TRANSLATION_DOMAIN ); ?>
+			<?php esc_html_e( 'Choose what value goes into each field so it matches the key your ad catalog uses. Defaults match the current behaviour, nothing changes unless you edit a field. These settings apply to both your data layer and webhooks.', 'trackr-bd' ); ?>
 		</p>
 		<div class="gtm-adv-grid">
 		<?php
@@ -249,7 +249,7 @@ class Trackr_BD_Advanced_Params {
 		</div>
 		<div class="gtm-adv-reset-row">
 			<button type="button" class="button button-secondary gtm-reset-to-defaults">
-				<?php esc_html_e( 'Reset to defaults', TRACKR_BD_TRANSLATION_DOMAIN ); ?>
+				<?php esc_html_e( 'Reset to defaults', 'trackr-bd' ); ?>
 			</button>
 		</div>
 		<?php
@@ -429,7 +429,7 @@ class Trackr_BD_Advanced_Params {
 			<div class="gtm-addv-field-rows">
 				<?php if ( $prefix_allowed ) : ?>
 				<div class="gtm-adv-field-row">
-					<label><?php esc_html_e( 'Prefix', TRACKR_BD_TRANSLATION_DOMAIN ); ?></label>
+					<label><?php esc_html_e( 'Prefix', 'trackr-bd' ); ?></label>
 					<input type="text"
 						name="<?php echo esc_attr( $input_prefix ); ?>[prefix]"
 						value="<?php echo esc_attr( isset( $config['prefix'] ) ? $config['prefix'] : '' ); ?>"
@@ -437,7 +437,7 @@ class Trackr_BD_Advanced_Params {
 				</div>
 				<?php endif; ?>
 				<div class="gtm-adv-field-row">
-					<label><?php esc_html_e( $is_multi ? 'Data points' : 'Source', TRACKR_BD_TRANSLATION_DOMAIN ); ?></label>
+					<label><?php echo $is_multi ? esc_html__( 'Data points', 'trackr-bd' ) : esc_html__( 'Source', 'trackr-bd' ); ?></label>
 					<div class="gtm-data-points-container">
 						<?php foreach ( $points as $index => $point ) :
 							$type         = isset( $point['type'] ) ? $point['type'] : $first_point;
@@ -455,21 +455,21 @@ class Trackr_BD_Advanced_Params {
 								<input type="text"
 									name="<?php echo esc_attr( $input_prefix ); ?>[points][<?php echo (int) $index; ?>][meta_key]"
 									value="<?php echo esc_attr( $meta_key_val ); ?>"
-									placeholder="<?php esc_attr_e( 'Custom field key', TRACKR_BD_TRANSLATION_DOMAIN ); ?>"
+									placeholder="<?php esc_attr_e( 'Custom field key', 'trackr-bd' ); ?>"
 									class="gtm-meta-key<?php echo self::POINT_TYPE_CUSTOM === $type ? ' is-visible' : ''; ?>">
 								<?php if ( $is_multi ) : ?>
-									<button type="button" class="gtm-remove-point button-link<?php echo ! $has_multi ? ' is-hidden' : ''; ?>" aria-label="<?php esc_attr_e( 'Remove', TRACKR_BD_TRANSLATION_DOMAIN ); ?>">&times;</button>
+									<button type="button" class="gtm-remove-point button-link<?php echo ! $has_multi ? ' is-hidden' : ''; ?>" aria-label="<?php esc_attr_e( 'Remove', 'trackr-bd' ); ?>">&times;</button>
 								<?php endif; ?>
 							</div>
 						<?php endforeach; ?>
 						<?php if ( $is_multi ) : ?>
-							<button type="button" class="gtm-add-data-point button button-secondary"<?php echo count( $points ) >= $points_limit ? ' disabled' : ''; ?>><?php esc_html_e( '+ Add', TRACKR_BD_TRANSLATION_DOMAIN ); ?></button>
+							<button type="button" class="gtm-add-data-point button button-secondary"<?php echo count( $points ) >= $points_limit ? ' disabled' : ''; ?>><?php esc_html_e( '+ Add', 'trackr-bd' ); ?></button>
 						<?php endif; ?>
 					</div>
 				</div>
 				<?php if ( $is_multi ) : ?>
 				<div class="gtm-adv-field-row gtm-separator-row<?php echo $has_multi ? '' : ' is-hidden'; ?>">
-					<label><?php esc_html_e( 'Separator', TRACKR_BD_TRANSLATION_DOMAIN ); ?></label>
+					<label><?php esc_html_e( 'Separator', 'trackr-bd' ); ?></label>
 					<input type="text"
 						name="<?php echo esc_attr( $input_prefix ); ?>[separator]"
 						value="<?php echo esc_attr( isset( $config['separator'] ) ? $config['separator'] : '' ); ?>"
@@ -477,7 +477,7 @@ class Trackr_BD_Advanced_Params {
 						size="5">
 				</div>
 				<div class="gtm-adv-field-row">
-					<label><?php esc_html_e( 'Result', TRACKR_BD_TRANSLATION_DOMAIN ); ?></label>
+					<label><?php esc_html_e( 'Result', 'trackr-bd' ); ?></label>
 					<code class="gtm-result-preview"></code>
 				</div>
 				<?php endif; ?>

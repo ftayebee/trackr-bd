@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Trackr BD 1.0.0\n"
+"Project-Id-Version: Trackr BD 1.0.1\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -56,7 +56,7 @@ msgstr "Refund webhook-এ সমস্যা হয়েছে।"
 msgid "Refund webhook sent."
 msgstr "Refund webhook পাঠানো হয়েছে।"
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:24 templates/class-trackr-bd-admin.php:35 templates/class-trackr-bd-admin.php:39
+#: includes/class-trackr-bd-admin-settings-data-layer.php:24 templates/class-trackr-bd-admin.php:37 templates/class-trackr-bd-admin.php:41
 msgid "Data Layer"
 msgstr "Data Layer"
 
@@ -88,7 +88,7 @@ msgstr "আপনার আগের ইভেন্টের সাথে স�
 msgid "Advanced Data Layer settings"
 msgstr "Data Layer-এর অ্যাডভান্সড সেটিংস"
 
-#: includes/class-trackr-bd-admin-settings-general.php:26 templates/class-trackr-bd-admin.php:30
+#: includes/class-trackr-bd-admin-settings-general.php:26 templates/class-trackr-bd-admin.php:32
 msgid "General"
 msgstr "সাধারণ"
 
@@ -177,7 +177,7 @@ msgstr "Server URL"
 msgid "Your Trackr BD server URL: your tracking subdomain once it is active, otherwise the built-in URL. Both are on your container page in Trackr BD. GTM loads from here; leave it empty to load GTM from Google."
 msgstr "আপনার Trackr BD server URL: সাবডোমেইন চালু হলে সেটি, না হলে বিল্ট-ইন URL। দুটোই Trackr BD-তে আপনার কন্টেইনার পেজে আছে। GTM এখান থেকে লোড হয়; Google থেকে GTM লোড করতে খালি রাখুন।"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:26 templates/class-trackr-bd-admin.php:45 templates/class-trackr-bd-admin.php:49
+#: includes/class-trackr-bd-admin-settings-webhooks.php:26 templates/class-trackr-bd-admin.php:47 templates/class-trackr-bd-admin.php:51
 msgid "Webhooks"
 msgstr "Webhooks"
 
@@ -185,80 +185,84 @@ msgstr "Webhooks"
 msgid "Send webhooks to server GTM container"
 msgstr "সার্ভার GTM কন্টেইনারে webhook পাঠান"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:49
+#: includes/class-trackr-bd-admin-settings-webhooks.php:51
 #, php-format
 msgid "Sends orders and refunds from your server straight to your server GTM container, so a purchase is tracked even when the browser never fires it. <a href=\"%s\" target=\"_blank\">How to set this up</a>"
 msgstr "আপনার সার্ভার থেকে অর্ডার আর রিফান্ড সরাসরি সার্ভার GTM কন্টেইনারে পাঠায়, তাই ব্রাউজার ইভেন্ট না পাঠালেও purchase ট্র্যাক হয়। <a href=\"%s\" target=\"_blank\">কীভাবে সেট আপ করবেন</a>"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:66
+#: includes/class-trackr-bd-admin-settings-webhooks.php:70
 msgid "Server GTM container URL"
 msgstr "সার্ভার GTM কন্টেইনার URL"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:74
+#: includes/class-trackr-bd-admin-settings-webhooks.php:78
 msgid "Leave empty to use the server URL from the General tab. Orders are sent to its /trackr/wp path, where the Trackr Webhook Client in your server container receives them."
 msgstr "সাধারণ ট্যাবের server URL ব্যবহার করতে খালি রাখুন। অর্ডারগুলো এর /trackr/wp পাথে যায়, যেখানে আপনার সার্ভার কন্টেইনারের Trackr Webhook Client এগুলো গ্রহণ করে।"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:89
+#: includes/class-trackr-bd-admin-settings-webhooks.php:93
 msgid "Purchase webhook"
 msgstr "Purchase webhook"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:98
+#: includes/class-trackr-bd-admin-settings-webhooks.php:102
 msgid "Purchase event will be sent whenever a new order is created."
 msgstr "নতুন অর্ডার তৈরি হলেই Purchase ইভেন্ট পাঠানো হবে।"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:115
+#: includes/class-trackr-bd-admin-settings-webhooks.php:119
 msgid "When should Meta count a Purchase?"
 msgstr "Meta কখন Purchase গুনবে?"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:120
+#: includes/class-trackr-bd-admin-settings-webhooks.php:124
 msgid "At checkout"
 msgstr "চেকআউটের সময়"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:121
+#: includes/class-trackr-bd-admin-settings-webhooks.php:125
 msgid "When the shopper places the order. The browser and the server both send Purchase with the same event ID."
 msgstr "ক্রেতা অর্ডার দেওয়ার সময়। ব্রাউজার আর সার্ভার দুটোই একই event ID দিয়ে Purchase পাঠায়।"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:124
+#: includes/class-trackr-bd-admin-settings-webhooks.php:128
 msgid "When the order is confirmed"
 msgstr "অর্ডার কনফার্ম হলে"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:125
+#: includes/class-trackr-bd-admin-settings-webhooks.php:129
 msgid "Only when you mark the order Processing or Completed, sent from the server once per order. Best for cash on delivery orders you confirm by phone: fake and cancelled orders are never counted. WooCommerce marks cash on delivery orders Processing by itself at checkout; that does not count, so for them Purchase is sent when you mark the order Completed (or Processing again after On hold)."
 msgstr "শুধু যখন আপনি অর্ডারটি Processing বা Completed করেন, সার্ভার থেকে প্রতি অর্ডারে একবার। ফোনে কনফার্ম করা ক্যাশ অন ডেলিভারি অর্ডারের জন্য সবচেয়ে ভালো: ভুয়া আর বাতিল অর্ডার কখনো গোনা হয় না। WooCommerce চেকআউটের সময় ক্যাশ অন ডেলিভারি অর্ডার নিজেই Processing করে দেয়; সেটি গোনা হয় না, তাই এসব অর্ডারে Purchase যায় যখন আপনি অর্ডারটি Completed করেন (অথবা On hold-এর পরে আবার Processing করেন)।"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:136
+#: includes/class-trackr-bd-admin-settings-webhooks.php:140
 msgid "Refunds are always sent when the Refund webhook is on."
 msgstr "Refund webhook চালু থাকলে রিফান্ড সবসময় পাঠানো হয়।"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:152
+#: includes/class-trackr-bd-admin-settings-webhooks.php:156
 msgid "Order paid webhook - processing"
 msgstr "Order paid webhook - processing"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:161
+#: includes/class-trackr-bd-admin-settings-webhooks.php:167
 #, php-format
 msgid "order_paid event will be sent whenever an order is paid (has \"Processing\" status as per <a href=\"%s\" target=\"_blank\">Woocommerce documentation</a>)."
 msgstr "অর্ডারের পেমেন্ট হলেই order_paid ইভেন্ট পাঠানো হবে (<a href=\"%s\" target=\"_blank\">WooCommerce ডকুমেন্টেশন</a> অনুযায়ী \"Processing\" স্ট্যাটাস)।"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:176
+#: includes/class-trackr-bd-admin-settings-webhooks.php:184
 msgid "Order paid webhook - completed"
 msgstr "Order paid webhook - completed"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:185
+#: includes/class-trackr-bd-admin-settings-webhooks.php:195
 #, php-format
 msgid "order_completed event will be sent whenever order status becomes completed (has \"Completed\" status as per <a href=\"%s\" target=\"_blank\">Woocommerce documentation</a>)."
 msgstr "অর্ডারের স্ট্যাটাস completed হলেই order_completed ইভেন্ট পাঠানো হবে (<a href=\"%s\" target=\"_blank\">WooCommerce ডকুমেন্টেশন</a> অনুযায়ী \"Completed\" স্ট্যাটাস)।"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:200
+#: includes/class-trackr-bd-admin-settings-webhooks.php:212
 msgid "Refund webhook"
 msgstr "Refund webhook"
 
-#: includes/class-trackr-bd-admin-settings.php:57 templates/class-trackr-bd-admin.php:17
+#: includes/class-trackr-bd-admin-settings.php:57 templates/class-trackr-bd-admin.php:19
 msgid "Trackr BD – Server-side Tracking"
 msgstr "Trackr BD – সার্ভার-সাইড ট্র্যাকিং"
 
 #: includes/class-trackr-bd-admin-settings.php:58
 msgid "Trackr BD"
 msgstr "Trackr BD"
+
+#: includes/class-trackr-bd-admin-settings.php:84
+msgid "Settings"
+msgstr "সেটিংস"
 
 #: includes/class-trackr-bd-advanced-params.php:237
 msgid "Choose what value goes into each field so it matches the key your ad catalog uses. Defaults match the current behaviour, nothing changes unless you edit a field. These settings apply to both your data layer and webhooks."
@@ -271,6 +275,14 @@ msgstr "ডিফল্টে ফিরিয়ে দিন"
 #: includes/class-trackr-bd-advanced-params.php:432
 msgid "Prefix"
 msgstr "প্রিফিক্স"
+
+#: includes/class-trackr-bd-advanced-params.php:440
+msgid "Data points"
+msgstr "ডেটা পয়েন্ট"
+
+#: includes/class-trackr-bd-advanced-params.php:440
+msgid "Source"
+msgstr "সোর্স"
 
 #: includes/class-trackr-bd-advanced-params.php:458
 msgid "Custom field key"
@@ -323,26 +335,26 @@ msgstr "%1$s-এর সাথে কানেক্টেড (%2$s, %3$s)। Ser
 msgid "The cart item as the GTM Server Side data layer reports it."
 msgstr "সার্ভার-সাইড data layer যেভাবে কার্ট আইটেমটি দেখায়।"
 
-#: templates/class-trackr-bd-admin.php:21
+#: templates/class-trackr-bd-admin.php:23
 msgid "New to server-side tracking? Follow the"
 msgstr "সার্ভার-সাইড ট্র্যাকিং-এ নতুন? দেখুন"
 
-#: templates/class-trackr-bd-admin.php:23
+#: templates/class-trackr-bd-admin.php:25
 msgid "Trackr BD setup guide"
 msgstr "Trackr BD সেটআপ গাইড"
 
-#: templates/class-trackr-bd-admin.php:38 templates/class-trackr-bd-admin.php:48
+#: templates/class-trackr-bd-admin.php:40 templates/class-trackr-bd-admin.php:50
 msgid "Activate WooCommerce plugin"
 msgstr "WooCommerce প্লাগইন চালু করুন"
 
-#: templates/class-trackr-bd-admin.php:74
+#: templates/class-trackr-bd-admin.php:76
 msgid "Send test webhook"
 msgstr "টেস্ট webhook পাঠান"
 
-#: templates/class-trackr-bd-admin.php:77
+#: templates/class-trackr-bd-admin.php:79
 msgid "If you have made changes to the settings, first save them before sending the test."
 msgstr "সেটিংস বদলে থাকলে টেস্ট পাঠানোর আগে সেভ করুন।"
 
-#: templates/class-trackr-bd-admin.php:80
+#: templates/class-trackr-bd-admin.php:82
 msgid "Sending..."
 msgstr "পাঠানো হচ্ছে..."

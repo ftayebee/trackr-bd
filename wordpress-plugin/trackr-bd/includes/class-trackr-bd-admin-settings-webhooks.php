@@ -46,7 +46,11 @@ class Trackr_BD_Admin_Settings_Webhooks {
 					' . checked( Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_WEBHOOKS_ENABLE ), 'yes', false ) . '
 					value="yes">';
 				echo '<br>';
-				printf( __( 'Sends orders and refunds from your server straight to your server GTM container, so a purchase is tracked even when the browser never fires it. <a href="%s" target="_blank">How to set this up</a>', 'trackr-bd' ), 'https://trackr.bd/docs/point-gtm-to-domain' ); // phpcs:ignore
+				echo wp_kses_post( sprintf(
+					/* translators: %s: link to the setup guide. */
+					__( 'Sends orders and refunds from your server straight to your server GTM container, so a purchase is tracked even when the browser never fires it. <a href="%s" target="_blank">How to set this up</a>', 'trackr-bd' ),
+					esc_url( 'https://trackr.bd/docs/point-gtm-to-domain' )
+				) );
 			},
 			TRACKR_BD_ADMIN_SLUG,
 			TRACKR_BD_ADMIN_GROUP_WEBHOOKS
@@ -95,7 +99,7 @@ class Trackr_BD_Admin_Settings_Webhooks {
 					' . checked( Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_WEBHOOKS_PURCHASE ), 'yes', false ) . '
 					value="yes">';
 					echo '<br>';
-					echo __( 'Purchase event will be sent whenever a new order is created.', 'trackr-bd' ); // phpcs:ignore
+					esc_html_e( 'Purchase event will be sent whenever a new order is created.', 'trackr-bd' );
 			},
 			TRACKR_BD_ADMIN_SLUG,
 			TRACKR_BD_ADMIN_GROUP_WEBHOOKS
@@ -158,7 +162,11 @@ class Trackr_BD_Admin_Settings_Webhooks {
 					' . checked( Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_WEBHOOKS_PROCESSING ), 'yes', false ) . '
 					value="yes">';
 					echo '<br>';
-					printf( __( 'order_paid event will be sent whenever an order is paid (has "Processing" status as per <a href="%s" target="_blank">Woocommerce documentation</a>).', 'trackr-bd' ), 'https://woocommerce.com/document/managing-orders/order-statuses/' ); // phpcs:ignore
+					echo wp_kses_post( sprintf(
+						/* translators: %s: link to WooCommerce's order status documentation. */
+						__( 'order_paid event will be sent whenever an order is paid (has "Processing" status as per <a href="%s" target="_blank">Woocommerce documentation</a>).', 'trackr-bd' ),
+						esc_url( 'https://woocommerce.com/document/managing-orders/order-statuses/' )
+					) );
 			},
 			TRACKR_BD_ADMIN_SLUG,
 			TRACKR_BD_ADMIN_GROUP_WEBHOOKS
@@ -182,7 +190,11 @@ class Trackr_BD_Admin_Settings_Webhooks {
 					' . checked( Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_WEBHOOKS_COMPLETED ), 'yes', false ) . '
 					value="yes">';
 					echo '<br>';
-					printf( __( 'order_completed event will be sent whenever order status becomes completed (has "Completed" status as per <a href="%s" target="_blank">Woocommerce documentation</a>).', 'trackr-bd' ), 'https://woocommerce.com/document/managing-orders/order-statuses/' ); // phpcs:ignore
+					echo wp_kses_post( sprintf(
+						/* translators: %s: link to WooCommerce's order status documentation. */
+						__( 'order_completed event will be sent whenever order status becomes completed (has "Completed" status as per <a href="%s" target="_blank">Woocommerce documentation</a>).', 'trackr-bd' ),
+						esc_url( 'https://woocommerce.com/document/managing-orders/order-statuses/' )
+					) );
 			},
 			TRACKR_BD_ADMIN_SLUG,
 			TRACKR_BD_ADMIN_GROUP_WEBHOOKS

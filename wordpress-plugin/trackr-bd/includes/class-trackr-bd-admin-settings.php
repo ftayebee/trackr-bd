@@ -81,7 +81,7 @@ class Trackr_BD_Admin_Settings {
 			return $links;
 		}
 
-		$settings_link = '<a href="' . menu_page_url( TRACKR_BD_ADMIN_SLUG, false ) . '">' . esc_html( __( 'Settings' ) ) . '</a>';
+		$settings_link = '<a href="' . menu_page_url( TRACKR_BD_ADMIN_SLUG, false ) . '">' . esc_html__( 'Settings', 'trackr-bd' ) . '</a>';
 
 		array_unshift( $links, $settings_link );
 

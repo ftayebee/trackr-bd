@@ -1,10 +1,10 @@
 === Trackr BD – Server-side Tracking ===
-Contributors: trackrbd
+Contributors: hivelabsbd
 Tags: google tag manager, server-side tracking, woocommerce, conversions api, datalayer
 Requires at least: 5.8
-Tested up to: 6.7
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0+
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -31,7 +31,7 @@ Setup guide: https://trackr.bd/docs
 
 == Installation ==
 
-1. In WordPress, go to Plugins, Add New, Upload Plugin, and upload trackr-bd.zip. Activate it.
+1. In WordPress, go to Plugins, Add New, search for "Trackr BD", install it and activate it.
 2. Open Settings, Trackr BD. Paste your container API key and click Connect.
 3. Enter your GTM web container ID (GTM-XXXXXXX) and save.
 
@@ -46,7 +46,43 @@ events work with any Google Tag Manager setup.
 
 On your container page in Trackr BD. It is shown once when the container is created; you can make a new one there.
 
+== External services ==
+
+This plugin connects to the following services. It sends nothing until you configure it.
+
+= Trackr BD API (api.trackr.bd) =
+
+Used to connect the plugin to your Trackr BD container. When you paste your container API key and click Connect, the
+plugin sends the key to https://api.trackr.bd and receives your container's name, status and server URL, which fill
+in the settings. Nothing else is sent, and only when you click Connect.
+
+Trackr BD is run by HiveLabs BD. Terms of service: https://trackr.bd/terms. Privacy policy: https://trackr.bd/privacy.
+
+= Your server-side Google Tag Manager container =
+
+If you turn on webhooks, the plugin sends order data (order ID, items, totals, currency, the customer's email, phone,
+name and address, and the shop's tracking cookies) from your server to the server container URL you enter, when an
+order is placed, confirmed, completed or refunded. That container is yours: usually hosted by Trackr BD on your own
+tracking subdomain (see the Trackr BD terms and privacy policy above), or on any server-side GTM host you choose.
+
+= Google Tag Manager =
+
+The plugin adds the Google Tag Manager snippet for the container ID you enter, to every page of your site. The script
+loads from your server container URL if you set one, otherwise from https://www.googletagmanager.com. What it then
+collects depends on the tags you set up in Google Tag Manager. Google's terms: https://marketingplatform.google.com/about/analytics/tag-manager/use-policy/.
+Google's privacy policy: https://policies.google.com/privacy.
+
+== Screenshots ==
+
+1. General: connect with your container API key, then your GTM web container ID and the server URL GTM loads from.
+2. Data Layer: WooCommerce ecommerce events and user data.
+3. Webhooks: send orders and refunds from your server, and choose when Meta counts a Purchase.
+
 == Changelog ==
+
+= 1.0.1 =
+* Ready for WordPress.org: updates now come from WordPress.org, tested up to WordPress 7.2.
+* The settings page escapes its help text and links.
 
 = 1.0.0 =
 * First release for Trackr BD: GTM from your own subdomain, event IDs for deduplication, Bangladeshi phone numbers as 880, Purchase at checkout or when the order is confirmed, order webhooks to your server container, connect with your container API key.

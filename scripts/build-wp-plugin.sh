@@ -57,7 +57,7 @@ feed = {
     'version': version,
     'download_url': 'https://trackr.bd/downloads/trackr-bd.zip',
     'requires': '5.8',
-    'tested': '6.7',
+    'tested': '7.2',
     'requires_php': '7.4',
     'changelog': changelog,
 }

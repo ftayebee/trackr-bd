@@ -10,6 +10,8 @@
  * @subpackage Trackr_BD/admin/partials
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $tab = Trackr_BD_Admin_Settings::get_settings_tab(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 ?>
 

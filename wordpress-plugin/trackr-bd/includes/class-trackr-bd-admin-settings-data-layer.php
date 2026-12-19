@@ -108,7 +108,7 @@ class Trackr_BD_Admin_Settings_Data_Layer {
 		wp_enqueue_script( 'postbox' );
 		add_meta_box(
 			'gtm-adv-params',
-			__( 'Advanced Data Layer settings', TRACKR_BD_TRANSLATION_DOMAIN ),
+			__( 'Advanced Data Layer settings', 'trackr-bd' ),
 			[ Trackr_BD_Advanced_Params::instance(), 'render_metabox' ],
 			'settings_page_' . TRACKR_BD_ADMIN_SLUG,
 			'normal',
