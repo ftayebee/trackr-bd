@@ -64,6 +64,15 @@ class InvoiceDocumentTest extends TestCase
             ->assertDontSee('class="badge due"', false);
     }
 
+    public function test_manually_paid_invoice_names_no_method_and_shows_the_next_bill(): void
+    {
+        $invoice = $this->invoice(['paid_gateway' => null, 'reference' => null]);
+
+        $this->actingAs($this->owner)->get("/api/v1/gateway-invoices/{$invoice->id}/html")->assertOk()
+            ->assertSee('Paid')->assertDontSee('Method')
+            ->assertSee('Next bill')->assertSee(now()->startOfDay()->addMonths(3)->toFormattedDateString());
+    }
+
     public function test_open_invoice_shows_due_date(): void
     {
         $invoice = $this->invoice(['status' => 'open', 'paid_at' => null, 'paid_gateway' => null, 'reference' => null, 'due_at' => now()->addDays(7)]);

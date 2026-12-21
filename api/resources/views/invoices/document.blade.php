@@ -180,8 +180,9 @@
           <table>
             @if ($paid)
               <tr><td class="k">Paid on</td><td class="v">{{ $invoice->paid_at?->toFormattedDateString() ?? '—' }}</td></tr>
-              <tr><td class="k">Method</td><td class="v">{{ $method ?? '—' }}</td></tr>
+              @if ($method)<tr><td class="k">Method</td><td class="v">{{ $method }}</td></tr>@endif
               @if ($invoice->reference)<tr><td class="k">Reference</td><td class="v">{{ $invoice->reference }}</td></tr>@endif
+              @if ($invoice->period_end)<tr><td class="k">Next bill</td><td class="v">{{ $invoice->period_end->toFormattedDateString() }}</td></tr>@endif
             @else
               <tr><td class="k">Due by</td><td class="v">{{ $invoice->due_at?->toFormattedDateString() ?? '—' }}</td></tr>
               <tr><td class="k">Pay online</td><td class="v"><a class="paylink" href="{{ $payUrl }}">{{ $payLabel }}</a></td></tr>
