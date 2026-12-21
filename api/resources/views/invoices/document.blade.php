@@ -4,104 +4,226 @@
 <meta charset="utf-8">
 <title>Invoice {{ $invoice->number }}</title>
 <style>
-  @page { margin: 36px 40px; }
-  body { font-family: 'DejaVu Sans', Helvetica, Arial, sans-serif; color: #18181b; font-size: 12px; line-height: 1.5; margin: 0; }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 8px; }
+  /* One A4 page (794 x 1123 px at 96 dpi), laid out with tables and absolute positions: dompdf has no flexbox or grid.
+     Colours are trackr.bd's: navy (the wordmark), lime (the logo badge, as a fill only), a leaf green for accent text. */
+  @foreach ($fonts as $font)
+  @font-face { font-family: '{{ $font['family'] }}'; font-weight: {{ $font['weight'] }}; font-style: normal; src: url('{{ $font['src'] }}') format('truetype'); }
+  @endforeach
+  @page { margin: 0; size: A4; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'Inter', 'DejaVu Sans', Helvetica, Arial, sans-serif; color: #1c2b51; font-size: 11.5px; line-height: 1.5; background: #ffffff; }
+  .page { position: relative; width: 794px; height: 1122px; margin: 0 auto; overflow: hidden; background: #ffffff; }
+  .display { font-family: 'Space Grotesk', 'Inter', 'DejaVu Sans', sans-serif; }
   table { width: 100%; border-collapse: collapse; }
-  td, th { vertical-align: top; }
-  .muted { color: #52525b; }
-  .faint { color: #71717a; font-size: 11px; }
-  .label { color: #71717a; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
-  .title { font-size: 26px; font-weight: bold; letter-spacing: -0.5px; margin: 0; }
-  .badge { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: bold; }
-  .paid { background: #e8f3dc; color: #3d7a0c; }
-  .due { background: #fdf0d5; color: #8a5a00; }
-  .rule { border-top: 3px solid #3d7a0c; margin: 18px 0 22px; }
-  .items th { text-align: left; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #71717a; border-bottom: 1px solid #e4e4e7; padding: 8px 0; }
-  .items th.num { text-align: right; }
-  .items td { border-bottom: 1px solid #f4f4f5; padding: 12px 0; }
+  td, th { vertical-align: top; padding: 0; }
+  p { margin: 0; }
+  .label { font-size: 9px; letter-spacing: 1.6px; text-transform: uppercase; color: #3f6f0a; font-weight: 700; }
+  .muted { color: #44609f; }
+  .faint { color: #6582c7; font-size: 10px; }
+  .strong { font-weight: 600; color: #0b1530; }
   .num { text-align: right; white-space: nowrap; }
-  .total td { padding: 6px 0; }
-  .total .big { font-size: 16px; font-weight: bold; }
-  .box { background: #fafafa; border: 1px solid #f4f4f5; border-radius: 8px; padding: 12px 14px; }
+
+  /* Header */
+  .topbar { position: absolute; top: 0; left: 0; width: 794px; height: 6px; background: #a7f101; }
+  .logo { position: absolute; top: 58px; left: 56px; }
+  .hero { position: absolute; top: 40px; right: 0; width: 330px; background: #0b1530; color: #ffffff; padding: 24px 56px 20px 30px; }
+  .hero-title { font-size: 34px; font-weight: 700; letter-spacing: 6px; line-height: 1; color: #ffffff; }
+  .hero-rule { width: 46px; height: 4px; background: #a7f101; margin: 12px 0 12px; }
+  .hero-meta td { font-size: 10.5px; color: #c0cfee; padding: 1px 0; }
+  .hero-meta td.v { color: #ffffff; font-weight: 600; text-align: right; }
+  .pill { display: inline-block; padding: 3px 12px; border-radius: 10px; font-size: 9.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
+  .pill-paid { background: #a7f101; color: #0b1530; }
+  .pill-due { background: #ffb74a; color: #0b1530; }
+  /* On screen (the app's invoice page) the A4 sheet shrinks to fit a phone; the PDF ignores screen rules. */
+  @media screen and (max-width: 793px) { .page { zoom: 0.87; } }
+  @media screen and (max-width: 690px) { .page { zoom: 0.74; } }
+  @media screen and (max-width: 587px) { .page { zoom: 0.61; } }
+  @media screen and (max-width: 483px) { .page { zoom: 0.5; } }
+  @media screen and (max-width: 396px) { .page { zoom: 0.42; } }
+  @media screen and (max-width: 333px) { .page { zoom: 0.36; } }
+  @media screen and (max-width: 285px) { .page { zoom: 0.3; } }
+
+  /* Parties */
+  .parties { position: absolute; top: 250px; left: 56px; width: 682px; }
+  .party-name { font-size: 15px; font-weight: 700; color: #0b1530; margin-top: 6px; }
+
+  /* Facts strip */
+  .facts { position: absolute; top: 352px; left: 56px; width: 682px; background: #f0f4fc; border-left: 4px solid #a7f101; }
+  .facts td { padding: 12px 16px; border-right: 1px solid #dfe7f7; }
+  .facts td:last-child { border-right: 0; }
+  .facts .v { font-size: 12px; font-weight: 600; color: #0b1530; margin-top: 3px; }
+
+  /* Line items */
+  .items { position: absolute; top: 430px; left: 56px; width: 682px; }
+  .items th { background: #0b1530; color: #ffffff; font-size: 9.5px; letter-spacing: 1.4px; text-transform: uppercase; font-weight: 700; padding: 11px 14px; text-align: left; }
+  .items th.num { text-align: right; }
+  .items th.accent { background: #142142; }
+  .items td { padding: 14px; border-bottom: 1px solid #dfe7f7; }
+  .items tr.row td { background: #f7f9fd; }
+  .items .idx { width: 26px; color: #6582c7; font-weight: 700; }
+  .items .item-title { font-size: 13.5px; font-weight: 700; color: #0b1530; }
+  .items .detail { color: #44609f; font-size: 10.5px; margin-top: 3px; }
+  .items .amount { font-size: 12.5px; font-weight: 600; color: #0b1530; }
+  .items .included td { background: #ffffff; padding: 9px 14px; color: #44609f; font-size: 10.5px; }
+  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 3px; background: #a7f101; margin-right: 6px; }
+
+  /* Payment + totals */
+  .lower { position: absolute; top: 664px; left: 56px; width: 682px; }
+  .pay-box { border: 1px solid #dfe7f7; padding: 14px 16px; }
+  .pay-box td { padding: 2px 0; font-size: 10.5px; }
+  .pay-box td.k { color: #44609f; width: 92px; }
+  .pay-box td.v { color: #0b1530; font-weight: 600; }
+  .paylink { color: #3f6f0a; font-weight: 600; text-decoration: none; }
+  .totals td { padding: 6px 0; font-size: 11.5px; }
+  .totals td.k { color: #44609f; }
+  .totals td.v { text-align: right; color: #0b1530; font-weight: 600; }
+  .total-box { background: #0b1530; margin-top: 8px; }
+  .total-box td { padding: 13px 16px; vertical-align: middle; }
+  .total-box .k { color: #c0cfee; font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase; font-weight: 700; }
+  .total-box .v { color: #a7f101; font-size: 19px; font-weight: 700; text-align: right; white-space: nowrap; }
+  .notes { margin-top: 26px; }
+  .notes p { color: #44609f; font-size: 10px; margin-top: 3px; }
+  .notes p.label { color: #3f6f0a; font-size: 9px; margin-top: 0; }
+  .thanks { font-size: 15px; font-weight: 700; color: #0b1530; letter-spacing: 0.4px; }
+
+  /* Corner art + footer */
+  .corner { position: absolute; right: 0; bottom: 82px; }
+  .footer { position: absolute; left: 0; bottom: 0; width: 794px; height: 82px; background: #0b1530; }
+  .footer-lime { position: absolute; left: 0; bottom: 82px; width: 220px; height: 4px; background: #a7f101; }
+  .footer table { position: absolute; top: 22px; left: 56px; width: 682px; }
+  .footer td { color: #ffffff; font-size: 10.5px; border-left: 2px solid #a7f101; padding-left: 12px; }
+  .footer .k { display: block; color: #a7f101; font-size: 8.5px; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 700; margin-bottom: 2px; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <table>
-    <tr>
-      <td><img src="{{ $logo }}" width="170" height="44" alt="Trackr"></td>
-      <td class="num">
-        <p class="title">Invoice</p>
-        <p class="muted" style="margin:2px 0 0;">{{ $invoice->number }}</p>
-        <p style="margin:8px 0 0;"><span class="badge {{ $paid ? 'paid' : 'due' }}">{{ $paid ? ($invoice->status === 'paid_late' ? 'Paid late' : 'Paid') : 'Due' }}</span></p>
-      </td>
-    </tr>
-  </table>
+<div class="page">
+  <div class="topbar"></div>
+  <img class="logo" src="{{ $logo }}" width="190" height="49" alt="Trackr">
 
-  <div class="rule"></div>
+  <div class="hero">
+    <p class="hero-title display">INVOICE</p>
+    <div class="hero-rule"></div>
+    <table class="hero-meta">
+      <tr><td>Invoice no.</td><td class="v">{{ $invoice->number }}</td></tr>
+      <tr><td>Status</td><td class="v"><span class="{{ $paid ? 'badge paid' : 'badge due' }}"></span><span class="pill {{ $paid ? 'pill-paid' : 'pill-due' }}">{{ $paid ? ($invoice->status === 'paid_late' ? 'Paid late' : 'Paid') : 'Due' }}</span></td></tr>
+    </table>
+  </div>
 
-  <table>
+  <table class="parties">
     <tr>
-      <td style="width:50%; padding-right:16px;">
-        <p class="label" style="margin:0 0 4px;">From</p>
-        <strong>{{ $seller['name'] }}</strong><br>
-        @if ($seller['address'])<span class="muted">{!! nl2br(e($seller['address'])) !!}</span><br>@endif
-        @if ($seller['email'])<span class="muted">{{ $seller['email'] }}</span><br>@endif
-        @if ($seller['tax_id'])<span class="faint">Tax ID: {{ $seller['tax_id'] }}</span>@endif
+      <td style="width:50%; padding-right:24px;">
+        <p class="label">Billed to</p>
+        <p class="party-name display">{{ $billedTo['name'] }}</p>
+        <p class="muted">{{ $billedTo['email'] }}</p>
       </td>
       <td style="width:50%;">
-        <p class="label" style="margin:0 0 4px;">Billed to</p>
-        <strong>{{ $billedTo['name'] }}</strong><br>
-        <span class="muted">{{ $billedTo['email'] }}</span>
+        <p class="label">From</p>
+        <p class="party-name display">{{ $seller['name'] }}</p>
+        @if ($seller['address'])<p class="muted">{!! nl2br(e($seller['address'])) !!}</p>@endif
+        @if ($seller['email'])<p class="muted">{{ $seller['email'] }}</p>@endif
+        @if ($seller['tax_id'])<p class="faint">Tax ID: {{ $seller['tax_id'] }}</p>@endif
       </td>
     </tr>
   </table>
 
-  <table style="margin-top:18px;">
+  <table class="facts">
     <tr>
-      <td><p class="label" style="margin:0;">Issued</p>{{ $invoice->created_at?->toFormattedDateString() }}</td>
+      <td style="width:25%;"><p class="label">Issued</p><p class="v">{{ $invoice->created_at?->toFormattedDateString() }}</p></td>
       @if ($paid)
-        <td><p class="label" style="margin:0;">Paid</p>{{ $invoice->paid_at?->toFormattedDateString() }}</td>
-        <td><p class="label" style="margin:0;">Method</p>{{ $method ?? '—' }}</td>
+        <td style="width:25%;"><p class="label">Paid</p><p class="v">{{ $invoice->paid_at?->toFormattedDateString() ?? '—' }}</p></td>
       @else
-        <td><p class="label" style="margin:0;">Due</p>{{ $invoice->due_at?->toFormattedDateString() }}</td>
-        <td></td>
+        <td style="width:25%;"><p class="label">Due</p><p class="v">{{ $invoice->due_at?->toFormattedDateString() ?? '—' }}</p></td>
       @endif
+      <td style="width:25%;"><p class="label">Billing</p><p class="v">{{ $billing }}</p></td>
+      <td style="width:25%;"><p class="label">Amount</p><p class="v">{{ $amount }}</p></td>
     </tr>
   </table>
 
-  <table class="items" style="margin-top:22px;">
-    <thead><tr><th>Description</th><th class="num">Amount</th></tr></thead>
-    <tbody>
+  <table class="items">
+    <thead>
       <tr>
-        <td>
-          <strong>{{ $invoice->plan?->name }} plan</strong> <span class="muted">({{ $billing }})</span>
-          @if ($invoice->container)<br><span class="muted">Container: {{ $invoice->container->name }} ({{ $invoice->container->public_id }})</span>@endif
-          @if ($period)<br><span class="muted">Period: {{ $period }}</span>@endif
-        </td>
-        <td class="num">{{ $amount }}</td>
+        <th class="idx">#</th>
+        <th>Description</th>
+        <th style="width:110px;">Billing</th>
+        <th class="num accent" style="width:130px;">Amount</th>
       </tr>
+    </thead>
+    <tbody>
+      <tr class="row">
+        <td class="idx">01</td>
+        <td>
+          <p class="item-title display">{{ $invoice->plan?->name }} plan</p>
+          @if ($invoice->container)<p class="detail">Container: {{ $invoice->container->name }} ({{ $invoice->container->public_id }})</p>@endif
+          @if ($period)<p class="detail">Period: {{ $period }}</p>@endif
+        </td>
+        <td style="color:#1c2b51;">{{ $billing }}</td>
+        <td class="num amount">{{ $amount }}</td>
+      </tr>
+      @if ($includes)
+        <tr class="included">
+          <td></td>
+          <td colspan="3">
+            @foreach ($includes as $line)
+              <span style="white-space:nowrap; margin-right:16px;"><span class="dot"></span>{{ $line }}</span>
+            @endforeach
+          </td>
+        </tr>
+      @endif
     </tbody>
   </table>
 
-  <table class="total" style="margin-top:10px;">
-    <tr><td></td><td class="num muted" style="width:140px;">Total</td><td class="num big" style="width:150px;">{{ $amount }}</td></tr>
-    @if ($paid)
-      <tr><td></td><td class="num muted">Amount paid</td><td class="num">{{ $amount }}</td></tr>
-    @else
-      <tr><td></td><td class="num muted">Amount due</td><td class="num">{{ $amount }}</td></tr>
-    @endif
+  <table class="lower">
+    <tr>
+      <td style="width:56%; padding-right:30px;">
+        <p class="label" style="margin-bottom:8px;">Payment</p>
+        <div class="pay-box">
+          <table>
+            @if ($paid)
+              <tr><td class="k">Paid on</td><td class="v">{{ $invoice->paid_at?->toFormattedDateString() ?? '—' }}</td></tr>
+              <tr><td class="k">Method</td><td class="v">{{ $method ?? '—' }}</td></tr>
+              @if ($invoice->reference)<tr><td class="k">Reference</td><td class="v">{{ $invoice->reference }}</td></tr>@endif
+            @else
+              <tr><td class="k">Due by</td><td class="v">{{ $invoice->due_at?->toFormattedDateString() ?? '—' }}</td></tr>
+              <tr><td class="k">Pay online</td><td class="v"><a class="paylink" href="{{ $payUrl }}">{{ $payLabel }}</a></td></tr>
+              @if ($payMethods)<tr><td class="k">Pay with</td><td class="v">{{ $payMethods }}</td></tr>@endif
+            @endif
+          </table>
+        </div>
+
+        <div class="notes">
+          <p class="label">Notes</p>
+          <p>All amounts are in Bangladeshi taka (BDT). Your plan never bills extra for going over its limit.</p>
+          <p>This invoice is computer-generated and needs no signature.</p>
+          @if ($seller['email'])<p>Questions about this invoice? Write to {{ $seller['email'] }}.</p>@endif
+        </div>
+      </td>
+      <td style="width:44%;">
+        <table class="totals">
+          <tr><td class="k">Subtotal</td><td class="v">{{ $amount }}</td></tr>
+          <tr><td class="k">{{ $paid ? 'Amount paid' : 'Amount due' }}</td><td class="v">{{ $amount }}</td></tr>
+        </table>
+        <table class="total-box">
+          <tr><td class="k">Total</td><td class="v display">{{ $amount }}</td></tr>
+        </table>
+        <p class="thanks display" style="margin-top:28px;">Thank you for your business.</p>
+        <p class="faint" style="margin-top:2px;">Your tags, on your domain. Delivered server-side.</p>
+      </td>
+    </tr>
   </table>
 
-  @if ($paid && $invoice->reference)
-    <div class="box" style="margin-top:22px;"><span class="label">Payment reference</span><br>{{ $invoice->reference }}</div>
-  @endif
-
-  <p class="faint" style="margin-top:28px;">
-    Thank you for using Trackr.
-    @if ($seller['email']) Questions about this invoice? Write to {{ $seller['email'] }}. @endif
-  </p>
+  <img class="corner" src="{{ $corner }}" width="220" height="150" alt="">
+  <div class="footer-lime"></div>
+  <div class="footer">
+    <table>
+      <tr>
+        <td style="width:28%;"><span class="k">Website</span>{{ $website }}</td>
+        @if ($seller['email'])
+          <td style="width:34%;"><span class="k">Email</span>{{ $seller['email'] }}</td>
+        @endif
+        <td style="width:38%;"><span class="k">Address</span>{{ $seller['address'] ? \Illuminate\Support\Str::limit(preg_replace('/\s*\n\s*/', ', ', $seller['address']), 52) : 'Dhaka, Bangladesh' }}</td>
+      </tr>
+    </table>
+  </div>
 </div>
 </body>
 </html>

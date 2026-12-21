@@ -60,7 +60,8 @@ class InvoiceDocumentTest extends TestCase
 
         $this->actingAs($this->owner)->get("/api/v1/gateway-invoices/{$invoice->id}/html")->assertOk()
             ->assertSee($invoice->number)->assertSee('BDT 2,997.00')->assertSee('Analytical Engines')
-            ->assertSee($this->owner->email)->assertSee('Paid')->assertSee('EPS')->assertSee('EPS-REF-7781');
+            ->assertSee($this->owner->email)->assertSee('Paid')->assertSee('EPS')->assertSee('EPS-REF-7781')
+            ->assertDontSee('class="badge due"', false);
     }
 
     public function test_open_invoice_shows_due_date(): void
@@ -68,7 +69,10 @@ class InvoiceDocumentTest extends TestCase
         $invoice = $this->invoice(['status' => 'open', 'paid_at' => null, 'paid_gateway' => null, 'reference' => null, 'due_at' => now()->addDays(7)]);
 
         $this->actingAs($this->owner)->get("/api/v1/gateway-invoices/{$invoice->id}/html")->assertOk()
-            ->assertSee('Due')->assertSee(now()->addDays(7)->toFormattedDateString());
+            ->assertSee('Due')->assertSee(now()->addDays(7)->toFormattedDateString())
+            // The app's invoice page offers "Pay invoice" when it finds this marker.
+            ->assertSee('class="badge due"', false)
+            ->assertSee("/app/billing?invoice={$invoice->id}", false);
     }
 
     public function test_other_workspace_gets_403(): void

@@ -1,0 +1,11 @@
+The fonts in this folder are used in Trackr's invoice PDFs. They are static (fixed-weight) instances, Latin subset,
+made with fontTools from the variable fonts the website ships (@fontsource-variable/space-grotesk and
+@fontsource-variable/inter).
+
+Space Grotesk (SpaceGrotesk-Medium.ttf, SpaceGrotesk-Bold.ttf)
+Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+
+Inter (Inter-Regular.ttf, Inter-SemiBold.ttf, Inter-Bold.ttf)
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+Both are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
