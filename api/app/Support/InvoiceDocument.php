@@ -100,7 +100,7 @@ class InvoiceDocument
 
         return [
             'invoice' => $invoice,
-            'logo' => 'data:image/png;base64,'.base64_encode((string) file_get_contents(resource_path('invoices/logo.png'))),
+            'logo' => 'data:image/png;base64,'.base64_encode((string) file_get_contents(resource_path('invoices/logo-light.png'))),
             'fonts' => self::fonts(),
             'corner' => self::svg(self::CORNER),
             'website' => parse_url($frontend, PHP_URL_HOST) ?: 'trackr.bd',

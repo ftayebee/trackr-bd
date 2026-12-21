@@ -24,13 +24,16 @@
   .num { text-align: right; white-space: nowrap; }
 
   /* Header */
-  .topbar { position: absolute; top: 0; left: 0; width: 794px; height: 6px; background: #a7f101; }
-  .logo { position: absolute; top: 58px; left: 56px; }
-  .hero { position: absolute; top: 40px; right: 0; width: 330px; background: #0b1530; color: #ffffff; padding: 24px 56px 20px 30px; }
-  .hero-title { font-size: 34px; font-weight: 700; letter-spacing: 6px; line-height: 1; color: #ffffff; }
-  .hero-rule { width: 46px; height: 4px; background: #a7f101; margin: 12px 0 12px; }
-  .hero-meta td { font-size: 10.5px; color: #c0cfee; padding: 1px 0; }
-  .hero-meta td.v { color: #ffffff; font-weight: 600; text-align: right; }
+  .header { position: absolute; top: 0; left: 0; width: 794px; height: 172px; background: #0b1530; }
+  .header-rule { position: absolute; top: 172px; left: 0; width: 794px; height: 4px; background: #a7f101; }
+  .header-grid { position: absolute; top: 40px; left: 56px; width: 682px; }
+  .header-grid td { vertical-align: top; }
+  .tagline { margin-top: 14px; font-size: 10.5px; color: #c0cfee; }
+  .contact { margin-top: 3px; font-size: 10px; color: #93abdf; }
+  .doc-title { font-size: 30px; font-weight: 700; letter-spacing: 2px; line-height: 1; color: #ffffff; text-align: right; }
+  .doc-no { margin-top: 10px; font-size: 12px; color: #c0cfee; text-align: right; }
+  .doc-no strong { color: #ffffff; font-weight: 600; }
+  .doc-status { margin-top: 10px; text-align: right; }
   .pill { display: inline-block; padding: 3px 12px; border-radius: 10px; font-size: 9.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
   .pill-paid { background: #a7f101; color: #0b1530; }
   .pill-due { background: #ffb74a; color: #0b1530; }
@@ -44,17 +47,17 @@
   @media screen and (max-width: 285px) { .page { zoom: 0.3; } }
 
   /* Parties */
-  .parties { position: absolute; top: 250px; left: 56px; width: 682px; }
+  .parties { position: absolute; top: 212px; left: 56px; width: 682px; }
   .party-name { font-size: 15px; font-weight: 700; color: #0b1530; margin-top: 6px; }
 
   /* Facts strip */
-  .facts { position: absolute; top: 352px; left: 56px; width: 682px; background: #f0f4fc; border-left: 4px solid #a7f101; }
+  .facts { position: absolute; top: 316px; left: 56px; width: 682px; background: #f0f4fc; border-left: 4px solid #a7f101; }
   .facts td { padding: 12px 16px; border-right: 1px solid #dfe7f7; }
   .facts td:last-child { border-right: 0; }
   .facts .v { font-size: 12px; font-weight: 600; color: #0b1530; margin-top: 3px; }
 
   /* Line items */
-  .items { position: absolute; top: 430px; left: 56px; width: 682px; }
+  .items { position: absolute; top: 396px; left: 56px; width: 682px; }
   .items th { background: #0b1530; color: #ffffff; font-size: 9.5px; letter-spacing: 1.4px; text-transform: uppercase; font-weight: 700; padding: 11px 14px; text-align: left; }
   .items th.num { text-align: right; }
   .items th.accent { background: #142142; }
@@ -68,7 +71,7 @@
   .dot { display: inline-block; width: 6px; height: 6px; border-radius: 3px; background: #a7f101; margin-right: 6px; }
 
   /* Payment + totals */
-  .lower { position: absolute; top: 664px; left: 56px; width: 682px; }
+  .lower { position: absolute; top: 632px; left: 56px; width: 682px; }
   .pay-box { border: 1px solid #dfe7f7; padding: 14px 16px; }
   .pay-box td { padding: 2px 0; font-size: 10.5px; }
   .pay-box td.k { color: #44609f; width: 92px; }
@@ -97,17 +100,23 @@
 </head>
 <body>
 <div class="page">
-  <div class="topbar"></div>
-  <img class="logo" src="{{ $logo }}" width="190" height="49" alt="Trackr">
-
-  <div class="hero">
-    <p class="hero-title display">INVOICE</p>
-    <div class="hero-rule"></div>
-    <table class="hero-meta">
-      <tr><td>Invoice no.</td><td class="v">{{ $invoice->number }}</td></tr>
-      <tr><td>Status</td><td class="v"><span class="{{ $paid ? 'badge paid' : 'badge due' }}"></span><span class="pill {{ $paid ? 'pill-paid' : 'pill-due' }}">{{ $paid ? ($invoice->status === 'paid_late' ? 'Paid late' : 'Paid') : 'Due' }}</span></td></tr>
+  <div class="header">
+    <table class="header-grid">
+      <tr>
+        <td style="width:60%;">
+          <img src="{{ $logo }}" width="203" height="44" alt="Trackr BD">
+          <p class="tagline">Server-side Google Tag Manager hosting on your own domain</p>
+          <p class="contact">{{ $website }}@if ($seller['email']) &nbsp;·&nbsp; {{ $seller['email'] }}@endif</p>
+        </td>
+        <td style="width:40%;">
+          <p class="doc-title display">INVOICE</p>
+          <p class="doc-no">No. <strong>{{ $invoice->number }}</strong></p>
+          <p class="doc-status"><span class="{{ $paid ? 'badge paid' : 'badge due' }}"></span><span class="pill {{ $paid ? 'pill-paid' : 'pill-due' }}">{{ $paid ? ($invoice->status === 'paid_late' ? 'Paid late' : 'Paid') : 'Due' }}</span></p>
+        </td>
+      </tr>
     </table>
   </div>
+  <div class="header-rule"></div>
 
   <table class="parties">
     <tr>
