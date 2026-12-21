@@ -4,7 +4,9 @@ import type { AdminSubscription } from '~/utils/admin-types'
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Subscriptions · Admin · Trackr' })
 
-const list = useAdminList<AdminSubscription>('/api/v1/admin/subscriptions', ['status', 'plan'])
+const route = useRoute()
+const paddle = computed(() => route.query.source === 'paddle')
+const list = useAdminList<AdminSubscription>('/api/v1/admin/subscriptions', ['status', 'plan'], { enabled: () => paddle.value })
 const search = ref(list.query.value.q ?? '')
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(search, (v) => {
@@ -30,8 +32,13 @@ function replace(updated: AdminSubscription) {
 
 <template>
   <div>
-    <AdminPageHeader title="Subscriptions" :subtitle="`One Paddle subscription per paid container. MRR on this page: ${fmtMoney(mrr)}.`" />
+    <AdminPageHeader title="Subscriptions" :subtitle="paddle ? `One Paddle subscription per paid container. MRR on this page: ${fmtMoney(mrr)}.` : 'Containers paid in taka: through EPS, bKash or SSLCommerz, or marked paid by hand.'" />
 
+    <AdminBillingSource />
+
+    <AdminGatewaySubscriptionTable v-if="!paddle" class="mt-6" show-filters />
+
+    <template v-else>
     <div class="mt-6 flex flex-wrap items-center gap-2">
       <input v-model="search" type="search" class="input w-full sm:w-80" placeholder="Customer, container, email or sub_…" aria-label="Search subscriptions">
       <select class="input w-auto" :value="list.query.value.status ?? ''" aria-label="Status" @change="list.setQuery({ status: ($event.target as HTMLSelectElement).value || null })">
@@ -67,5 +74,6 @@ function replace(updated: AdminSubscription) {
       <template #cell-mrr="{ row }">{{ fmtMoney(row.mrr_cents) }}</template>
       <template #cell-actions="{ row }"><AdminSubscriptionActions :sub="row" compact @updated="replace" /></template>
     </AdminTable>
+    </template>
   </div>
 </template>

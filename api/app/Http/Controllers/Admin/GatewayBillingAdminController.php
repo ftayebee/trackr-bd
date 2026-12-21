@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\GatewayInvoice;
 use App\Models\GatewaySubscription;
 use App\Support\InvoiceDocument;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /** Subscriptions and invoices of every gateway except Paddle, for the admin billing pages. */
@@ -17,7 +18,8 @@ class GatewayBillingAdminController extends Controller
             ->when($request->query('gateway'), fn ($q, $g) => $q->where('gateway', $g))
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
             ->when($request->query('workspace'), fn ($q, $w) => $q->where('workspace_id', $w))
-            ->latest('id')->paginate(25);
+            ->when($request->string('q')->trim()->value(), fn ($q, string $term) => $this->search($q, $term))
+            ->latest('id')->paginate(25)->withQueryString();
 
         return response()->json([
             'data' => $page->getCollection()->map(fn (GatewaySubscription $s) => [
@@ -40,7 +42,8 @@ class GatewayBillingAdminController extends Controller
                 ->orWhereHas('subscription', fn ($s) => $s->where('gateway', $g))))
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
             ->when($request->query('workspace'), fn ($q, $w) => $q->where('workspace_id', $w))
-            ->latest('id')->paginate(25);
+            ->when($request->string('q')->trim()->value(), fn ($q, string $term) => $this->search($q, $term, invoices: true))
+            ->latest('id')->paginate(25)->withQueryString();
 
         return response()->json([
             'data' => $page->getCollection()->map(fn (GatewayInvoice $i) => [
@@ -54,6 +57,25 @@ class GatewayBillingAdminController extends Controller
             ]),
             'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem()],
         ]);
+    }
+
+    /**
+     * Matches the customer (workspace name, owner or billing email), the container (name or public id) and, for
+     * invoices, the invoice number.
+     */
+    private function search(Builder $query, string $term, bool $invoices = false): Builder
+    {
+        $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $term).'%';
+
+        return $query->where(function (Builder $q) use ($like, $term, $invoices) {
+            $q->whereHas('workspace', fn (Builder $w) => $w->where('name', 'like', $like)
+                ->orWhereHas('owner', fn (Builder $o) => $o->where('email', 'like', $like))
+                ->orWhereHas('billingAccount', fn (Builder $b) => $b->where('email', 'like', $like)))
+                ->orWhereHas('container', fn (Builder $c) => $c->withTrashed()->where('name', 'like', $like)->orWhere('public_id', $term));
+            if ($invoices) {
+                $q->orWhere('number', $term);
+            }
+        });
     }
 
     /** Any invoice, void ones included, as the customer sees it. */

@@ -5,6 +5,8 @@ definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Invoices · Admin · Trackr' })
 
 const toast = useToast()
+const route = useRoute()
+const paddle = computed(() => route.query.source === 'paddle')
 const table = ref<{ reload: () => Promise<void> } | null>(null)
 const open = ref(false)
 const busy = ref(false)
@@ -69,11 +71,14 @@ const err = (k: string) => errors.value[k]
 
 <template>
   <div>
-    <AdminPageHeader title="Invoices" subtitle="Every Paddle transaction: card payments, invoiced plans and manual invoices.">
+    <AdminPageHeader title="Invoices" :subtitle="paddle ? 'Every Paddle transaction: card payments, invoiced plans and manual invoices.' : 'Taka invoices: paid through EPS, bKash or SSLCommerz, paid by hand, or still open.'">
       <template #actions><button class="btn-primary" @click="startNew">New invoice</button></template>
     </AdminPageHeader>
 
-    <AdminInvoiceTable ref="table" class="mt-6" show-filters />
+    <AdminBillingSource />
+
+    <AdminInvoiceTable v-if="paddle" ref="table" class="mt-6" show-filters />
+    <AdminGatewayInvoiceTable v-else ref="table" class="mt-6" show-filters />
 
     <UiModal v-model="open" title="New invoice" wide>
       <div v-if="result" class="space-y-4">

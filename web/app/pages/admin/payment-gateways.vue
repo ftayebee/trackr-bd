@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AdminGatewayInvoice, AdminGatewaySubscription, PaymentGatewayRow } from '~/utils/admin-types'
+import type { PaymentGatewayRow } from '~/utils/admin-types'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
 useSeoMeta({ title: 'Payment gateways · Admin · Trackr' })
@@ -137,30 +137,6 @@ async function test(g: PaymentGatewayRow) {
   } finally { busy.value = null }
 }
 
-const list = useAdminList<AdminGatewaySubscription | AdminGatewayInvoice>(
-  () => (route.query.tab === 'invoices' ? '/api/v1/admin/gateway-invoices' : '/api/v1/admin/gateway-subscriptions'),
-  ['gateway', 'status', 'tab'],
-)
-const subs = computed(() => list.rows.value as AdminGatewaySubscription[])
-const invoices = computed(() => list.rows.value as AdminGatewayInvoice[])
-const statuses = computed(() => (tab.value === 'invoices' ? ['open', 'paid', 'paid_late', 'void'] : ['pending', 'active', 'past_due', 'canceled', 'ended']))
-
-const subColumns = [
-  { key: 'customer', label: 'Customer / container' },
-  { key: 'plan', label: 'Plan' },
-  { key: 'gateway', label: 'Gateway' },
-  { key: 'status', label: 'Status' },
-  { key: 'period', label: 'Paid until', class: 'hidden md:table-cell' },
-]
-const invoiceColumns = [
-  { key: 'number', label: 'Invoice' },
-  { key: 'customer', label: 'Customer / container' },
-  { key: 'amount', label: 'Amount' },
-  { key: 'status', label: 'Status' },
-  { key: 'paid', label: 'Paid', class: 'hidden md:table-cell' },
-  { key: 'pdf', label: '', class: 'text-right' },
-]
-const tone: Record<string, string> = { active: 'text-ok', paid: 'text-ok', past_due: 'text-bad', open: 'text-warn', paid_late: 'text-bad', pending: 'text-muted' }
 </script>
 
 <template>
@@ -243,56 +219,8 @@ const tone: Record<string, string> = { active: 'text-ok', paid: 'text-ok', past_
       </p>
     </template>
 
-    <template v-else>
-      <div class="mt-6 flex flex-wrap items-center gap-2">
-        <select class="input w-auto min-w-40" :value="list.query.value.gateway ?? ''" aria-label="Gateway" @change="list.setQuery({ gateway: ($event.target as HTMLSelectElement).value || null })">
-          <option value="">Any gateway</option>
-          <option v-for="g in ['stripe', 'bkash', 'sslcommerz', 'eps']" :key="g" :value="g">{{ g }}</option>
-        </select>
-        <select class="input w-auto min-w-40" :value="list.query.value.status ?? ''" aria-label="Status" @change="list.setQuery({ status: ($event.target as HTMLSelectElement).value || null })">
-          <option value="">Any status</option>
-          <option v-for="s in statuses" :key="s" :value="s">{{ s.replace('_', ' ') }}</option>
-        </select>
-      </div>
-      <p v-if="list.error.value" class="mt-6 text-sm text-bad">{{ list.error.value }}</p>
-
-      <AdminTable v-if="tab === 'subscriptions'" class="mt-4" :columns="subColumns" :rows="subs" :meta="list.meta.value" :loading="list.loading.value"
-        empty="No subscriptions through these gateways yet. Paddle subscriptions are under Subscriptions." @page="list.setPage">
-        <template #cell-customer="{ row }">
-          <NuxtLink :to="`/admin/customers/${row.workspace.id}`" class="font-medium hover:text-signal">{{ row.workspace.name }}</NuxtLink>
-          <p class="text-xs text-muted">{{ row.container ? `${row.container.name}${row.container.deleted ? ' (deleted)' : ''}` : '—' }}</p>
-        </template>
-        <template #cell-plan="{ row }">{{ row.plan.name }} <span class="text-xs text-muted">{{ fmtMinor(row.amount_minor, row.currency) }} / {{ perPeriod(row.interval) }}</span></template>
-        <template #cell-gateway="{ row }">{{ row.gateway }}</template>
-        <template #cell-status="{ row }">
-          <span :class="tone[row.status] ?? 'text-faint'">{{ row.status.replace('_', ' ') }}</span>
-          <p v-if="row.cancel_at_period_end" class="text-xs text-warn">ends at period end</p>
-          <p v-if="row.grace_ends_at" class="text-xs text-bad">grace until {{ fmtDate(row.grace_ends_at) }}</p>
-        </template>
-        <template #cell-period="{ row }">{{ fmtDate(row.current_period_end) }}</template>
-      </AdminTable>
-
-      <AdminTable v-else class="mt-4" :columns="invoiceColumns" :rows="invoices" :meta="list.meta.value" :loading="list.loading.value"
-        empty="No invoices through these gateways yet. Paddle invoices are under Invoices." @page="list.setPage">
-        <template #cell-number="{ row }"><span class="font-mono text-xs">{{ row.number }}</span><p class="text-xs text-muted">{{ row.plan.name }} · {{ periodLabel(row.interval).toLowerCase() }}</p></template>
-        <template #cell-customer="{ row }">
-          <NuxtLink :to="`/admin/customers/${row.workspace.id}`" class="font-medium hover:text-signal">{{ row.workspace.name }}</NuxtLink>
-          <p class="text-xs text-muted">{{ row.container ? `${row.container.name}${row.container.deleted ? ' (deleted)' : ''}` : '—' }}</p>
-        </template>
-        <template #cell-amount="{ row }">{{ fmtMinor(row.amount_minor, row.currency) }}</template>
-        <template #cell-status="{ row }">
-          <span :class="tone[row.status] ?? 'text-faint'">{{ row.status === 'paid_late' ? 'paid late: refund' : row.status }}</span>
-          <p v-if="row.status === 'open'" class="text-xs text-muted">due {{ fmtDate(row.due_at) }}</p>
-        </template>
-        <template #cell-paid="{ row }">
-          <template v-if="row.paid_at">{{ fmtDate(row.paid_at) }}<p class="text-xs text-muted">{{ row.paid_gateway }} · <span class="font-mono">{{ row.reference }}</span></p></template>
-          <span v-else class="text-faint">—</span>
-        </template>
-        <template #cell-pdf="{ row }">
-          <a :href="`/api/v1/admin/gateway-invoices/${row.id}/pdf`" target="_blank" rel="noopener" class="text-xs text-signal hover:underline">PDF</a>
-        </template>
-      </AdminTable>
-    </template>
+    <AdminGatewaySubscriptionTable v-else-if="tab === 'subscriptions'" class="mt-6" show-filters />
+    <AdminGatewayInvoiceTable v-else class="mt-6" show-filters />
 
     <UiModal v-model="dialog" :title="adding ? 'Add payment gateway' : `${current?.label ?? ''} keys`">
       <div class="space-y-4">

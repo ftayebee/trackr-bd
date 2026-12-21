@@ -174,13 +174,19 @@ watch(tab, async (t) => {
         </table>
       </section>
 
-      <section v-else-if="tab === 'subscriptions'" class="card mt-6 overflow-hidden">
+      <div v-else-if="tab === 'subscriptions'" class="mt-6 space-y-6">
+      <section>
+        <h2 class="mb-3 font-display text-lg font-semibold">Taka subscriptions</h2>
+        <AdminGatewaySubscriptionTable :workspace="customer.id" />
+      </section>
+      <section class="card overflow-hidden">
+        <h2 class="border-b border-line px-6 py-4 font-display text-lg font-semibold">Paddle subscriptions</h2>
         <p v-if="customer.billing" class="border-b border-line px-6 py-3 text-xs text-muted">
           Billed to <span class="text-fg">{{ customer.billing.email }}</span>
           <template v-if="customer.billing.paddle_customer_id"> · Paddle customer <span class="mono">{{ customer.billing.paddle_customer_id }}</span></template>
           · MRR {{ fmtMoney(customer.mrr_cents ?? 0) }}
         </p>
-        <p v-if="!customer.subscriptions?.length" class="p-6 text-sm text-muted">No subscriptions yet.</p>
+        <p v-if="!customer.subscriptions?.length" class="p-6 text-sm text-muted">No Paddle subscriptions.</p>
         <ul v-else class="divide-y divide-line/60 text-sm">
           <li v-for="(s, i) in customer.subscriptions" :key="s.id" class="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
             <div>
@@ -196,6 +202,7 @@ watch(tab, async (t) => {
           </li>
         </ul>
       </section>
+      </div>
       <section v-else-if="tab === 'invoices'" class="mt-6 space-y-6">
         <AdminGatewayInvoiceList :workspace="customer.id" />
         <AdminInvoiceTable :workspace="customer.id" />

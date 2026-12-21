@@ -114,6 +114,26 @@ class PaymentGatewaysAdminTest extends TestCase
         $this->getJson('/api/v1/admin/payment-gateways')->assertJsonPath('data.2.live_subscriptions', 1);
     }
 
+    public function test_search_finds_taka_billing_by_customer_email_and_invoice_number(): void
+    {
+        $sub = $this->liveTaka();
+        $owner = $sub->workspace->owner;
+        $invoice = GatewayInvoice::create([
+            'gateway_subscription_id' => $sub->id, 'workspace_id' => $sub->workspace_id, 'container_id' => $sub->container_id,
+            'plan_id' => $sub->plan_id, 'interval' => 'month', 'currency' => 'BDT', 'amount_minor' => 250000, 'status' => 'paid',
+            'period_start' => now(), 'period_end' => now()->addMonth(), 'due_at' => now(), 'paid_gateway' => null,
+        ]);
+        $other = $this->liveTaka();
+
+        $this->getJson('/api/v1/admin/gateway-subscriptions?q='.urlencode($owner->email))->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $sub->id);
+        $this->getJson('/api/v1/admin/gateway-invoices?q='.$invoice->number)->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $invoice->id);
+        $this->getJson('/api/v1/admin/gateway-subscriptions?q='.urlencode($other->workspace->name))->assertOk()
+            ->assertJsonPath('data.0.id', $other->id);
+        $this->getJson('/api/v1/admin/gateway-invoices?q=nobody-matches-this')->assertOk()->assertJsonPath('meta.total', 0);
+    }
+
     private function liveTaka(): GatewaySubscription
     {
         [, $ws] = $this->userWithWorkspace();

@@ -11,7 +11,7 @@ export interface PageMeta {
  * A paginated admin list bound to the route query: page, q and any filters live in the URL,
  * so a list can be bookmarked, shared and restored with the back button.
  */
-export function useAdminList<T>(path: string | (() => string), filterKeys: string[] = []) {
+export function useAdminList<T>(path: string | (() => string), filterKeys: string[] = [], options: { enabled?: () => boolean } = {}) {
   const route = useRoute()
   const router = useRouter()
   const rows = ref<T[]>([]) as Ref<T[]>
@@ -29,6 +29,8 @@ export function useAdminList<T>(path: string | (() => string), filterKeys: strin
   })
 
   async function reload() {
+    // A page showing one of two sources keeps the hidden one's list idle.
+    if (options.enabled && !options.enabled()) return
     loading.value = true
     error.value = ''
     try {
@@ -59,7 +61,7 @@ export function useAdminList<T>(path: string | (() => string), filterKeys: strin
     setQuery({ page: page > 1 ? String(page) : null })
   }
 
-  watch(query, reload, { immediate: true, deep: true })
+  watch([query, () => options.enabled?.() ?? true], reload, { immediate: true, deep: true })
 
   return { rows, meta, query, loading, error, reload, setPage, setQuery }
 }

@@ -26,7 +26,7 @@ const tone: Record<string, string> = { paid: 'text-ok', open: 'text-warn', paid_
           <td class="px-4 py-3"><span class="mono text-xs">{{ r.number }}</span><p class="text-xs text-muted">{{ r.plan.name }} · {{ r.container?.name ?? '—' }}</p></td>
           <td class="px-4 py-3">{{ fmtMinor(r.amount_minor, r.currency) }}</td>
           <td class="px-4 py-3"><span :class="tone[r.status] ?? 'text-faint'">{{ r.status.replace('_', ' ') }}</span><p v-if="r.status === 'open'" class="text-xs text-muted">due {{ fmtDate(r.due_at) }}</p></td>
-          <td class="hidden px-4 py-3 md:table-cell"><template v-if="r.paid_at">{{ fmtDate(r.paid_at) }}<p class="text-xs text-muted">{{ r.paid_gateway }}</p></template><span v-else class="text-faint">—</span></td>
+          <td class="hidden px-4 py-3 md:table-cell"><template v-if="r.paid_at">{{ fmtDate(r.paid_at) }}<p class="text-xs text-muted">{{ r.paid_gateway ?? 'manual' }}</p></template><span v-else class="text-faint">—</span></td>
           <td class="px-4 py-3 text-right"><a :href="`/api/v1/admin/gateway-invoices/${r.id}/pdf`" target="_blank" rel="noopener" class="text-xs text-signal hover:underline">PDF</a></td>
         </tr>
       </tbody>
