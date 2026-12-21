@@ -5,6 +5,7 @@ namespace Tests\Feature\Payments;
 use App\Enums\WorkspaceRole;
 use App\Models\Container;
 use App\Models\GatewayInvoice;
+use App\Models\GatewaySubscription;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
@@ -43,6 +44,14 @@ class InvoiceDocumentTest extends TestCase
         ]);
     }
 
+    private function subscription(string $status): GatewaySubscription
+    {
+        return GatewaySubscription::create([
+            'container_id' => $this->container->id, 'workspace_id' => $this->ws->id, 'plan_id' => Plan::where('code', 'pro')->value('id'),
+            'interval' => 'quarter', 'gateway' => 'eps', 'currency' => 'BDT', 'amount_minor' => 299700, 'status' => $status,
+        ]);
+    }
+
     public function test_owner_downloads_the_pdf(): void
     {
         $invoice = $this->invoice();
@@ -66,11 +75,18 @@ class InvoiceDocumentTest extends TestCase
 
     public function test_manually_paid_invoice_names_no_method_and_shows_the_next_bill(): void
     {
-        $invoice = $this->invoice(['paid_gateway' => null, 'reference' => null]);
+        $invoice = $this->invoice(['paid_gateway' => null, 'reference' => null, 'gateway_subscription_id' => $this->subscription('active')->id]);
 
         $this->actingAs($this->owner)->get("/api/v1/gateway-invoices/{$invoice->id}/html")->assertOk()
             ->assertSee('Paid')->assertDontSee('Method')
             ->assertSee('Next bill')->assertSee(now()->startOfDay()->addMonths(3)->toFormattedDateString());
+    }
+
+    public function test_paid_invoice_of_an_ended_subscription_shows_no_next_bill(): void
+    {
+        $invoice = $this->invoice(['gateway_subscription_id' => $this->subscription('canceled')->id]);
+
+        $this->actingAs($this->owner)->get("/api/v1/gateway-invoices/{$invoice->id}/html")->assertOk()->assertDontSee('Next bill');
     }
 
     public function test_open_invoice_shows_due_date(): void
