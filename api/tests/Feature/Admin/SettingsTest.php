@@ -62,6 +62,31 @@ class SettingsTest extends TestCase
             ->assertJsonPath('data.billing.bdt_per_usd', 121.5);
     }
 
+    public function test_tracking_ids_validate_and_appear_on_platform(): void
+    {
+        $this->getJson('/api/v1/platform')->assertOk()
+            ->assertJsonPath('tracking', ['gtm_id' => null, 'gtm_server_url' => null, 'meta_pixel_id' => null, 'google_ads_id' => null]);
+
+        $this->actingAs($this->platformAdmin());
+        $this->patchJson('/api/v1/admin/settings', ['tracking' => [
+            'gtm_id' => 'GTM-<script>', 'gtm_server_url' => 'http://data.trackr.bd', 'meta_pixel_id' => '12ab', 'google_ads_id' => 'G-123456',
+        ]])->assertUnprocessable()->assertJsonValidationErrors([
+            'tracking.gtm_id', 'tracking.gtm_server_url', 'tracking.meta_pixel_id', 'tracking.google_ads_id',
+        ])->assertJsonPath('errors', fn (array $errors) => $errors['tracking.gtm_id'] === ['Enter a web container ID like GTM-ABC1234.']);
+
+        $this->patchJson('/api/v1/admin/settings', ['tracking' => [
+            'gtm_id' => 'gtm-abc123', 'gtm_server_url' => 'https://data.trackr.bd/', 'meta_pixel_id' => '1234567890123456', 'google_ads_id' => 'aw-1234567890',
+        ]])->assertOk()->assertJsonPath('data.tracking.gtm_id', 'GTM-ABC123');
+
+        $this->getJson('/api/v1/platform')->assertOk()->assertJsonPath('tracking', [
+            'gtm_id' => 'GTM-ABC123', 'gtm_server_url' => 'https://data.trackr.bd', 'meta_pixel_id' => '1234567890123456', 'google_ads_id' => 'AW-1234567890',
+        ]);
+
+        // Clearing an ID stops that tag loading.
+        $this->patchJson('/api/v1/admin/settings', ['tracking' => ['meta_pixel_id' => '']])->assertOk();
+        $this->getJson('/api/v1/platform')->assertJsonPath('tracking.meta_pixel_id', null);
+    }
+
     public function test_plan_bdt_falls_back_to_rate(): void
     {
         $plans = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->keyBy('code');
@@ -189,6 +214,7 @@ class SettingsTest extends TestCase
             'maintenance' => ['enabled' => true, 'message' => 'Upgrading the EU region at 02:00 UTC.'],
             'signup_open' => true,
             'company' => ['name' => 'Trackr Ltd', 'support_email' => 'help@trackr.test', 'whatsapp' => null],
+            'tracking' => ['gtm_id' => null, 'gtm_server_url' => null, 'meta_pixel_id' => null, 'google_ads_id' => null],
             'bdt_per_usd' => 122,
             'billing' => ['usd' => true, 'periods' => [
                 ['interval' => 'month', 'months' => 1, 'discount' => 0],

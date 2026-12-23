@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
  */
 class SettingsRegistry
 {
-    /** @return array<string, array{type: 'string'|'bool'|'int'|'list', default: mixed, secret?: bool, internal?: bool, managed?: bool, lowercase?: bool, rules: array}> */
+    /** @return array<string, array{type: 'string'|'bool'|'int'|'list', default: mixed, secret?: bool, internal?: bool, managed?: bool, lowercase?: bool, uppercase?: bool, message?: string, rules: array}> */
     public static function definitions(): array
     {
         $string = fn (array $extra = []) => ['type' => 'string', 'default' => '', 'rules' => ['nullable', 'string', 'max:255', ...$extra]];
@@ -39,6 +39,13 @@ class SettingsRegistry
 
             'maintenance.enabled' => ['type' => 'bool', 'default' => false, 'rules' => ['boolean']],
             'maintenance.message' => ['type' => 'string', 'default' => '', 'rules' => ['nullable', 'string', 'max:500']],
+
+            // trackr.bd's own marketing tags, loaded on every page but /admin. Empty = that tag is not loaded.
+            'tracking.gtm_id' => $string(['regex:/^GTM-[A-Z0-9]{4,10}$/i']) + ['uppercase' => true, 'message' => 'Enter a web container ID like GTM-ABC1234.'],
+            // Optional: load gtm.js from a server container on our own domain (e.g. https://data.trackr.bd) instead of Google's.
+            'tracking.gtm_server_url' => $string(['url:https', 'not_regex:/[?#]/']) + ['message' => 'Enter an https:// address with no query string, e.g. https://data.trackr.bd.'],
+            'tracking.meta_pixel_id' => $string(['regex:/^[0-9]{8,20}$/']) + ['message' => 'A Meta Pixel ID is only digits, e.g. 123456789012345.'],
+            'tracking.google_ads_id' => $string(['regex:/^AW-[0-9]{6,15}$/i']) + ['uppercase' => true, 'message' => 'Enter a Google Ads tag ID like AW-123456789.'],
 
             'mail.host' => $string(),
             'mail.port' => ['type' => 'int', 'default' => 587, 'rules' => ['integer', 'between:1,65535']],

@@ -57,13 +57,17 @@ class Settings
         }
 
         $rules = [];
+        $messages = [];
         foreach (array_keys($values) as $key) {
             $rules[$key] = $defs[$key]['rules'];
+            if (isset($defs[$key]['message'])) {
+                $messages[$key] = $defs[$key]['message'];
+            }
             if ($defs[$key]['type'] === 'list') {
                 $rules[$key.'.*'] = ['string', 'max:255'];
             }
         }
-        Validator::make(Arr::undot($values), $rules)->validate();
+        Validator::make(Arr::undot($values), $rules, $messages)->validate();
 
         $changed = [];
         foreach ($clear as $key) {
@@ -199,7 +203,7 @@ class Settings
                 fn ($v) => ! empty($def['lowercase']) ? strtolower(trim((string) $v)) : trim((string) $v),
                 (array) $value,
             ), fn ($v) => $v !== ''))),
-            default => (string) ($value ?? ''),
+            default => ! empty($def['uppercase']) ? strtoupper(trim((string) ($value ?? ''))) : (string) ($value ?? ''),
         };
     }
 }
