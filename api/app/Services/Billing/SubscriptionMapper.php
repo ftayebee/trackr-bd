@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Support\PlatformEvents;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -85,6 +86,10 @@ class SubscriptionMapper
         $this->setPlan($container, $plan, [
             'billing_account_id' => $sub->billable_id, 'billing_state' => null, 'comped_plan_id' => null, 'comped_until' => null,
         ]);
+        // Every Paddle event re-applies an active subscription: tell the admins once, the first time.
+        if (Cache::add("platform-event:subscription.created:paddle:{$sub->paddle_id}", true, now()->addDays(400))) {
+            PlatformEvents::fire('subscription.created', $this->summary($container, $sub, "{$plan->name} (paddle)"));
+        }
     }
 
     private function pastDue(Container $container, Subscription $sub): void

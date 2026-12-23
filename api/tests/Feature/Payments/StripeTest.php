@@ -211,6 +211,19 @@ class StripeTest extends TestCase
         $this->webhook($event)->assertStatus(400);
     }
 
+    public function test_session_completed_tells_the_admins_a_subscription_started(): void
+    {
+        $channel = NotificationChannel::create(['type' => 'email', 'name' => 'Ops', 'config' => ['to' => 'ops@example.test'], 'enabled' => true]);
+        DB::table('notification_routes')->insert(['channel_id' => $channel->id, 'event' => 'subscription.created']);
+        $sub = $this->checkout();
+
+        $this->completed($sub)->assertOk();
+        $this->completed($sub)->assertOk();
+
+        $delivery = NotificationDelivery::where('event', 'subscription.created')->sole();
+        $this->assertStringContainsString($this->container->name.': Pro (stripe)', $delivery->payload['summary']);
+    }
+
     public function test_session_completed_activates_container(): void
     {
         $sub = $this->checkout();

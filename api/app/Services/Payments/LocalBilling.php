@@ -179,6 +179,7 @@ class LocalBilling
             return;
         }
 
+        $started = $sub->status === 'pending';
         $sub->forceFill([
             'status' => 'active',
             'plan_id' => $invoice->plan_id,
@@ -189,6 +190,11 @@ class LocalBilling
             'grace_ends_at' => null,
         ])->save();
         $this->syncPlan($sub, replaceComp: true);
+        if ($started) {
+            // The first payment starts it; renewals do not.
+            $plan = $sub->plan()->value('name') ?? 'a plan';
+            PlatformEvents::fire('subscription.created', $this->summary($sub, "{$plan}, ".Money::format($invoice->amount_minor, $invoice->currency)." for {$invoice->interval}"));
+        }
     }
 
     /**

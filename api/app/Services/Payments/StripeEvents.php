@@ -170,6 +170,12 @@ class StripeEvents
         if ($container && ! $container->trashed()) {
             $this->plans->assign($container, $sub->plan, ['billing_state' => null, 'comped_plan_id' => null, 'comped_until' => null]);
         }
+        $sub->loadMissing('workspace');
+        $where = ($sub->workspace?->name ?? 'deleted workspace').' / '.($container?->name ?? 'deleted container');
+        PlatformEvents::fire('subscription.created', [
+            'workspace' => $sub->workspace?->name, 'container' => $container?->name, 'gateway' => 'stripe',
+            'summary' => "{$where}: ".($sub->plan?->name ?? 'a plan').' (stripe)',
+        ]);
     }
 
     /** Cancel at Stripe a subscription that must not bill, and close it here. Payments it took are flagged by the caller. */

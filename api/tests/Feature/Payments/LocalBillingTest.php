@@ -169,8 +169,31 @@ class LocalBillingTest extends TestCase
 
     private function routeOrphaned(): void
     {
+        $this->routeEvent('payment.orphaned');
+    }
+
+    private function routeEvent(string $event): void
+    {
         $channel = NotificationChannel::create(['type' => 'email', 'name' => 'Ops', 'config' => ['to' => 'ops@example.test'], 'enabled' => true]);
-        DB::table('notification_routes')->insert(['channel_id' => $channel->id, 'event' => 'payment.orphaned']);
+        DB::table('notification_routes')->insert(['channel_id' => $channel->id, 'event' => $event]);
+    }
+
+    public function test_the_first_payment_tells_the_admins_a_subscription_started_and_a_renewal_does_not(): void
+    {
+        $this->routeEvent('subscription.created');
+        $this->fakeBkash();
+        $attempt = $this->checkout();
+
+        $this->get("/payments/return/{$attempt->tran_id}?paymentID=TR001&status=success")->assertRedirectContains('payment=paid');
+
+        $delivery = NotificationDelivery::where('event', 'subscription.created')->sole();
+        $this->assertStringContainsString($this->container->name.': Pro, ', $delivery->payload['summary']);
+        $this->assertStringContainsString('for month (bkash)', $delivery->payload['summary']);
+        $this->assertSame('bkash', $delivery->payload['gateway']);
+
+        // A renewal paid on the now-active subscription is not a new subscription.
+        app(LocalBilling::class)->applyPaidInvoice(GatewayInvoice::sole());
+        $this->assertSame(1, NotificationDelivery::where('event', 'subscription.created')->count());
     }
 
     public function test_payment_after_container_deleted_is_flagged_not_applied(): void

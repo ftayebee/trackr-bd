@@ -79,6 +79,17 @@ class WebhookTest extends TestCase
         auth()->forgetGuards();
     }
 
+    public function test_admins_hear_of_a_new_paddle_subscription_once_not_on_every_event(): void
+    {
+        $this->routeAllEventsToWebhook();
+        $this->subscribe();
+        $this->paddleWebhook('subscription.updated', $this->paddleSubscription('sub_1', 'active', 'ctm_1', 'pri_pro_m', $this->custom()))->assertOk();
+
+        $created = DB::table('notification_deliveries')->where('event', 'subscription.created')->get();
+        $this->assertCount(1, $created);
+        $this->assertStringContainsString($this->container->name.': Pro (paddle)', json_decode($created[0]->payload, true)['summary']);
+    }
+
     public function test_subscription_created_sets_container_plan(): void
     {
         $this->subscribe();

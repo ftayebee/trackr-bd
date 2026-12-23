@@ -6,6 +6,7 @@ use App\Jobs\DeliverPlatformEvent;
 use App\Mail\PlatformEventMail;
 use App\Models\NotificationChannel;
 use App\Models\NotificationDelivery;
+use App\Models\User;
 use App\Support\PlatformEvents;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -146,6 +147,24 @@ class NotificationChannelsTest extends TestCase
             ->assertJsonPath('data.status', 'sent')->assertJsonPath('data.event', 'test');
 
         Mail::assertSent(PlatformEventMail::class, fn ($m) => $m->hasTo('ops@trackr.test') && $m->event === 'test');
+    }
+
+    public function test_an_email_channel_can_send_to_every_platform_admin_looked_up_at_send_time(): void
+    {
+        Mail::fake();
+        $this->postJson('/api/v1/admin/notifications/channels', ['type' => 'email', 'name' => 'Nobody', 'config' => ['recipients' => []]])
+            ->assertUnprocessable()->assertJsonValidationErrors('config.recipients');
+        $id = $this->postJson('/api/v1/admin/notifications/channels', [
+            'type' => 'email', 'name' => 'Admins', 'config' => ['all_admins' => true],
+        ])->assertCreated()->assertJsonPath('data.config.all_admins', true)->json('data.id');
+
+        // Added after the channel: still gets the alert.
+        $later = User::factory()->create(['email' => 'second-admin@trackr.test', 'is_admin' => true]);
+        $customer = User::factory()->create(['email' => 'customer@shop.test']);
+
+        $this->postJson("/api/v1/admin/notifications/channels/{$id}/test")->assertOk()->assertJsonPath('data.status', 'sent');
+
+        Mail::assertSent(PlatformEventMail::class, fn ($m) => $m->hasTo(auth()->user()->email) && $m->hasTo($later->email) && ! $m->hasTo($customer->email));
     }
 
     public function test_resend_requeues(): void

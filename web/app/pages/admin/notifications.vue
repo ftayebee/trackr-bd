@@ -4,7 +4,7 @@ useSeoMeta({ title: 'Notifications · Admin · Trackr' })
 
 type ChannelType = 'email' | 'slack' | 'webhook'
 interface Secret { set: boolean, hint: string }
-interface Channel { id: number, type: ChannelType, name: string, enabled: boolean, config: { recipients?: string[], url?: string | Secret, secret?: Secret }, created_at: string }
+interface Channel { id: number, type: ChannelType, name: string, enabled: boolean, config: { recipients?: string[], all_admins?: boolean, url?: string | Secret, secret?: Secret }, created_at: string }
 interface Delivery { id: number, channel: { id: number, name: string, type: ChannelType } | null, event: string, status: 'pending' | 'sent' | 'failed', response_code: number | null, error: string | null, attempts: number, created_at: string }
 
 const toast = useToast()
@@ -25,12 +25,12 @@ onMounted(load)
 // --- add / edit channel
 const editOpen = ref(false)
 const editing = ref<Channel | null>(null)
-const form = reactive({ type: 'email' as ChannelType, name: '', recipients: '', url: '' })
+const form = reactive({ type: 'email' as ChannelType, name: '', recipients: '', allAdmins: false, url: '' })
 const formErrors = ref<Record<string, string[]>>({})
 const newSecret = ref('')
 function openAdd() {
   editing.value = null
-  Object.assign(form, { type: 'email', name: '', recipients: '', url: '' })
+  Object.assign(form, { type: 'email', name: '', recipients: '', allAdmins: false, url: '' })
   formErrors.value = {}
   editOpen.value = true
 }
@@ -39,13 +39,14 @@ function openEdit(c: Channel) {
   Object.assign(form, {
     type: c.type, name: c.name,
     recipients: (c.config.recipients ?? []).join('\n'),
+    allAdmins: Boolean(c.config.all_admins),
     url: c.type === 'webhook' ? String(c.config.url ?? '') : '',
   })
   formErrors.value = {}
   editOpen.value = true
 }
 function configBody() {
-  if (form.type === 'email') return { recipients: form.recipients.split(/[\s,]+/).filter(Boolean) }
+  if (form.type === 'email') return { recipients: form.recipients.split(/[\s,]+/).filter(Boolean), all_admins: form.allAdmins }
   return form.url ? { url: form.url } : {}
 }
 async function saveChannel() {
@@ -106,7 +107,7 @@ async function resend(d: Delivery) {
 }
 const typeLabel: Record<ChannelType, string> = { email: 'Email', slack: 'Slack', webhook: 'Webhook' }
 function target(c: Channel) {
-  if (c.type === 'email') return (c.config.recipients ?? []).join(', ')
+  if (c.type === 'email') return [...(c.config.all_admins ? ['All platform admins'] : []), ...(c.config.recipients ?? [])].join(', ')
   if (c.type === 'webhook') return String(c.config.url)
   return (c.config.url as Secret)?.set ? `Incoming webhook …${(c.config.url as Secret).hint}` : 'Not set'
 }
@@ -206,9 +207,15 @@ function target(c: Channel) {
           </select>
         </UiField>
         <UiField id="ch-name" label="Name" :error="formErrors.name"><input id="ch-name" v-model="form.name" class="input mt-1.5 w-full" placeholder="Ops inbox"></UiField>
-        <UiField v-if="form.type === 'email'" id="ch-rec" label="Recipients" hint="One email per line." :error="formErrors['config.recipients'] ?? formErrors['config.recipients.0']">
-          <textarea id="ch-rec" v-model="form.recipients" rows="3" class="input mt-1.5 w-full" />
-        </UiField>
+        <template v-if="form.type === 'email'">
+          <label class="flex items-start gap-2.5 text-sm" data-testid="ch-all-admins">
+            <input v-model="form.allAdmins" type="checkbox" class="mt-0.5">
+            <span>Send to every platform admin<span class="block text-xs text-muted">Looked up each time, so admins added later are included.</span></span>
+          </label>
+          <UiField id="ch-rec" :label="form.allAdmins ? 'Other recipients (optional)' : 'Recipients'" hint="One email per line." :error="formErrors['config.recipients'] ?? formErrors['config.recipients.0']">
+            <textarea id="ch-rec" v-model="form.recipients" rows="3" class="input mt-1.5 w-full" />
+          </UiField>
+        </template>
         <UiField v-else-if="form.type === 'slack'" id="ch-url" label="Incoming webhook URL" :hint="editing ? 'Leave empty to keep the saved URL.' : 'From Slack: Apps → Incoming Webhooks.'" :error="formErrors['config.url']">
           <input id="ch-url" v-model="form.url" type="url" class="input mt-1.5 w-full" placeholder="https://hooks.slack.com/services/…" autocomplete="off">
         </UiField>
