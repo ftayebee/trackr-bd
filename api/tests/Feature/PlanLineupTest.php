@@ -12,18 +12,26 @@ use Tests\TestCase;
 /** The 2026-12-14 lineup: Free, Pro, Plus, Business (spec: docs/superpowers/specs/2026-12-14-plan-lineup-design.md). */
 class PlanLineupTest extends TestCase
 {
-    /** code => [requests, domains, log days, replicas, bdt month ৳, bdt year ৳, usd month ¢, usd year ¢, sort] */
+    /** A fresh catalog (CatalogSeeder), matching production's prices: code => [requests, domains, log days, replicas, bdt month ৳, bdt year ৳, usd month ¢, usd year ¢, sort] */
     private const LINEUP = [
-        'free' => [10_000, 1, 0, 1, null, null, 0, 0, 1],
+        'free' => [15_000, 1, 0, 1, null, null, 0, 0, 1],
+        'pro' => [500_000, 1, 3, 1, 899, 8_990, 900, 9_000, 2],
+        'plus' => [1_500_000, 3, 7, 1, 1_499, 14_990, 1_900, 19_000, 3],
+        'business' => [5_000_000, 5, 30, 2, 4_499, 44_990, 4_900, 49_000, 4],
+    ];
+
+    /** What the 2026-12-14 migration writes over an existing catalog (Free is left as the seeder made it). */
+    private const MIGRATED = [
+        'free' => [15_000, 1, 0, 1, null, null, 0, 0, 1],
         'pro' => [300_000, 1, 3, 1, 999, 9_990, 900, 9_000, 2],
         'plus' => [1_000_000, 3, 7, 1, 1_999, 19_990, 1_900, 19_000, 3],
         'business' => [5_000_000, 5, 30, 2, 4_999, 49_990, 4_900, 49_000, 4],
     ];
 
-    private function assertLineup(): void
+    private function assertLineup(array $lineup = self::LINEUP): void
     {
-        $this->assertSame(array_keys(self::LINEUP), Plan::orderBy('sort')->pluck('code')->all());
-        foreach (self::LINEUP as $code => [$requests, $domains, $days, $replicas, $bdtMonth, $bdtYear, $usdMonth, $usdYear, $sort]) {
+        $this->assertSame(array_keys($lineup), Plan::orderBy('sort')->pluck('code')->all());
+        foreach ($lineup as $code => [$requests, $domains, $days, $replicas, $bdtMonth, $bdtYear, $usdMonth, $usdYear, $sort]) {
             $plan = Plan::where('code', $code)->firstOrFail();
             $this->assertSame(
                 [$requests, $domains, $days, $replicas, $sort],
@@ -68,7 +76,7 @@ class PlanLineupTest extends TestCase
 
         $this->migration()->up();
 
-        $this->assertLineup();
+        $this->assertLineup(self::MIGRATED);
         $old = PlanPrice::where('paddle_price_id', 'pri_old_pro_m')->firstOrFail();
         $this->assertFalse((bool) $old->active, 'the old Paddle price is kept, inactive');
         $this->assertSame(2_000, $old->amount_cents);
@@ -76,7 +84,7 @@ class PlanLineupTest extends TestCase
         $rows = PlanPrice::count();
         $this->migration()->up();
         $this->assertSame($rows, PlanPrice::count(), 'running it again adds nothing');
-        $this->assertLineup();
+        $this->assertLineup(self::MIGRATED);
     }
 
     public function test_the_migration_starts_the_domain_notice_and_republishes_routes_for_containers_over_the_new_limit(): void

@@ -80,14 +80,14 @@ export function catalogFromApi(list: ApiPlan[]): CatalogPrices {
 
 // Limits and prices mirror api/database/seeders/CatalogSeeder.php (tests/unit/plans-price.test.ts checks them).
 export const PLANS: PlanInfo[] = [
-  { code: 'free', name: 'Free', requests: 10_000, domains: 1, logsDays: null, bdtMonth: 0, usdMonth: 0, usdYear: 0 },
-  { code: 'pro', name: 'Pro', requests: 300_000, domains: 1, logsDays: 3, bdtMonth: 999, usdMonth: 9, usdYear: 90 },
-  { code: 'plus', name: 'Plus', requests: 1_000_000, domains: 3, logsDays: 7, bdtMonth: 1_999, usdMonth: 19, usdYear: 190, featured: true },
-  { code: 'business', name: 'Business', requests: 5_000_000, domains: 5, logsDays: 30, bdtMonth: 4_999, usdMonth: 49, usdYear: 490 },
+  { code: 'free', name: 'Free', requests: 15_000, domains: 1, logsDays: null, bdtMonth: 0, usdMonth: 0, usdYear: 0 },
+  { code: 'pro', name: 'Pro', requests: 500_000, domains: 1, logsDays: 3, bdtMonth: 899, usdMonth: 9, usdYear: 90 },
+  { code: 'plus', name: 'Plus', requests: 1_500_000, domains: 3, logsDays: 7, bdtMonth: 1_499, usdMonth: 19, usdYear: 190, featured: true },
+  { code: 'business', name: 'Business', requests: 5_000_000, domains: 5, logsDays: 30, bdtMonth: 4_499, usdMonth: 49, usdYear: 490 },
 ]
 
 /** Not a plan you can buy: a card with a starting price and a contact link. */
-export const ENTERPRISE = { fromBdt: 14_999, requests: 10_000_000 }
+export const ENTERPRISE = { fromBdt: 13_999, requests: 20_000_000 }
 
 export type Currency = 'BDT' | 'USD'
 export type { BillingPeriod }

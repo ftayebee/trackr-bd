@@ -30,20 +30,20 @@ class CatalogSeeder extends Seeder
         }
 
         $plans = [
-            ['code' => 'free', 'name' => 'Free', 'request_limit' => 10_000, 'domain_limit' => 1, 'log_retention_days' => 0, 'replicas' => 1,
+            ['code' => 'free', 'name' => 'Free', 'request_limit' => 15_000, 'domain_limit' => 1, 'log_retention_days' => 0, 'replicas' => 1,
                 'prices' => ['month' => 0, 'year' => 0], 'sort' => 1,
                 'features' => ['custom_loader', 'geo_headers']],
             // Taka (price_bdt_*) is in poisha; dollar prices (card, via Paddle) are in cents. Yearly is 10× monthly.
-            ['code' => 'pro', 'name' => 'Pro', 'request_limit' => 300_000, 'domain_limit' => 1, 'log_retention_days' => 3, 'replicas' => 1,
-                'price_bdt_month' => 99_900, 'price_bdt_year' => 999_000,
+            ['code' => 'pro', 'name' => 'Pro', 'request_limit' => 500_000, 'domain_limit' => 1, 'log_retention_days' => 3, 'replicas' => 1,
+                'price_bdt_month' => 89_900, 'price_bdt_year' => 899_000,
                 'prices' => ['month' => 900, 'year' => 9000], 'sort' => 2,
                 'features' => ['logs', 'cookie_keeper', 'bot_detection', 'alerts_email']],
-            ['code' => 'plus', 'name' => 'Plus', 'request_limit' => 1_000_000, 'domain_limit' => 3, 'log_retention_days' => 7, 'replicas' => 1,
-                'price_bdt_month' => 199_900, 'price_bdt_year' => 1_999_000,
+            ['code' => 'plus', 'name' => 'Plus', 'request_limit' => 1_500_000, 'domain_limit' => 3, 'log_retention_days' => 7, 'replicas' => 1,
+                'price_bdt_month' => 149_900, 'price_bdt_year' => 1_499_000,
                 'prices' => ['month' => 1900, 'year' => 19000], 'sort' => 3,
                 'features' => ['logs', 'cookie_keeper', 'bot_detection', 'alerts_email', 'multi_domain']],
             ['code' => 'business', 'name' => 'Business', 'request_limit' => 5_000_000, 'domain_limit' => 5, 'log_retention_days' => 30, 'replicas' => 2,
-                'price_bdt_month' => 499_900, 'price_bdt_year' => 4_999_000,
+                'price_bdt_month' => 449_900, 'price_bdt_year' => 4_499_000,
                 'prices' => ['month' => 4900, 'year' => 49000], 'sort' => 4,
                 'features' => ['logs', 'cookie_keeper', 'bot_detection', 'alerts_email', 'alerts_slack', 'alerts_webhook', 'multi_domain']],
         ];

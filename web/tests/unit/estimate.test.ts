@@ -10,13 +10,12 @@ describe('estimateMonthlyRequests', () => {
 describe('recommendPlan', () => {
   it.each([
     [6000, 'free'],
-    [10_000, 'free'],
-    [10_001, 'pro'],
-    [300_000, 'pro'],
-    [300_001, 'plus'],
-    [500_000, 'plus'],
-    [1_000_000, 'plus'],
-    [1_000_001, 'business'],
+    [15_000, 'free'],
+    [15_001, 'pro'],
+    [500_000, 'pro'],
+    [500_001, 'plus'],
+    [1_500_000, 'plus'],
+    [1_500_001, 'business'],
     [5_000_000, 'business'],
     [5_000_001, 'contact'],
   ])('%i → %s', (requests, plan) => expect(recommendPlan(requests)).toBe(plan))

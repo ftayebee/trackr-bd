@@ -92,8 +92,8 @@ class SettingsTest extends TestCase
         $plans = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->keyBy('code');
 
         // Seeded plans carry admin taka prices, which win; longer periods are monthly × months less their discount.
-        $this->assertSame(['month' => 999, 'quarter' => 2847, 'half' => 5395, 'year' => 9950], $plans['pro']['bdt']);
-        $this->assertSame(['month' => 4999, 'quarter' => 14247, 'half' => 26995, 'year' => 49790], $plans['business']['bdt']);
+        $this->assertSame(['month' => 899, 'quarter' => 2562, 'half' => 4855, 'year' => 8954], $plans['pro']['bdt']);
+        $this->assertSame(['month' => 4499, 'quarter' => 12822, 'half' => 24295, 'year' => 44810], $plans['business']['bdt']);
         $this->assertSame(['month' => 0, 'quarter' => null, 'half' => null, 'year' => 0], $plans['free']['bdt'], 'Free has no taka price, only $0 at the rate');
 
         // Without one, dollars at the rate, to the nearest ৳10.
