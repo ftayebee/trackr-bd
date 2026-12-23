@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { HERO_RECORD } from '~/data/landing/hero'
-import { PLANS, shortCount } from '~/data/landing/plans'
 import { siWordpress } from 'simple-icons'
 
 const { t } = useI18n()
-const freeRequests = shortCount(PLANS.find(p => p.code === 'free')!.requests)
+// The built-in Free limit in the built page, then the price list's once it loads (an admin's change shows).
+const { freeRequests, load } = usePlanCatalog()
 
 const { paused, reducedMotion, initMotion, toggleMotion } = useHeroMotion()
-onMounted(initMotion)
+onMounted(() => {
+  initMotion()
+  load()
+})
 </script>
 
 <template>

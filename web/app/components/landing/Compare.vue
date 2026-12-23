@@ -1,8 +1,19 @@
 <script setup lang="ts">
-import { COMPARE, compareCellText } from '~/data/landing/compare'
+import { compareCellText, compareTable } from '~/data/landing/compare'
+import { PLANS } from '~/data/landing/plans'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+// Trackr's column from the built-in plans in the built page, then from the price list once it loads. This section
+// hydrates late (when scrolled to), when the list may have loaded already: it hydrates with the built page's figures
+// and switches once mounted, so the HTML it hydrates always matches.
+const { plans, load } = usePlanCatalog()
+const mounted = ref(false)
+const COMPARE = computed(() => compareTable(mounted.value ? plans.value : PLANS))
+onMounted(() => {
+  mounted.value = true
+  load()
+})
 </script>
 
 <template>

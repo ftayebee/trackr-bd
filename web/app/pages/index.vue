@@ -88,7 +88,8 @@ useSchemaOrg([
       <LazyLandingIntegrations hydrate-never />
       <LazyLandingWordPress hydrate-never />
       <LandingPersonas />
-      <LazyLandingCompare hydrate-never />
+      <!-- Hydrated when scrolled into view: Trackr's column follows the live price list. -->
+      <LazyLandingCompare hydrate-on-visible />
       <LazyLandingMigration hydrate-never />
       <LandingPlans />
       <LazyLandingSecurity hydrate-never />
