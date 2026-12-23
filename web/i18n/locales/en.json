@@ -52,7 +52,9 @@
       "faq": "FAQ",
       "docs": "Setup guide",
       "pricing": "Pricing",
-      "wpPlugin": "WordPress plugin"
+      "wpPlugin": "WordPress plugin",
+      "privacy": "Privacy policy",
+      "terms": "Terms of service"
     },
     "copyright": "© {year} Trackr BD",
     "trademark": "Google Tag Manager is a trademark of Google LLC. Trackr is not affiliated with Google.",

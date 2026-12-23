@@ -56,7 +56,7 @@ export default defineNuxtConfig({
       optOut(pages)
     },
   },
-  nitro: { prerender: { routes: docsRoutes } },
+  nitro: { prerender: { routes: [...docsRoutes, '/privacy', '/terms'] } },
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
 

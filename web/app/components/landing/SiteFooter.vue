@@ -6,7 +6,7 @@ const route = useRoute()
 // Section links scroll on the landing page and go back to it from other pages (the docs).
 const home = computed(() => (route.path === localePath('/') ? '' : localePath('/')))
 
-// Every link points at a section of this page or an existing route; the footer adds no pages of its own.
+// Every link points at a section of this page or an existing route (the legal row links /privacy and /terms).
 const columns = computed(() => [
   {
     id: 'product',
@@ -77,7 +77,11 @@ const columns = computed(() => [
 
       <!-- legal row -->
       <div class="flex flex-col gap-3 border-t border-line py-6 text-xs leading-relaxed text-muted md:flex-row md:items-center md:justify-between md:gap-8">
-        <p class="shrink-0">{{ t('footer.copyright', { year }) }}</p>
+        <p class="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1">
+          <span>{{ t('footer.copyright', { year }) }}</span>
+          <NuxtLink to="/privacy" class="footer-link">{{ t('footer.links.privacy') }}</NuxtLink>
+          <NuxtLink to="/terms" class="footer-link">{{ t('footer.links.terms') }}</NuxtLink>
+        </p>
         <p class="md:text-center">{{ t('footer.trademark') }}</p>
         <a href="#top" class="footer-link inline-flex shrink-0 items-center gap-1.5 self-start md:self-auto">
           {{ t('footer.backToTop') }}

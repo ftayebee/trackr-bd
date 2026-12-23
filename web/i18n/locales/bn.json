@@ -52,7 +52,9 @@
       "faq": "প্রশ্নোত্তর",
       "docs": "সেটআপ গাইড",
       "pricing": "মূল্য",
-      "wpPlugin": "WordPress প্লাগইন"
+      "wpPlugin": "WordPress প্লাগইন",
+      "privacy": "গোপনীয়তা নীতি",
+      "terms": "সেবার শর্তাবলি"
     },
     "copyright": "© {year} Trackr BD",
     "trademark": "Google Tag Manager হলো Google LLC-এর ট্রেডমার্ক। Google-এর সঙ্গে Trackr-এর কোনো সংশ্লিষ্টতা নেই।",

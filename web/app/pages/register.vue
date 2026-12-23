@@ -83,6 +83,10 @@ async function submit() {
       <button class="btn-primary w-full" :disabled="busy">
         <UiSpinner v-if="busy" /> Create account
       </button>
+      <p class="text-center text-xs text-muted">
+        By creating an account you accept the <NuxtLink to="/terms" target="_blank" class="text-signal hover:underline">terms of service</NuxtLink>
+        and <NuxtLink to="/privacy" target="_blank" class="text-signal hover:underline">privacy policy</NuxtLink>.
+      </p>
     </form>
     <p class="mt-6 text-center text-sm text-muted">
       Already have an account? <NuxtLink :to="{ path: '/login', query: route.query }" class="text-signal hover:underline">Sign in</NuxtLink>
