@@ -51,10 +51,11 @@ class DomainController extends Controller
         }
 
         $customCount = $container->domains()->where('kind', 'custom')->count();
-        $limit = $container->plan->domain_limit;
+        $limit = $container->domainLimit();
         if ($customCount >= $limit) {
+            $allows = $container->domain_limit_override !== null ? 'This container allows' : "Your {$container->plan->name} plan allows";
             throw ValidationException::withMessages([
-                'host' => "Your {$container->plan->name} plan allows {$limit} custom domain".($limit === 1 ? '' : 's').' per container.',
+                'host' => "{$allows} {$limit} custom domain".($limit === 1 ? '' : 's').' per container.',
             ]);
         }
 

@@ -43,6 +43,8 @@ class Container extends Model
             'runtime' => 'array',
             'host_port' => 'integer',
             'comped_until' => 'datetime',
+            'request_limit_override' => 'integer',
+            'domain_limit_override' => 'integer',
             'plan_ending_notified_for' => 'datetime',
             'period_started_at' => 'datetime',
             'period_ends_at' => 'datetime',
@@ -60,6 +62,23 @@ class Container extends Model
     public function region(): BelongsTo
     {
         return $this->belongsTo(Region::class);
+    }
+
+    /** Monthly requests allowed: the admin's override, else the plan's. */
+    public function requestLimit(): int
+    {
+        return (int) ($this->request_limit_override ?? $this->plan?->request_limit ?? 0);
+    }
+
+    /** Custom domains allowed: the admin's override, else the plan's. */
+    public function domainLimit(): int
+    {
+        return (int) ($this->domain_limit_override ?? $this->plan?->domain_limit ?? 0);
+    }
+
+    public function hasCustomLimits(): bool
+    {
+        return $this->request_limit_override !== null || $this->domain_limit_override !== null;
     }
 
     public function plan(): BelongsTo

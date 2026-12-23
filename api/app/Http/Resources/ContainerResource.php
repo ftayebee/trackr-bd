@@ -25,6 +25,12 @@ class ContainerResource extends JsonResource
             'limit_state' => $this->limit_state,
             'domains_grace_until' => $this->domains_grace_until,
             'usage' => $this->whenLoaded('plan', fn () => self::usage($this->resource)),
+            // The limits that apply: an admin's custom limits where set, else the plan's.
+            'limits' => $this->whenLoaded('plan', fn () => [
+                'requests' => $this->resource->requestLimit(),
+                'domains' => $this->resource->domainLimit(),
+                'custom' => $this->resource->hasCustomLimits(),
+            ]),
             'has_config' => $this->gtm_container_id !== null,
             'gtm_container_id' => $this->gtm_container_id,
             'builtin_url' => self::publicUrl($this->builtinHost()),
@@ -57,10 +63,10 @@ class ContainerResource extends JsonResource
         return config('platform.gateway.public_scheme', 'https').'://'.$host.($port ? ':'.$port : '');
     }
 
-    /** This window's requests against the plan limit, for the usage meter. */
+    /** This window's requests against the container's limit, for the usage meter. */
     public static function usage(Container $c): array
     {
-        $limit = (int) ($c->plan?->request_limit ?? 0);
+        $limit = $c->requestLimit();
         $requests = (int) $c->period_requests;
         $graceDays = (int) Settings::get('limits.grace_days');
 

@@ -22,7 +22,7 @@ class DomainLimits
     {
         $now ??= now();
         $c->loadMissing(['plan', 'workspace']);
-        $limit = (int) $c->plan->domain_limit;
+        $limit = $c->domainLimit();
         $custom = $c->domains()->where('kind', 'custom')->orderBy('created_at')->orderBy('id')->get();
         $custom->each(fn (Domain $d) => $d->setRelation('container', $c));
 
@@ -93,6 +93,6 @@ class DomainLimits
     private function notify(Container $c, string $kind, int $count): void
     {
         $recipients = $c->workspace->members()->wherePivotIn('role', ['owner', 'admin', 'developer'])->get();
-        Notification::send($recipients, new DomainLimitNotification($c, $kind, $count, (int) $c->plan->domain_limit, $c->domains_grace_until));
+        Notification::send($recipients, new DomainLimitNotification($c, $kind, $count, $c->domainLimit(), $c->domains_grace_until));
     }
 }

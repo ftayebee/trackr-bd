@@ -24,6 +24,10 @@ class AdminContainerResource extends ContainerResource
                 'plan' => $this->compedPlan?->code,
                 'until' => $this->comped_until,
             ] : null,
+            'limit_overrides' => [
+                'requests' => $this->request_limit_override,
+                'domains' => $this->domain_limit_override,
+            ],
             'period_requests' => (int) ($this->period_requests ?? 0),
             'subscription' => self::$subscription ? (self::$subscription)($this->resource) : null,
         ];

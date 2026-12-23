@@ -37,7 +37,10 @@ const customDomains = computed(() => container.value?.domains?.filter(d => d.kin
 const builtin = computed(() => container.value?.domains?.find(d => d.kind === 'builtin'))
 // The API decides scheme and port (https in production, http://…:8780 on the local gateway).
 const serverUrl = computed(() => container.value?.server_url ?? '')
-const canAddDomain = computed(() => auth.canManageInfra && customDomains.value.length < (container.value?.plan?.domain_limit ?? 0))
+const canAddDomain = computed(() => auth.canManageInfra && customDomains.value.length < domainLimit.value)
+const domainLimit = computed(() => container.value?.limits?.domains ?? container.value?.plan?.domain_limit ?? 0)
+// Where the domain limit comes from, for the labels: this container's own (an admin set it) or its plan.
+const limitSource = computed(() => (container.value?.limits?.custom ? 'this container' : container.value?.plan?.name))
 
 function onDomainUpdated(d: Domain) {
   const list = container.value?.domains
@@ -189,13 +192,13 @@ async function toggleStep(step: ManualStep, done: boolean) {
         <section aria-labelledby="domains-h" class="min-w-0">
           <div class="flex items-center justify-between">
             <h2 id="domains-h" class="font-display text-xl font-semibold">Domains</h2>
-            <span class="text-xs text-faint">{{ customDomains.length }} / {{ container.plan?.domain_limit }} custom on {{ container.plan?.name }}</span>
+            <span class="text-xs text-faint">{{ customDomains.length }} / {{ domainLimit }} custom on {{ limitSource }}</span>
           </div>
           <div class="mt-4 space-y-3">
             <div v-if="container.domains_grace_until" class="rounded-lg border border-warn/30 bg-warn/5 px-4 py-3 text-sm">
-              This container has more custom domains than {{ container.plan?.name }} includes ({{ container.plan?.domain_limit }}).
-              <template v-if="new Date(container.domains_grace_until) > new Date()">All keep working until {{ fmtDate(container.domains_grace_until) }}; after that only the oldest {{ container.plan?.domain_limit }} stay connected.</template>
-              <template v-else>Only the oldest {{ container.plan?.domain_limit }} are connected.</template>
+              This container has more custom domains than {{ limitSource }} includes ({{ domainLimit }}).
+              <template v-if="new Date(container.domains_grace_until) > new Date()">All keep working until {{ fmtDate(container.domains_grace_until) }}; after that only the oldest {{ domainLimit }} stay connected.</template>
+              <template v-else>Only the oldest {{ domainLimit }} are connected.</template>
               Upgrade or remove domains to change this.
             </div>
             <AppDomainPanel v-for="d in customDomains" :key="d.id" :domain="d" :can-manage="auth.canManageInfra" @updated="onDomainUpdated" @removed="onDomainRemoved" />
@@ -212,7 +215,7 @@ async function toggleStep(step: ManualStep, done: boolean) {
             <button v-else-if="canAddDomain" class="flex w-full items-center justify-center gap-2 rounded-[14px] border border-dashed border-line-2 px-5 py-5 text-sm text-muted transition hover:border-signal hover:text-signal" @click="showAdd = true">
               + Add custom domain
             </button>
-            <p v-else-if="auth.canManageInfra && customDomains.length" class="text-xs text-faint">Your plan's domain limit is reached.</p>
+            <p v-else-if="auth.canManageInfra && customDomains.length" class="text-xs text-faint">The domain limit is reached.</p>
 
             <AppDomainPanel v-if="builtin" :domain="builtin" :can-manage="false" />
           </div>

@@ -63,6 +63,8 @@ export interface Domain {
 
 export interface Container {
   usage?: Usage
+  /** The limits that apply: an admin's custom limits where set, else the plan's. */
+  limits?: { requests: number, domains: number, custom: boolean }
   id: string
   public_id: string
   workspace_id: string

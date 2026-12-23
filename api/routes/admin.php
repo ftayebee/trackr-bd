@@ -55,6 +55,7 @@ Route::controller(ContainerAdminController::class)->prefix('containers')->group(
     Route::delete('{container}', 'destroy');
     Route::post('{container}/comp', 'comp');
     Route::delete('{container}/comp', 'removeComp');
+    Route::put('{container}/limits', 'limits');
 });
 
 Route::controller(DomainAdminController::class)->prefix('domains')->group(function () {

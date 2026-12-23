@@ -33,7 +33,7 @@ class LimitEvaluator
 
         $requests = (int) DB::table('usage_hourly')->where('container_id', $c->id)
             ->where('hour', '>=', $start)->where('hour', '<', $end)->sum('requests');
-        $limit = max(1, (int) $c->plan->request_limit);
+        $limit = max(1, $c->requestLimit());
         $percent = $requests / $limit * 100;
 
         $warn = (int) Settings::get('limits.warn_percent');

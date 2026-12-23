@@ -90,6 +90,8 @@ export type { AuditEntry }
 export interface AdminContainer extends Container {
   workspace?: { id: string, name: string, suspended: boolean }
   comp: { plan: string, until: string | null } | null
+  /** Custom limits set by an admin; null means the plan's. */
+  limit_overrides: { requests: number | null, domains: number | null }
   subscription?: AdminSubscription | null
   period_requests: number
   subscription: Record<string, any> | null

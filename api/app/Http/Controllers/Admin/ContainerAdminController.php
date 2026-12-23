@@ -10,6 +10,7 @@ use App\Models\Container;
 use App\Models\Plan;
 use App\Services\Billing\SubscriptionManager;
 use App\Services\DomainLimits;
+use App\Services\Gateway\GatewayRoutes;
 use App\Services\Usage\LimitEvaluator;
 use App\Support\AdminAudit;
 use Illuminate\Http\Request;
@@ -141,6 +142,34 @@ class ContainerAdminController extends Controller
             app(LimitEvaluator::class)->evaluate($container->fresh());
             app(DomainLimits::class)->check($container->fresh());
             AdminAudit::record('container.comp_removed', $container, $container->workspace);
+        }
+
+        return $this->resource($container);
+    }
+
+    /**
+     * Custom limits for this container over its plan's: monthly requests and custom domains. Null (or empty) puts a
+     * limit back to the plan's. They stay through plan changes until an admin clears them.
+     */
+    public function limits(Request $request, Container $container)
+    {
+        $data = $request->validate([
+            'request_limit' => ['present', 'nullable', 'integer', 'min:1', 'max:1000000000'],
+            'domain_limit' => ['present', 'nullable', 'integer', 'min:0', 'max:1000'],
+        ]);
+        $before = ['requests' => $container->request_limit_override, 'domains' => $container->domain_limit_override];
+        $container->forceFill([
+            'request_limit_override' => $data['request_limit'],
+            'domain_limit_override' => $data['domain_limit'],
+        ])->save();
+
+        if ($container->wasChanged(['request_limit_override', 'domain_limit_override'])) {
+            app(LimitEvaluator::class)->evaluate($container->fresh());
+            app(DomainLimits::class)->check($container->fresh());
+            app(GatewayRoutes::class)->publishContainer($container->fresh());
+            AdminAudit::record('container.limits_changed', $container, $container->workspace, [
+                'before' => $before, 'after' => ['requests' => $data['request_limit'], 'domains' => $data['domain_limit']],
+            ]);
         }
 
         return $this->resource($container);

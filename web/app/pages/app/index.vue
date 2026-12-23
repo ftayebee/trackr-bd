@@ -101,7 +101,7 @@ onMounted(() => { if (auth.user?.intended_plan) auth.fetchMe() })
         <p class="mono truncate text-xs text-muted">{{ c.gtm_container_id ?? 'No config yet' }}</p>
         <p class="text-sm text-muted"><span class="md:hidden">Custom domains: </span>{{ c.domains_count ?? 0 }}</p>
         <AppUsageMeter v-if="c.usage" :usage="c.usage" compact />
-        <p v-else class="text-xs text-faint">{{ fmtNumber(c.plan?.request_limit ?? 0) }} / month</p>
+        <p v-else class="text-xs text-faint">{{ fmtNumber(c.limits?.requests ?? c.plan?.request_limit ?? 0) }} / month</p>
       </div>
     </div>
   </div>

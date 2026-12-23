@@ -9,6 +9,9 @@ use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\DomainLimits;
+use App\Services\Usage\LimitEvaluator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -93,6 +96,59 @@ class ContainersAdminTest extends TestCase
         $this->assertSoftDeleted($c);
         Queue::assertPushed(DeprovisionContainerJob::class);
         $this->assertSame(1, AuditLog::where('action', 'container.deleted')->count());
+    }
+
+    public function test_custom_limits_keep_a_container_on_free_with_higher_limits_and_clear_back_to_the_plan(): void
+    {
+        Notification::fake();
+        $c = $this->container(ContainerStatus::Running);
+        Plan::where('code', 'free')->update(['request_limit' => 15_000, 'domain_limit' => 1]);
+        foreach (['a.shop.test', 'b.shop.test'] as $host) {
+            $c->domains()->create(['host' => $host, 'kind' => 'custom', 'expected_target' => 'eu.trk.test', 'status' => 'active']);
+        }
+        DB::table('usage_hourly')->insert(['container_id' => $c->id, 'hour' => now()->startOfHour(), 'requests' => 20_000]);
+        app(LimitEvaluator::class)->evaluate($c->fresh());
+        app(DomainLimits::class)->check($c->fresh());
+        $this->assertNotSame('ok', $c->fresh()->limit_state, '20k of 15k is over the Free limit');
+        $this->assertNotNull($c->fresh()->domains_grace_until, 'two domains on a one-domain plan');
+
+        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", ['request_limit' => 50_000, 'domain_limit' => 2])->assertOk()
+            ->assertJsonPath('data.plan.code', 'free')
+            ->assertJsonPath('data.limits', ['requests' => 50_000, 'domains' => 2, 'custom' => true])
+            ->assertJsonPath('data.limit_overrides', ['requests' => 50_000, 'domains' => 2])
+            ->assertJsonPath('data.usage.limit', 50_000)
+            ->assertJsonPath('data.usage.percent', 40);
+        $c->refresh();
+        $this->assertSame('ok', $c->limit_state);
+        $this->assertNull($c->domains_grace_until);
+        $this->assertSame(['requests' => null, 'domains' => null], AuditLog::where('action', 'container.limits_changed')->sole()->properties['before']);
+
+        // Only one limit custom: the other is the plan's.
+        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", ['request_limit' => null, 'domain_limit' => 2])->assertOk()
+            ->assertJsonPath('data.limits', ['requests' => 15_000, 'domains' => 2, 'custom' => true]);
+        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", ['request_limit' => null, 'domain_limit' => null])->assertOk()
+            ->assertJsonPath('data.limits', ['requests' => 15_000, 'domains' => 1, 'custom' => false]);
+        $this->assertNotSame('ok', $c->fresh()->limit_state);
+        $this->assertNotNull($c->fresh()->domains_grace_until);
+
+        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", ['request_limit' => 0, 'domain_limit' => -1])->assertUnprocessable()
+            ->assertJsonValidationErrors(['request_limit', 'domain_limit']);
+        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", [])->assertUnprocessable();
+    }
+
+    public function test_a_customer_can_add_domains_up_to_the_custom_limit(): void
+    {
+        [$owner, $ws] = $this->userWithWorkspace();
+        $c = $this->makeContainer($ws);
+        Plan::where('code', 'free')->update(['domain_limit' => 1]);
+        $c->domains()->create(['host' => 'a.shop.test', 'kind' => 'custom', 'expected_target' => 'eu.trk.test', 'status' => 'active']);
+        $c->forceFill(['domain_limit_override' => 2])->save();
+
+        $this->actingAs($owner);
+        $this->getJson("/api/v1/containers/{$c->id}")->assertOk()->assertJsonPath('data.limits.domains', 2);
+        $this->postJson("/api/v1/containers/{$c->id}/domains", ['host' => 'track.example.com'])->assertSuccessful();
+        $this->postJson("/api/v1/containers/{$c->id}/domains", ['host' => 'track2.example.com'])->assertUnprocessable()
+            ->assertJsonPath('errors.host.0', 'This container allows 2 custom domains per container.');
     }
 
     public function test_comp_sets_plan_and_until(): void
