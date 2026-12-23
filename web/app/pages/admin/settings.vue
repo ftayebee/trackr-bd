@@ -12,6 +12,7 @@ interface SettingsData {
   defaults: { region: string, plan: string }
   limits: { warn_percent: number, warn2_percent: number, block_percent: number, grace_days: number }
   maintenance: { enabled: boolean, message: string }
+  tracking: { gtm_id: string, gtm_server_url: string, meta_pixel_id: string, google_ads_id: string }
   mail: { host: string, port: number, username: string, password: Secret, encryption: string, from_address: string, from_name: string }
   billing: {
     last_sync_at: string
@@ -67,7 +68,7 @@ async function save(section: string, body: Record<string, any>) {
   try {
     set((await api<{ data: SettingsData }>('/api/v1/admin/settings', { method: 'PATCH', body })).data)
     toast.ok('Settings saved')
-    if (['maintenance', 'signup', 'company', 'billing'].includes(section)) platform.load(true)
+    if (['maintenance', 'signup', 'company', 'billing', 'tracking'].includes(section)) platform.load(true)
   } catch (e) {
     const err = toApiError(e)
     errors.value = err.errors
@@ -97,6 +98,16 @@ function saveBilling() {
 }
 function saveSignup() {
   save('signup', { signup: { open: data.value!.signup.open, require_verification: data.value!.signup.require_verification, allowed_domains: domainsText.value.split(/[\s,]+/).filter(Boolean) } })
+}
+function saveTracking() {
+  const t = data.value!.tracking
+  const clean = (v: string) => v.trim()
+  save('tracking', { tracking: {
+    gtm_id: clean(t.gtm_id).toUpperCase(),
+    gtm_server_url: clean(t.gtm_server_url),
+    meta_pixel_id: clean(t.meta_pixel_id),
+    google_ads_id: clean(t.google_ads_id).toUpperCase(),
+  } })
 }
 function saveMail() {
   const { password: _p, ...mail } = data.value!.mail
@@ -200,6 +211,26 @@ const err = (k: string) => errors.value[k]
           <textarea id="s-maint" v-model="data.maintenance.message" rows="2" class="input mt-1.5 w-full" placeholder="Planned maintenance on the EU region, 02:00–02:30 UTC." />
         </UiField>
         <button class="btn-ghost mt-4" :disabled="saving === 'maintenance'" @click="save('maintenance', { maintenance: data.maintenance })">Save banner</button>
+      </section>
+
+      <section class="card p-6" data-testid="tracking-settings">
+        <h2 class="font-display text-lg font-semibold">Tracking tags</h2>
+        <p class="mt-1 text-sm text-muted">trackr.bd's own marketing tags. They load on the website, sign-up and dashboard, never on the admin panel. Leave an ID empty to turn that tag off. If your GTM container already fires the Meta Pixel or Google Ads tag, leave that one empty here so events are not counted twice.</p>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <UiField id="s-gtm" label="Google Tag Manager container ID" hint="The web container, e.g. GTM-ABC1234." :error="err('tracking.gtm_id')">
+            <input id="s-gtm" v-model="data.tracking.gtm_id" class="input mono mt-1.5 w-full" placeholder="GTM-XXXXXXX" autocomplete="off" spellcheck="false">
+          </UiField>
+          <UiField id="s-gtm-url" label="Load GTM from (optional)" hint="A server container on our own domain, e.g. https://data.trackr.bd. Empty loads gtm.js from Google." :error="err('tracking.gtm_server_url')">
+            <input id="s-gtm-url" v-model="data.tracking.gtm_server_url" type="url" class="input mono mt-1.5 w-full" placeholder="https://data.trackr.bd" autocomplete="off" spellcheck="false">
+          </UiField>
+          <UiField id="s-pixel" label="Meta Pixel ID" hint="The number from Events Manager → Data sources." :error="err('tracking.meta_pixel_id')">
+            <input id="s-pixel" v-model="data.tracking.meta_pixel_id" inputmode="numeric" class="input mono mt-1.5 w-full" placeholder="123456789012345" autocomplete="off" spellcheck="false">
+          </UiField>
+          <UiField id="s-ads" label="Google Ads tag ID" hint="From Google Ads → Tools → Google tag, e.g. AW-123456789." :error="err('tracking.google_ads_id')">
+            <input id="s-ads" v-model="data.tracking.google_ads_id" class="input mono mt-1.5 w-full" placeholder="AW-XXXXXXXXX" autocomplete="off" spellcheck="false">
+          </UiField>
+        </div>
+        <button class="btn-ghost mt-4" :disabled="saving === 'tracking'" @click="saveTracking">Save tracking tags</button>
       </section>
 
       <section class="card p-6">

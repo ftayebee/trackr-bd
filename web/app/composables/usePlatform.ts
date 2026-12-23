@@ -8,6 +8,16 @@ export interface PlatformInfo {
   bdt_per_usd: number
   /** Whether USD is offered, and the taka billing periods on offer with their discounts. */
   billing?: { usd: boolean, periods: PeriodInfo[] }
+  /** trackr.bd's own marketing tags (Settings → Tracking tags); null = not loaded. */
+  tracking?: TrackingIds
+}
+
+export interface TrackingIds {
+  gtm_id: string | null
+  /** Where gtm.js loads from instead of Google, e.g. https://data.trackr.bd. */
+  gtm_server_url: string | null
+  meta_pixel_id: string | null
+  google_ads_id: string | null
 }
 
 /** Public platform facts (maintenance banner, sign-up open), fetched once per page load. */
