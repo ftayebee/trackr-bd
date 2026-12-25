@@ -367,3 +367,36 @@ func TestRouteRoleDecodes(t *testing.T) {
 		t.Fatalf("role = %q, err %v", r.Role, err)
 	}
 }
+
+// Stape's templates build a URL from these headers and post conversion data to it, so a
+// visitor must not be able to set them. GTM's own preview header has to survive.
+func TestVisitorCannotSendStapeContainerHeaders(t *testing.T) {
+	var got http.Header
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Clone()
+	}))
+	t.Cleanup(up.Close)
+	h, _ := setup(t, routes.Route{Container: "qqmc59sw", State: "running", Upstream: strings.TrimPrefix(up.URL, "http://")})
+
+	req := httptest.NewRequest(http.MethodPost, "/data", nil)
+	req.Host = host
+	blocked := []string{"x-gtm-identifier", "x-gtm-default-domain", "x-gtm-api-key"}
+	for _, k := range blocked {
+		req.Header.Add(k, "attacker.example")
+		req.Header.Add(k, "second.example")
+	}
+	req.Header.Set("X-Gtm-Server-Preview", "preview-token")
+	h.ServeHTTP(httptest.NewRecorder(), req)
+
+	if got == nil {
+		t.Fatal("request never reached the container")
+	}
+	for _, k := range blocked {
+		if v := got.Values(k); len(v) != 0 {
+			t.Errorf("%s reached the container: %q", k, v)
+		}
+	}
+	if v := got.Get("X-Gtm-Server-Preview"); v != "preview-token" {
+		t.Errorf("X-Gtm-Server-Preview = %q, want it passed through", v)
+	}
+}

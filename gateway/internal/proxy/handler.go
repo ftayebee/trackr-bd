@@ -26,6 +26,10 @@ type Lookuper interface {
 
 const requestIDHeader = "X-Gw-Request-Id"
 
+// containerHeaders are set by Stape's own edge, never by a visitor. Templates written for
+// Stape send conversion data to the host these name, so they are dropped from requests.
+var containerHeaders = []string{"X-Gtm-Identifier", "X-Gtm-Default-Domain", "X-Gtm-Api-Key"}
+
 type ctxKey struct{}
 
 type target struct {
@@ -74,6 +78,9 @@ func NewWithOptions(t Lookuper, log *slog.Logger, opts Options) http.Handler {
 			pr.SetURL(tg.upstream)
 			pr.SetXForwarded()
 			pr.Out.Host = pr.In.Host // sGTM sets first-party cookies for the host the browser used
+			for _, k := range containerHeaders {
+				pr.Out.Header.Del(k)
+			}
 			pr.Out.Header.Set(requestIDHeader, tg.requestID)
 		},
 		FlushInterval: -1,
