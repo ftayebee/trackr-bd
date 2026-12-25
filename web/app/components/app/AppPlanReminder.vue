@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { catalogFromApi, type ApiPlan, type CatalogPrices } from '~/data/landing/plans'
-import { intentSummary, offeredIntent, upgradeQuery, type PlanIntent } from '~/utils/plan-intent'
+import { intentSummary, offeredIntent, payPath, type PlanIntent } from '~/utils/plan-intent'
 
 /**
- * The plan picked on the pricing table and not paid for yet. The container stays on Free meanwhile;
+ * The plan picked on the pricing table and not paid for yet. The account stays on Free meanwhile;
  * this offers to finish paying, or to stay on Free (which ends the reminder).
  */
 const props = defineProps<{ intent: PlanIntent, firstContainerId: string | null }>()
@@ -24,9 +24,7 @@ const chosen = computed(() => {
   return intentSummary(offeredIntent(props.intent, billing), catalog.value, billing?.periods) ?? props.intent.plan
 })
 const planName = computed(() => chosen.value.split(' · ')[0])
-const payNow = computed(() => (props.firstContainerId
-  ? { path: `/app/containers/${props.firstContainerId}`, query: upgradeQuery(props.intent) }
-  : '/app/containers/new'))
+const payNow = computed(() => (props.firstContainerId ? payPath(props.intent) : '/app/containers/new'))
 
 async function stayOnFree() {
   busy.value = true
@@ -43,7 +41,7 @@ async function stayOnFree() {
       <p class="font-display font-semibold">Finish paying for {{ planName }}</p>
       <p class="mt-1 text-sm text-muted">
         You chose <strong class="text-fg">{{ chosen }}</strong>.
-        <template v-if="firstContainerId">Your container is on Free until you pay.</template>
+        <template v-if="firstContainerId">Your account is on Free until you pay.</template>
         <template v-else>Create your container first; you'll pay right after.</template>
       </p>
     </div>

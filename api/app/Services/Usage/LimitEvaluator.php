@@ -3,6 +3,7 @@
 namespace App\Services\Usage;
 
 use App\Models\Container;
+use App\Models\Workspace;
 use App\Notifications\UsageLimitNotification;
 use App\Support\PlatformEvents;
 use App\Support\Settings;
@@ -11,29 +12,38 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Sets a container's limit_state from its requests this window. Free blocks at the block
- * threshold; paid and comped containers get a grace period first. Blocking is always soft
- * and lifts on upgrade or at the next window. Saving limit_state republishes the route.
+ * Sets an account's limit_state from the requests of all its containers this window: requests are one pool per
+ * workspace. Free blocks at the block threshold; paid and comped accounts get a grace period first. Blocking is
+ * always soft and lifts on upgrade or at the next window. Every container gets the account's state, and saving it
+ * republishes the container's route.
  */
 class LimitEvaluator
 {
     public const RANK = ['ok' => 0, 'warn_80' => 1, 'warn_100' => 2, 'grace' => 3, 'blocked' => 4];
 
-    public function evaluate(Container $c, ?CarbonInterface $now = null): void
+    /** A container is evaluated as part of its account. */
+    public function evaluate(Workspace|Container $subject, ?CarbonInterface $now = null): void
     {
         $now ??= now();
-        $c->loadMissing(['plan', 'workspace']);
-        [$start, $end] = UsageWindow::for($c, $now);
+        $w = $subject instanceof Container ? $subject->workspace()->first() : $subject;
+        if (! $w) {
+            return;
+        }
+        $w->loadMissing('plan');
+        [$start, $end] = UsageWindow::for($w, $now);
 
-        $previous = (string) $c->limit_state;
-        if (! $c->period_started_at || ! $c->period_started_at->eq($start)) {
+        $previous = (string) $w->limit_state;
+        if (! $w->period_started_at || ! $w->period_started_at->eq($start)) {
             $previous = 'ok';
-            $c->grace_started_at = null;
+            $w->grace_started_at = null;
         }
 
-        $requests = (int) DB::table('usage_hourly')->where('container_id', $c->id)
-            ->where('hour', '>=', $start)->where('hour', '<', $end)->sum('requests');
-        $limit = max(1, $c->requestLimit());
+        $containers = $w->containers()->get();
+        $byContainer = DB::table('usage_hourly')->whereIn('container_id', $containers->pluck('id'))
+            ->where('hour', '>=', $start)->where('hour', '<', $end)
+            ->groupBy('container_id')->selectRaw('container_id, SUM(requests) as requests')->pluck('requests', 'container_id');
+        $requests = (int) $byContainer->sum();
+        $limit = max(1, $w->requestLimit());
         $percent = $requests / $limit * 100;
 
         $warn = (int) Settings::get('limits.warn_percent');
@@ -42,50 +52,57 @@ class LimitEvaluator
         $graceDays = (int) Settings::get('limits.grace_days');
 
         $state = match (true) {
-            $percent >= $block => $this->overLimit($c, $now, $graceDays),
+            $percent >= $block => $this->overLimit($w, $now, $graceDays),
             $percent >= $warn2 => 'warn_100',
             $percent >= $warn => 'warn_80',
             default => 'ok',
         };
         if ($state !== 'grace' && $state !== 'blocked') {
-            $c->grace_started_at = null;
+            $w->grace_started_at = null;
         }
 
-        $c->forceFill([
+        $w->forceFill([
             'period_started_at' => $start,
             'period_ends_at' => $end,
             'period_requests' => $requests,
             'limit_state' => $state,
         ])->save();
+        foreach ($containers as $c) {
+            $c->forceFill([
+                'period_started_at' => $start,
+                'period_ends_at' => $end,
+                'period_requests' => (int) ($byContainer[$c->id] ?? 0),
+                'limit_state' => $state,
+            ])->save();
+        }
 
         if (self::RANK[$state] > (self::RANK[$previous] ?? 0)) {
-            $this->notify($c, $state, (int) floor($percent), $end, $graceDays);
+            $this->notify($w, $state, (int) floor($percent), $end, $graceDays);
         }
     }
 
-    private function overLimit(Container $c, CarbonInterface $now, int $graceDays): string
+    private function overLimit(Workspace $w, CarbonInterface $now, int $graceDays): string
     {
-        $free = $c->plan->isFree() && ! $c->comped_plan_id;
+        $free = $w->plan->isFree() && ! $w->comped_plan_id;
         if ($free) {
             return 'blocked';
         }
-        $c->grace_started_at ??= $now;
+        $w->grace_started_at ??= $now;
 
-        return $c->grace_started_at->copy()->addDays($graceDays)->lte($now) ? 'blocked' : 'grace';
+        return $w->grace_started_at->copy()->addDays($graceDays)->lte($now) ? 'blocked' : 'grace';
     }
 
-    private function notify(Container $c, string $state, int $percent, CarbonInterface $windowEnd, int $graceDays): void
+    private function notify(Workspace $w, string $state, int $percent, CarbonInterface $windowEnd, int $graceDays): void
     {
-        $graceEnds = $state === 'grace' ? $c->grace_started_at->copy()->addDays($graceDays) : null;
-        $recipients = $c->workspace->members()->wherePivotIn('role', ['owner', 'admin', 'developer'])->get();
-        Notification::send($recipients, new UsageLimitNotification($c, $state, $percent, $windowEnd, $graceEnds));
+        $graceEnds = $state === 'grace' ? $w->grace_started_at->copy()->addDays($graceDays) : null;
+        $recipients = $w->members()->wherePivotIn('role', ['owner', 'admin', 'developer'])->get();
+        Notification::send($recipients, new UsageLimitNotification($w, $state, $percent, $windowEnd, $graceEnds));
 
         if ($state === 'blocked') {
             PlatformEvents::fire('usage.blocked', [
-                'workspace' => $c->workspace->name,
-                'container' => $c->name,
+                'workspace' => $w->name,
                 'percent' => $percent,
-                'summary' => "{$c->workspace->name} / {$c->name} is blocked at {$percent}% of {$c->plan->name}'s monthly requests.",
+                'summary' => "{$w->name} is blocked at {$percent}% of {$w->plan->name}'s monthly requests.",
             ]);
         }
     }

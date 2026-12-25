@@ -8,8 +8,10 @@ export interface PlanInfo {
   /** Product name, the same in every language. The blurb is per language: plans.blurbs.<code>. */
   name: string
   requests: number
-  /** Custom domains per container (plans are per container). */
+  /** Custom domains per container. */
   domains: number
+  /** Containers the plan covers (a plan is per account); null: unlimited. */
+  containers?: number | null
   logsDays: number | null
   /** Monthly list price in whole taka, the headline price (the seeder's price_bdt_month, which is in poisha). Longer
    * periods are worked out from it (utils/billing-periods). */
@@ -39,6 +41,7 @@ export interface ApiPlan {
   name: string
   request_limit: number
   domain_limit: number
+  container_limit?: number | null
   log_retention_days: number | null
   replicas: number
   features?: string[]
@@ -57,6 +60,7 @@ export function planFromApi(p: ApiPlan): PlanInfo {
     name: p.name,
     requests: p.request_limit,
     domains: p.domain_limit,
+    containers: p.container_limit ?? null,
     logsDays: p.log_retention_days || null,
     bdtMonth: p.bdt?.month ?? 0,
     usdMonth: month ?? 0,
@@ -80,10 +84,10 @@ export function catalogFromApi(list: ApiPlan[]): CatalogPrices {
 
 // Limits and prices mirror api/database/seeders/CatalogSeeder.php (tests/unit/plans-price.test.ts checks them).
 export const PLANS: PlanInfo[] = [
-  { code: 'free', name: 'Free', requests: 15_000, domains: 1, logsDays: null, bdtMonth: 0, usdMonth: 0, usdYear: 0 },
-  { code: 'pro', name: 'Pro', requests: 500_000, domains: 1, logsDays: 3, bdtMonth: 899, usdMonth: 9, usdYear: 90 },
-  { code: 'plus', name: 'Plus', requests: 1_500_000, domains: 3, logsDays: 7, bdtMonth: 1_499, usdMonth: 19, usdYear: 190, featured: true },
-  { code: 'business', name: 'Business', requests: 5_000_000, domains: 5, logsDays: 30, bdtMonth: 4_499, usdMonth: 49, usdYear: 490 },
+  { code: 'free', name: 'Free', requests: 15_000, domains: 1, containers: 1, logsDays: null, bdtMonth: 0, usdMonth: 0, usdYear: 0 },
+  { code: 'pro', name: 'Pro', requests: 500_000, domains: 1, containers: 2, logsDays: 3, bdtMonth: 899, usdMonth: 9, usdYear: 90 },
+  { code: 'plus', name: 'Plus', requests: 1_500_000, domains: 3, containers: 3, logsDays: 7, bdtMonth: 1_499, usdMonth: 19, usdYear: 190, featured: true },
+  { code: 'business', name: 'Business', requests: 5_000_000, domains: 5, containers: 5, logsDays: 30, bdtMonth: 4_499, usdMonth: 49, usdYear: 490 },
 ]
 
 /** Not a plan you can buy: a card with a starting price and a contact link. */

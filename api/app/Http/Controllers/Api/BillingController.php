@@ -5,13 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PlanResource;
 use App\Models\AuditLog;
-use App\Models\Container;
 use App\Models\GatewaySubscription;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Workspace;
-use App\Services\Billing\ContainerPlans;
 use App\Services\Billing\SubscriptionManager;
+use App\Services\Billing\WorkspacePlans;
 use App\Services\Payments\GatewayException;
 use App\Services\Payments\GatewayRegistry;
 use App\Services\Payments\Gateways\StripeGateway;
@@ -25,8 +24,8 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Paddle\Exceptions\PaddleException;
 
 /**
- * A container's plan and subscription. Anyone in the workspace can see it; Owner and Billing
- * members change it. These routes stay open while a workspace is suspended, so it can pay.
+ * The account's plan and subscription: one plan covers every container in the workspace. Anyone in the
+ * workspace can see it; Owner and Billing members change it. These routes stay open while a workspace is suspended, so it can pay.
  */
 class BillingController extends Controller
 {
@@ -36,153 +35,169 @@ class BillingController extends Controller
         private readonly GatewayRegistry $gateways,
     ) {}
 
-    public function show(Request $request, Container $container)
+    public function show(Request $request, Workspace $workspace)
     {
-        $this->authorize('view', $container);
+        $this->authorize('view', $workspace);
 
-        return response()->json($this->state($request, $container));
+        return response()->json($this->state($request, $workspace));
     }
 
-    public function checkout(Request $request, Container $container)
+    public function checkout(Request $request, Workspace $workspace)
     {
-        $this->authorize('manageBilling', $container);
+        $this->authorize('manageBilling', $workspace);
         $data = $request->validate(['gateway' => ['nullable', 'string', Rule::in(array_keys(GatewayRegistry::DRIVERS))]]);
         $gateway = $data['gateway'] ?? 'paddle';
-        if ($container->liveSubscription() || $container->gatewaySubscription()) {
-            return response()->json(['error' => 'already_subscribed', 'message' => 'This container already has a subscription. Change its plan instead.'], 409);
+        if ($workspace->isPaying()) {
+            return response()->json(['error' => 'already_subscribed', 'message' => 'Your account already has a subscription. Change its plan instead.'], 409);
         }
         if (! $this->offered($gateway)) {
             throw ValidationException::withMessages(['gateway' => 'This payment method is not available.']);
         }
         if ($gateway === 'paddle') {
-            [$plan, $interval] = $this->validated($request, requireInterval: true, intervals: BillingPeriods::USD, container: $container);
+            [$plan, $interval] = $this->validated($request, requireInterval: true, intervals: BillingPeriods::USD, workspace: $workspace);
 
-            return $this->paddle(fn () => response()->json($this->subscriptions->checkout($container->load('workspace.owner'), $plan, $interval)));
+            return $this->paddle(fn () => response()->json($this->subscriptions->checkout($workspace->load('owner'), $plan, $interval)));
         }
 
         $plan = Plan::where('code', $request->validate(['plan' => ['required', 'string', Rule::exists('plans', 'code')]])['plan'])->firstOrFail();
-        $this->ensureChoosable($plan, $container);
+        $this->ensureChoosable($plan, $workspace);
         $intervals = $this->gateways->get($gateway)->currency() === 'BDT' ? BillingPeriods::enabled() : BillingPeriods::USD;
         $interval = $request->validate(['interval' => ['required', Rule::in($intervals)]])['interval'];
-        $container->load('workspace.owner');
+        $workspace->load('owner');
 
-        return $this->gateway(function () use ($request, $container, $plan, $interval, $gateway) {
+        return $this->gateway(function () use ($request, $workspace, $plan, $interval, $gateway) {
             $url = $gateway === 'stripe'
-                ? $this->local->checkoutStripe($container, $plan, $interval, $container->workspace->billingEmail())
-                : $this->local->checkoutTaka($container, $plan, $interval, $gateway, $this->payer($request, $container->workspace));
-            AuditLog::record('subscription.checkout_started', $container, $container->workspace, ['plan' => $plan->code, 'interval' => $interval, 'gateway' => $gateway]);
+                ? $this->local->checkoutStripe($workspace, $plan, $interval, $workspace->billingEmail())
+                : $this->local->checkoutTaka($workspace, $plan, $interval, $gateway, $this->payer($request, $workspace));
+            AuditLog::record('subscription.checkout_started', $workspace, $workspace, ['plan' => $plan->code, 'interval' => $interval, 'gateway' => $gateway]);
 
             return response()->json(['redirect_url' => $url]);
         });
     }
 
-    public function changePlan(Request $request, Container $container)
+    public function changePlan(Request $request, Workspace $workspace)
     {
-        $this->authorize('manageBilling', $container);
-        $local = $container->gatewaySubscription();
+        $this->authorize('manageBilling', $workspace);
+        $local = $workspace->gatewaySubscription();
         [$plan, $interval] = $this->validated($request, requireInterval: false,
-            intervals: $local?->currency === 'BDT' ? BillingPeriods::enabled() : BillingPeriods::USD, container: $container);
+            intervals: $local?->currency === 'BDT' ? BillingPeriods::enabled() : BillingPeriods::USD, workspace: $workspace);
         if ($local) {
-            return $this->gateway(function () use ($request, $container, $local, $plan, $interval) {
-                $this->changeLocal($local, $container, $plan, $interval);
-                AuditLog::record('subscription.changed', $container, $container->workspace, ['plan' => $plan->code, 'interval' => $interval, 'gateway' => $local->gateway]);
+            return $this->gateway(function () use ($request, $workspace, $local, $plan, $interval) {
+                $this->changeLocal($local, $workspace, $plan, $interval);
+                AuditLog::record('subscription.changed', $workspace, $workspace, ['plan' => $plan->code, 'interval' => $interval, 'gateway' => $local->gateway]);
 
-                return response()->json($this->state($request, $container->refresh()));
+                return response()->json($this->state($request, $workspace->refresh()));
             });
         }
-        $sub = $this->live($container);
+        $sub = $this->live($workspace);
 
-        return $this->paddle(function () use ($request, $container, $sub, $plan, $interval) {
-            $result = $this->subscriptions->change($sub, $container, $plan, $interval);
-            AuditLog::record('subscription.'.$result, $container, $container->workspace, ['plan' => $plan->code, 'interval' => $interval]);
+        return $this->paddle(function () use ($request, $workspace, $sub, $plan, $interval) {
+            $result = $this->subscriptions->change($sub, $workspace, $plan, $interval);
+            AuditLog::record('subscription.'.$result, $workspace, $workspace, ['plan' => $plan->code, 'interval' => $interval]);
 
-            return response()->json($this->state($request, $container->refresh()));
+            return response()->json($this->state($request, $workspace->refresh()));
         });
     }
 
-    public function cancel(Request $request, Container $container)
+    public function cancel(Request $request, Workspace $workspace)
     {
-        $this->authorize('manageBilling', $container);
-        if ($local = $container->gatewaySubscription()) {
-            return $this->setLocalCancel($request, $container, $local, true);
+        $this->authorize('manageBilling', $workspace);
+        if ($local = $workspace->gatewaySubscription()) {
+            return $this->setLocalCancel($request, $workspace, $local, true);
         }
-        $sub = $this->live($container);
+        $sub = $this->live($workspace);
 
-        return $this->paddle(function () use ($request, $container, $sub) {
-            $this->subscriptions->cancel($sub, $container, now: false);
-            AuditLog::record('subscription.cancel_scheduled', $container, $container->workspace);
+        return $this->paddle(function () use ($request, $workspace, $sub) {
+            $this->subscriptions->cancel($sub, $workspace, now: false);
+            AuditLog::record('subscription.cancel_scheduled', $workspace, $workspace);
 
-            return response()->json($this->state($request, $container->refresh()));
+            return response()->json($this->state($request, $workspace->refresh()));
         });
     }
 
-    public function resume(Request $request, Container $container)
+    public function resume(Request $request, Workspace $workspace)
     {
-        $this->authorize('manageBilling', $container);
-        if ($local = $container->gatewaySubscription()) {
+        $this->authorize('manageBilling', $workspace);
+        if ($local = $workspace->gatewaySubscription()) {
             if (! $local->cancel_at_period_end) {
                 throw ValidationException::withMessages(['subscription' => 'There is no scheduled cancellation to undo.']);
             }
 
-            return $this->setLocalCancel($request, $container, $local, false);
+            return $this->setLocalCancel($request, $workspace, $local, false);
         }
-        $sub = $this->live($container);
+        $sub = $this->live($workspace);
 
-        return $this->paddle(function () use ($request, $container, $sub) {
+        return $this->paddle(function () use ($request, $workspace, $sub) {
             $this->subscriptions->undoCancel($sub);
-            AuditLog::record('subscription.cancel_undone', $container, $container->workspace);
+            AuditLog::record('subscription.cancel_undone', $workspace, $workspace);
 
-            return response()->json($this->state($request, $container->refresh()));
+            return response()->json($this->state($request, $workspace->refresh()));
         });
     }
 
-    public function paymentMethodUrl(Container $container)
+    public function paymentMethodUrl(Workspace $workspace)
     {
-        $this->authorize('manageBilling', $container);
-        if ($local = $container->gatewaySubscription()) {
+        $this->authorize('manageBilling', $workspace);
+        if ($local = $workspace->gatewaySubscription()) {
             abort_unless($local->gateway === 'stripe' && $local->external_customer_id, 409, 'Taka payments are made per invoice; there is no saved payment method.');
-            $back = rtrim(config('platform.frontend_url'), '/')."/app/containers/{$container->id}";
+            $back = rtrim(config('platform.frontend_url'), '/').'/app/billing';
 
             return $this->gateway(fn () => response()->json(['url' => app(StripeGateway::class)->portalUrl($local->external_customer_id, $back)]));
         }
-        $sub = $this->live($container);
+        $sub = $this->live($workspace);
 
         return $this->paddle(fn () => response()->json(['url' => $sub->paymentMethodUpdateUrl()]));
     }
 
-    private function state(Request $request, Container $container): array
+    private function state(Request $request, Workspace $workspace): array
     {
-        $container->loadMissing(['plan', 'workspace']);
-        $sub = $container->liveSubscription()?->load('items');
-        $local = $sub ? null : $container->gatewaySubscription();
+        $workspace->loadMissing(['plan', 'compedPlan']);
+        $sub = $workspace->liveSubscription()?->load('items');
+        $local = $sub ? null : $workspace->gatewaySubscription();
+        $containers = $workspace->containers()->orderBy('created_at')->get(['id', 'name', 'period_requests']);
         $price = $sub?->planPrice();
         $scheduled = $sub?->scheduledPrice();
         $cancelAt = $sub?->ends_at?->isFuture() ? $sub->ends_at : null;
 
         return [
-            'plan' => ['code' => $container->plan->code, 'name' => $container->plan->name],
+            'plan' => ['code' => $workspace->plan->code, 'name' => $workspace->plan->name],
+            'limits' => [
+                'requests' => $workspace->requestLimit(),
+                'containers' => $workspace->containerLimit(),
+                'domains_per_container' => $workspace->plan->domain_limit,
+                'custom_requests' => $workspace->request_limit_override !== null,
+            ],
+            // The shared monthly request pool and each container's part of it.
+            'usage' => [
+                'requests' => (int) $workspace->period_requests,
+                'state' => $workspace->limit_state,
+                'window_started_at' => $workspace->period_started_at,
+                'window_ends_at' => $workspace->period_ends_at,
+                'containers' => $containers->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'requests' => (int) $c->period_requests])->all(),
+            ],
+            'containers_count' => $containers->count(),
             'interval' => $price?->interval,
             'status' => $sub?->status,
             'next_billed_at' => $cancelAt ? null : $sub?->next_billed_at,
             'next_amount_cents' => $cancelAt || ! $sub ? null : ($scheduled ?? $price)?->amount_cents,
             'scheduled' => $scheduled ? ['plan' => ['code' => $scheduled->plan->code, 'name' => $scheduled->plan->name], 'interval' => $scheduled->interval, 'at' => $sub->scheduled_for] : null,
             'cancel_at' => $cancelAt,
-            'past_due' => $container->billing_state === 'past_due',
+            'past_due' => $workspace->billing_state === 'past_due',
             'paused_by_suspension' => (bool) $sub?->paused_by_suspension,
-            'comped_until' => $container->comped_plan_id ? $container->comped_until : null,
-            'comped' => $container->comped_plan_id !== null,
-            'can_manage' => $request->user()->can('manageBilling', $container),
+            'comped_until' => $workspace->comped_plan_id ? $workspace->comped_until : null,
+            'comped' => $workspace->comped_plan_id !== null,
+            'can_manage' => $request->user()->can('manageBilling', $workspace),
             'gateway' => $sub ? 'paddle' : $local?->gateway,
             'gateways' => array_map(fn (string $key) => [
                 'key' => $key, 'label' => $this->gateways->get($key)->label(),
                 'currency' => $this->gateways->get($key)->currency(), 'renews' => $this->gateways->get($key)->renews(),
             ], array_values(array_filter([...$this->gateways->enabledFor('USD'), ...$this->gateways->enabledFor('BDT')], $this->offered(...)))),
             'local' => $local ? $this->localState($local) : null,
-            'billing_phone' => $container->workspace->billing_phone,
+            'billing_phone' => $workspace->billing_phone,
             // On sale to everyone, plus custom plans an admin offered to this customer.
-            'available' => Plan::with('activePrices')->availableTo($container->workspace)->orderBy('sort')->get()
+            'available' => Plan::with('activePrices')->availableTo($workspace)->orderBy('sort')->get()
                 ->map(fn (Plan $p) => [
-                    'code' => $p->code, 'name' => $p->name, 'custom' => ! $p->public, 'request_limit' => $p->request_limit, 'domain_limit' => $p->domain_limit,
+                    'code' => $p->code, 'name' => $p->name, 'custom' => ! $p->public, 'request_limit' => $p->request_limit, 'domain_limit' => $p->domain_limit, 'container_limit' => $p->container_limit,
                     'features' => $p->features ?? [], 'prices' => PlanResource::prices($p),
                     'bdt' => collect(BillingPeriods::enabled())->mapWithKeys(fn ($i) => [$i => $p->bdtPrice($i)])->all(), // poisha: what taka checkout charges
                     'bdt_estimate' => BdtPrice::all($p), // whole taka shown beside USD: the admin's taka price, else USD at the display rate
@@ -212,7 +227,7 @@ class BillingController extends Controller
         ];
     }
 
-    private function changeLocal(GatewaySubscription $local, Container $container, Plan $plan, ?string $interval): void
+    private function changeLocal(GatewaySubscription $local, Workspace $workspace, Plan $plan, ?string $interval): void
     {
         if ($local->gateway !== 'stripe') {
             $this->local->scheduleChange($local, $plan, $interval);
@@ -233,21 +248,21 @@ class BillingController extends Controller
         }
         $stripe->changePrice($local, $plan, $interval, $amount);
         $local->update(['plan_id' => $plan->id, 'interval' => $interval, 'amount_minor' => $amount, 'cancel_at_period_end' => false]);
-        app(ContainerPlans::class)->assign($container, $plan, ['comped_plan_id' => null, 'comped_until' => null]);
+        app(WorkspacePlans::class)->assign($workspace, $plan, ['comped_plan_id' => null, 'comped_until' => null]);
     }
 
-    private function setLocalCancel(Request $request, Container $container, GatewaySubscription $local, bool $cancel)
+    private function setLocalCancel(Request $request, Workspace $workspace, GatewaySubscription $local, bool $cancel)
     {
-        return $this->gateway(function () use ($request, $container, $local, $cancel) {
+        return $this->gateway(function () use ($request, $workspace, $local, $cancel) {
             if ($local->gateway === 'stripe') {
                 app(StripeGateway::class)->setCancelAtPeriodEnd($local->external_id, $cancel);
                 $local->update(['cancel_at_period_end' => $cancel]);
             } else {
                 $this->local->cancelAtPeriodEnd($local, $cancel);
             }
-            AuditLog::record($cancel ? 'subscription.cancel_scheduled' : 'subscription.cancel_undone', $container, $container->workspace, ['gateway' => $local->gateway]);
+            AuditLog::record($cancel ? 'subscription.cancel_scheduled' : 'subscription.cancel_undone', $workspace, $workspace, ['gateway' => $local->gateway]);
 
-            return response()->json($this->state($request, $container->refresh()));
+            return response()->json($this->state($request, $workspace->refresh()));
         });
     }
 
@@ -287,14 +302,14 @@ class BillingController extends Controller
      * @param  list<string>  $intervals  the billing periods allowed here
      * @return array{0: Plan, 1: ?string}
      */
-    private function validated(Request $request, bool $requireInterval, array $intervals, Container $container): array
+    private function validated(Request $request, bool $requireInterval, array $intervals, Workspace $workspace): array
     {
         $data = $request->validate([
             'plan' => ['required', 'string', Rule::exists('plans', 'code')],
             'interval' => [$requireInterval ? 'required' : 'required_unless:plan,free', 'nullable', Rule::in($intervals)],
         ]);
         $plan = Plan::where('code', $data['plan'])->firstOrFail();
-        $this->ensureChoosable($plan, $container);
+        $this->ensureChoosable($plan, $workspace);
 
         return [$plan, $data['interval'] ?? null];
     }
@@ -303,18 +318,18 @@ class BillingController extends Controller
      * A plan this customer may choose: on sale, or a custom plan offered to them. Their current plan stays choosable
      * (to change its billing period) even after it is hidden or retired.
      */
-    private function ensureChoosable(Plan $plan, Container $container): void
+    private function ensureChoosable(Plan $plan, Workspace $workspace): void
     {
-        if ($plan->id === $container->plan_id || $plan->isAvailableTo($container->workspace)) {
+        if ($plan->id === $workspace->plan_id || $plan->isAvailableTo($workspace)) {
             return;
         }
         throw ValidationException::withMessages(['plan' => 'This plan is not available.']);
     }
 
-    private function live(Container $container): Subscription
+    private function live(Workspace $workspace): Subscription
     {
-        $sub = $container->liveSubscription();
-        abort_unless($sub, 409, 'This container has no subscription.');
+        $sub = $workspace->liveSubscription();
+        abort_unless($sub, 409, 'Your account has no subscription.');
 
         return $sub->load('items');
     }

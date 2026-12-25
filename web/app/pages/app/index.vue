@@ -94,7 +94,7 @@ onMounted(() => { if (auth.user?.intended_plan) auth.fetchMe() })
             <!-- The name's link covers the whole row; the Upgrade link sits above it. -->
             <NuxtLink :to="`/app/containers/${c.id}`" class="block truncate text-sm font-semibold after:absolute after:inset-0 group-hover:text-signal">{{ c.name }}</NuxtLink>
             <p class="mono truncate text-xs text-faint">{{ c.public_id }} · {{ c.region?.name }} · {{ c.plan?.name }}</p>
-            <NuxtLink v-if="auth.canManageBilling && c.plan?.code === 'free'" :to="{ path: `/app/containers/${c.id}`, query: { upgrade: '1' } }" class="relative z-10 mt-0.5 inline-block text-xs font-medium text-signal hover:underline" data-testid="row-upgrade">Upgrade plan</NuxtLink>
+            <NuxtLink v-if="auth.canManageBilling && c.plan?.code === 'free'" :to="{ path: '/app/billing', query: { upgrade: '1' } }" class="relative z-10 mt-0.5 inline-block text-xs font-medium text-signal hover:underline" data-testid="row-upgrade">Upgrade plan</NuxtLink>
           </div>
         </div>
         <div><UiStatusBadge :status="c.status" /></div>

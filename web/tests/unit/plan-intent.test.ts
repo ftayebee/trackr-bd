@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterSignupPath, firstContainerName, payFirstPath, intentFromQuery, intentSummary, offeredIntent, methodForCurrency, signupLink, upgradeQuery } from '~/utils/plan-intent'
+import { afterSignupPath, firstContainerName, payPath, intentFromQuery, intentSummary, offeredIntent, methodForCurrency, signupLink, upgradeQuery } from '~/utils/plan-intent'
 
 const pro = { plan: 'pro', interval: 'year', currency: 'USD' } as const
 
@@ -56,8 +56,8 @@ describe('paying straight after sign-up', () => {
     expect(firstContainerName('')).toBe('My container')
   })
 
-  it('opens payment for the chosen plan on that container', () => {
-    expect(payFirstPath('abc123', pro)).toEqual({ path: '/app/containers/abc123', query: { upgrade: 'pro', interval: 'year', currency: 'USD' } })
+  it('opens payment for the chosen plan on Billing', () => {
+    expect(payPath(pro)).toEqual({ path: '/app/billing', query: { upgrade: 'pro', interval: 'year', currency: 'USD' } })
   })
 })
 

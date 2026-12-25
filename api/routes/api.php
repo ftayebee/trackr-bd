@@ -67,12 +67,13 @@ Route::prefix('v1')->group(function () {
         Route::post('containers/{container}/api-key', [ContainerController::class, 'rotateApiKey'])->middleware('not_suspended');
         Route::get('containers/{container}/requests', [RequestLogController::class, 'index'])->middleware('throttle:60,1');
 
-        Route::controller(BillingController::class)->prefix('containers/{container}')->group(function () {
-            Route::get('billing', 'show');
+        // The account's plan: one subscription covers every container in the workspace.
+        Route::controller(BillingController::class)->prefix('workspaces/{workspace}/plan')->group(function () {
+            Route::get('/', 'show');
             Route::post('checkout', 'checkout')->middleware('throttle:20,1');
-            Route::post('change-plan', 'changePlan')->middleware('throttle:10,1');
+            Route::post('change', 'changePlan')->middleware('throttle:10,1');
             Route::post('cancel', 'cancel')->middleware('throttle:10,1');
-            Route::post('resume-subscription', 'resume')->middleware('throttle:10,1');
+            Route::post('resume', 'resume')->middleware('throttle:10,1');
             Route::get('payment-method-url', 'paymentMethodUrl')->middleware('throttle:20,1');
         });
 

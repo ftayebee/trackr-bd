@@ -113,6 +113,7 @@ watch(tab, async (t) => {
       </nav>
 
       <AdminAccountCard v-if="tab === 'overview' && customer.owner" :owner="customer.owner" @changed="load" />
+      <AdminAccountPlan v-if="tab === 'overview'" :customer="customer" @updated="(c) => { customer = c }" />
       <section v-if="tab === 'overview'" class="card mt-6 p-6">
         <form class="grid gap-4 sm:grid-cols-3" @submit.prevent="save">
           <UiField id="c-name" label="Name" :error="editErrors.name"><input id="c-name" v-model="edit.name" class="input mt-1.5 w-full"></UiField>
@@ -155,7 +156,7 @@ watch(tab, async (t) => {
               <td class="px-4 py-3"><p class="font-medium">{{ c.name }}</p><p class="mono text-xs text-muted">{{ c.public_id }} · {{ c.region.code }}</p></td>
               <td class="px-4 py-3"><UiStatusBadge :status="c.status" /></td>
               <td class="px-4 py-3">{{ c.plan.name }}</td>
-              <td class="min-w-48 px-4 py-3"><AppUsageMeter v-if="c.usage" :usage="c.usage" compact /><template v-else>{{ fmtNumber(c.period_requests) }} / {{ fmtNumber(c.plan.request_limit) }}</template></td>
+              <td class="px-4 py-3">{{ fmtNumber(c.usage?.container_requests ?? c.period_requests) }}</td>
             </tr>
           </tbody>
         </table>

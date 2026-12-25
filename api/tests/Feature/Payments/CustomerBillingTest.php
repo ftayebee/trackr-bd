@@ -9,6 +9,7 @@ use App\Models\GatewaySubscription;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\BdtPrice;
 use App\Support\Settings;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -49,9 +50,13 @@ class CustomerBillingTest extends TestCase
         ]);
     }
 
+    /** The account's plan endpoints (one plan covers every container in the workspace). */
     private function url(string $path = ''): string
     {
-        return "/api/v1/containers/{$this->container->id}/{$path}";
+        $path = ['billing' => '', 'checkout' => '/checkout', 'change-plan' => '/change', 'cancel' => '/cancel',
+            'resume-subscription' => '/resume', 'payment-method-url' => '/payment-method-url'][ltrim($path, '/')] ?? $path;
+
+        return "/api/v1/workspaces/{$this->container->workspace_id}/plan{$path}";
     }
 
     private function activeTaka(): GatewaySubscription
@@ -89,7 +94,7 @@ class CustomerBillingTest extends TestCase
         $pro = collect($res->json('available'))->firstWhere('code', 'pro');
         // The admin's taka price wins where set (৳2,500 a month); otherwise dollars at the display rate, rounded to ৳10.
         $this->assertSame(2500, $pro['bdt_estimate']['month']);
-        $this->assertSame(\App\Support\BdtPrice::for(\App\Models\Plan::where('code', 'pro')->first(), 'year'), $pro['bdt_estimate']['year']);
+        $this->assertSame(BdtPrice::for(Plan::where('code', 'pro')->first(), 'year'), $pro['bdt_estimate']['year']);
         $this->assertNotNull($pro['bdt_estimate']['year']);
     }
 
@@ -169,7 +174,7 @@ class CustomerBillingTest extends TestCase
         $this->actingAs($dev)->postJson("/api/v1/gateway-invoices/{$invoice->id}/pay", ['gateway' => 'bkash'])->assertForbidden();
     }
 
-    public function test_deleting_container_ends_taka_billing(): void
+    public function test_deleting_a_container_leaves_the_account_billing_alone(): void
     {
         $sub = $this->activeTaka();
         GatewayInvoice::create([
@@ -180,7 +185,8 @@ class CustomerBillingTest extends TestCase
 
         $this->actingAs($this->owner)->deleteJson("/api/v1/containers/{$this->container->id}")->assertSuccessful();
 
-        $this->assertSame('canceled', $sub->refresh()->status);
-        $this->assertSame('void', GatewayInvoice::sole()->status);
+        // The plan is the account's: deleting a container leaves billing alone.
+        $this->assertSame('active', $sub->refresh()->status);
+        $this->assertSame('open', GatewayInvoice::sole()->status);
     }
 }

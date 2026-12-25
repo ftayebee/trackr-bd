@@ -3,7 +3,6 @@
 namespace App\Services\Billing;
 
 use App\Models\BillingAccount;
-use App\Models\Container;
 use App\Models\Workspace;
 use Illuminate\Validation\ValidationException;
 
@@ -37,7 +36,6 @@ class BillingAccounts
     private function paysForOthers(BillingAccount $account, Workspace $workspace): bool
     {
         return Workspace::where('billing_account_id', $account->id)->where('id', '!=', $workspace->id)->exists()
-            || Container::withTrashed()->where('billing_account_id', $account->id)->where('workspace_id', '!=', $workspace->id)->exists()
             || $account->customer()->exists();
     }
 

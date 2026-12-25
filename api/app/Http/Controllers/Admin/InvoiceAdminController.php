@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\AdminTransactionResource;
 use App\Models\BillingAccount;
-use App\Models\Container;
 use App\Models\Plan;
 use App\Models\Transaction;
+use App\Models\Workspace;
 use App\Services\Billing\ManualInvoices;
 use App\Services\Billing\PaddleClient;
 use App\Services\Billing\PaddleException;
@@ -126,7 +126,6 @@ class InvoiceAdminController extends Controller
             'items.*.description' => ['required', 'string', 'max:200'],
             'items.*.amount_cents' => ['required', 'integer', 'min:50', 'max:100000000'],
             'items.*.quantity' => ['nullable', 'integer', 'min:1', 'max:1000'],
-            'container_id' => ['required_if:kind,container_plan', 'nullable', 'uuid'],
             'plan' => ['required_if:kind,container_plan', 'nullable', 'string', Rule::exists('plans', 'code')],
             'interval' => ['required_if:kind,container_plan', 'nullable', Rule::in(BillingPeriods::ALL)],
         ]);
@@ -134,14 +133,11 @@ class InvoiceAdminController extends Controller
         // Paddle not connected: a plan invoice goes out in taka instead; custom one-off lines need Paddle.
         if (! app(GatewayRegistry::class)->enabled('paddle')) {
             if ($data['kind'] !== 'container_plan') {
-                throw ValidationException::withMessages(['kind' => 'One-off charges are billed through Paddle, which is not connected. Use "Invoiced plan for a container" instead.']);
+                throw ValidationException::withMessages(['kind' => 'One-off charges are billed through Paddle, which is not connected. Use "Invoiced plan" instead.']);
             }
-            $container = Container::where('workspace_id', $data['workspace_id'])->find($data['container_id']);
-            if (! $container) {
-                throw ValidationException::withMessages(['container_id' => 'That container is not in this customer\'s workspace.']);
-            }
-            $invoice = app(LocalBilling::class)->issueManual($container, Plan::where('code', $data['plan'])->firstOrFail(), $data['interval'], (int) $data['due_days']);
-            AdminAudit::record('invoice.issued', $invoice, $container->workspace, ['number' => $invoice->number, 'amount_minor' => $invoice->amount_minor, 'currency' => $invoice->currency]);
+            $workspace = Workspace::findOrFail($data['workspace_id']);
+            $invoice = app(LocalBilling::class)->issueManual($workspace, Plan::where('code', $data['plan'])->firstOrFail(), $data['interval'], (int) $data['due_days']);
+            AdminAudit::record('invoice.issued', $invoice, $workspace, ['number' => $invoice->number, 'amount_minor' => $invoice->amount_minor, 'currency' => $invoice->currency]);
 
             return response()->json(['transaction_id' => null, 'checkout_url' => null, 'invoice' => ['id' => $invoice->id, 'number' => $invoice->number]], 201);
         }

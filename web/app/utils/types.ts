@@ -33,7 +33,7 @@ export interface Workspace {
 
 export interface Region { id: number, code: string, name: string, location: string, ingress_host: string }
 export interface PlanPrice { amount_cents: number, price_id: string | null }
-export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, log_retention_days: number, replicas: number, features: string[], prices: { month: PlanPrice | null, year: PlanPrice | null }, bdt?: TakaPrices }
+export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, container_limit?: number | null, log_retention_days: number, replicas: number, features: string[], prices: { month: PlanPrice | null, year: PlanPrice | null }, bdt?: TakaPrices }
 
 export type ContainerStatus = 'awaiting_config' | 'provisioning' | 'running' | 'paused' | 'disabled' | 'error'
 export type DomainStatus = 'pending_dns' | 'dns_mismatch' | 'proxied_detected' | 'caa_blocked' | 'dns_ok' | 'issuing' | 'active' | 'acme_failed' | 'expired_unverified'
@@ -98,7 +98,7 @@ export interface AuditEntry { id: number, action: string, actor: { id: number, n
 
 export interface PlanRef { code: string, name: string }
 export interface BillingPlanOption {
-  code: string, name: string, request_limit: number, domain_limit: number, features: string[], prices: Plan['prices']
+  code: string, name: string, request_limit: number, domain_limit: number, container_limit: number | null, features: string[], prices: Plan['prices']
   /** A custom plan an admin offered to this customer only. */
   custom?: boolean
   /** Poisha: what taka checkout charges for each period on offer (null: not sold in taka). */
@@ -138,8 +138,12 @@ export interface GatewayInvoiceRow {
   paid_gateway: string | null
   reference: string | null
 }
-export interface ContainerBilling {
+/** The account's plan: one plan covers every container in the workspace, and requests are one shared pool. */
+export interface AccountPlan {
   plan: PlanRef
+  limits: { requests: number, containers: number | null, domains_per_container: number, custom_requests: boolean }
+  usage: { requests: number, state: LimitState, window_started_at: string | null, window_ends_at: string | null, containers: { id: string, name: string, requests: number }[] }
+  containers_count: number
   interval: BillingPeriod | null
   status: string | null
   next_billed_at: string | null
@@ -183,7 +187,10 @@ export interface Invoice {
 
 export type LimitState = 'ok' | 'warn_80' | 'warn_100' | 'grace' | 'blocked'
 export interface Usage {
+  /** The account's requests this window (one pool for all its containers). */
   requests: number
+  /** This container's part of them. */
+  container_requests?: number
   limit: number
   percent: number
   state: LimitState

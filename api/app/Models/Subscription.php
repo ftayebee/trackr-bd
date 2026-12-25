@@ -32,10 +32,10 @@ class Subscription extends CashierSubscription
         return $this->scheduled_price_id ? PlanPrice::with('plan')->where('paddle_price_id', $this->scheduled_price_id)->first() : null;
     }
 
-    /** The container this subscription bills, from its "container:<uuid>" type. */
-    public function containerId(): ?string
+    /** The account (workspace) this subscription bills, from its "workspace:<uuid>" type. */
+    public function workspaceId(): ?string
     {
-        return str_starts_with($this->type, 'container:') ? substr($this->type, 10) : null;
+        return str_starts_with($this->type, 'workspace:') ? substr($this->type, 10) : null;
     }
 
     public function isLive(): bool

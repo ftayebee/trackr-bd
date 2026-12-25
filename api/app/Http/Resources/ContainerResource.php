@@ -63,21 +63,26 @@ class ContainerResource extends JsonResource
         return config('platform.gateway.public_scheme', 'https').'://'.$host.($port ? ':'.$port : '');
     }
 
-    /** This window's requests against the container's limit, for the usage meter. */
+    /**
+     * This window's requests for the usage meter. Requests are one pool per account: requests and limit are the
+     * account's, container_requests this container's part of them.
+     */
     public static function usage(Container $c): array
     {
-        $limit = $c->requestLimit();
-        $requests = (int) $c->period_requests;
+        $w = $c->workspace;
+        $limit = $w->requestLimit();
+        $requests = (int) $w->period_requests;
         $graceDays = (int) Settings::get('limits.grace_days');
 
         return [
             'requests' => $requests,
+            'container_requests' => (int) $c->period_requests,
             'limit' => $limit,
             'percent' => $limit > 0 ? (int) floor($requests / $limit * 100) : 0,
-            'state' => $c->limit_state,
-            'window_started_at' => $c->period_started_at,
-            'window_ends_at' => $c->period_ends_at,
-            'grace_ends_at' => $c->grace_started_at && $c->limit_state === 'grace' ? $c->grace_started_at->copy()->addDays($graceDays) : null,
+            'state' => $w->limit_state,
+            'window_started_at' => $w->period_started_at,
+            'window_ends_at' => $w->period_ends_at,
+            'grace_ends_at' => $w->grace_started_at && $w->limit_state === 'grace' ? $w->grace_started_at->copy()->addDays($graceDays) : null,
         ];
     }
 }

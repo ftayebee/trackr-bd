@@ -2,10 +2,8 @@
 
 namespace App\Providers;
 
-use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
 use App\Http\Controllers\Admin\SettingsAdminController;
-use App\Http\Resources\Admin\AdminContainerResource;
 use App\Http\Resources\Admin\AdminCustomerResource;
 use App\Models\Container;
 use App\Models\GatewaySubscription;
@@ -37,10 +35,10 @@ class BillingServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // A plan change (subscription, plan limit edit) re-checks usage limits at once: an upgrade unblocks.
-        $reevaluate = fn (Container $c) => app(LimitEvaluator::class)->evaluate($c->fresh());
+        $reevaluate = fn (Workspace $w) => app(LimitEvaluator::class)->evaluate($w->fresh());
         SubscriptionMapper::$planChanged['limits'] = $reevaluate;
         PlanLimitsChanged::$hooks['limits'] = $reevaluate;
-        $domainCheck = fn (Container $c) => app(DomainLimits::class)->check($c->fresh());
+        $domainCheck = fn (Workspace $w) => $w->containers()->each(fn (Container $c) => app(DomainLimits::class)->check($c));
         SubscriptionMapper::$planChanged['domains'] = $domainCheck;
         PlanLimitsChanged::$hooks['domains'] = $domainCheck;
 
@@ -49,8 +47,8 @@ class BillingServiceProvider extends ServiceProvider
             ? 'This customer has live subscriptions. Cancel them first (Admin → Subscriptions).'
             : null;
 
-        ContainerAdminController::$compGuards['billing'] = fn (Container $c) => $c->liveSubscription() || $c->gatewaySubscription()
-            ? 'This container has a paid subscription. Cancel it before giving a comp.'
+        CustomerAdminController::$compGuards['billing'] = fn (Workspace $w) => $w->isPaying()
+            ? 'This customer has a paid subscription. Cancel it before giving a complimentary plan.'
             : null;
 
         AdminCustomerResource::$billing = function (Workspace $w) {
@@ -76,12 +74,6 @@ class BillingServiceProvider extends ServiceProvider
         };
         AdminCustomerResource::$subscriptions = fn (Workspace $w) => SubscriptionPresenter::rows(self::subscriptionsOf($w));
 
-        AdminContainerResource::$subscription = function (Container $c) {
-            $sub = $c->liveSubscription() ?? Subscription::where('type', $c->subscriptionType())->latest('id')->first();
-
-            return $sub ? SubscriptionPresenter::row($sub->load(['items', 'billable']), $c) : null;
-        };
-
         SettingsAdminController::$sections['paddle'] = fn () => [
             'environment' => config('cashier.sandbox') ? 'sandbox' : 'live',
             'api_key' => PaddleClient::configured(),
@@ -98,11 +90,9 @@ class BillingServiceProvider extends ServiceProvider
         return self::subscriptionsOf($w)->whereIn('status', SubscriptionMapper::LIVE)->count();
     }
 
-    /** Every subscription of the workspace's containers (deleted containers included), newest first. */
+    /** Every Paddle subscription of the account, newest first. */
     private static function subscriptionsOf(Workspace $w)
     {
-        $types = Container::withTrashed()->where('workspace_id', $w->id)->pluck('id')->map(fn ($id) => "container:{$id}");
-
-        return Subscription::with('items')->whereIn('type', $types)->latest('id')->get();
+        return Subscription::with('items')->where('type', $w->subscriptionType())->latest('id')->get();
     }
 }

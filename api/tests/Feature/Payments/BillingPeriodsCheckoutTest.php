@@ -45,9 +45,13 @@ class BillingPeriodsCheckoutTest extends TestCase
         ]);
     }
 
+    /** The account's plan endpoints (one plan covers every container in the workspace). */
     private function url(string $path = ''): string
     {
-        return "/api/v1/containers/{$this->container->id}/{$path}";
+        $path = ['billing' => '', 'checkout' => '/checkout', 'change-plan' => '/change', 'cancel' => '/cancel',
+            'resume-subscription' => '/resume', 'payment-method-url' => '/payment-method-url'][ltrim($path, '/')] ?? $path;
+
+        return "/api/v1/workspaces/{$this->container->workspace_id}/plan{$path}";
     }
 
     public function test_the_price_list_gives_each_period_on_offer_in_whole_taka(): void

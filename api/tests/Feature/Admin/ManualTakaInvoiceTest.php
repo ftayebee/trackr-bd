@@ -42,7 +42,7 @@ class ManualTakaInvoiceTest extends TestCase
 
         $invoice = GatewayInvoice::sole();
         $res->assertJsonPath('invoice.number', $invoice->number);
-        $this->assertSame(['open', 'BDT', 99900, $body['container_id']], [$invoice->status, $invoice->currency, $invoice->amount_minor, $invoice->container_id]);
+        $this->assertSame(['open', 'BDT', 99900, $body['workspace_id']], [$invoice->status, $invoice->currency, $invoice->amount_minor, $invoice->workspace_id]);
         $this->assertTrue($invoice->due_at->isSameDay(now()->addDays(30)));
         $this->assertSame('pending', GatewaySubscription::sole()->status);
         Notification::assertSentTimes(InvoiceIssued::class, 1);

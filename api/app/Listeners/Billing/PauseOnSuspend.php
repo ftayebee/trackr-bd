@@ -10,7 +10,7 @@ use App\Support\PlatformEvents;
 use Illuminate\Support\Facades\Log;
 
 /**
- * A suspended workspace is not billed: its containers' subscriptions are paused at Paddle right
+ * A suspended workspace is not billed: its subscription is paused at Paddle right
  * away and resumed on unsuspend. These pauses are flagged so the mapper keeps the plan.
  */
 class PauseOnSuspend
@@ -37,9 +37,7 @@ class PauseOnSuspend
 
     private function subscriptions(Workspace $workspace, array $statuses)
     {
-        $types = $workspace->containers()->pluck('id')->map(fn ($id) => "container:{$id}");
-
-        return Subscription::whereIn('type', $types)->whereIn('status', $statuses)->get();
+        return Subscription::where('type', $workspace->subscriptionType())->whereIn('status', $statuses)->get();
     }
 
     private function attempt(Subscription $sub, string $what, \Closure $call): void

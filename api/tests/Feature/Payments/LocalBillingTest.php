@@ -55,7 +55,7 @@ class LocalBillingTest extends TestCase
 
     private function checkout(): GatewayPaymentAttempt
     {
-        $url = app(LocalBilling::class)->checkoutTaka($this->container, Plan::where('code', 'pro')->first(), 'month', 'bkash', $this->payer());
+        $url = app(LocalBilling::class)->checkoutTaka($this->container->workspace, Plan::where('code', 'pro')->first(), 'month', 'bkash', $this->payer());
         $this->assertSame('https://bkash.test/pay', $url);
 
         return GatewayPaymentAttempt::latest('id')->first();
@@ -67,7 +67,7 @@ class LocalBillingTest extends TestCase
         $attempt = $this->checkout();
 
         $this->get("/payments/return/{$attempt->tran_id}?paymentID=TR001&status=success")
-            ->assertRedirect(config('platform.frontend_url')."/app/containers/{$this->container->id}?payment=paid");
+            ->assertRedirect(config('platform.frontend_url').'/app/billing?payment=paid');
 
         $this->assertSame('pro', $this->container->refresh()->plan->code);
         $sub = GatewaySubscription::sole();
@@ -156,7 +156,7 @@ class LocalBillingTest extends TestCase
         Plan::where('code', 'pro')->update(['price_bdt_month' => null]);
 
         $this->expectException(ValidationException::class);
-        app(LocalBilling::class)->checkoutTaka($this->container, Plan::where('code', 'pro')->first(), 'month', 'bkash', $this->payer());
+        app(LocalBilling::class)->checkoutTaka($this->container->workspace, Plan::where('code', 'pro')->first(), 'month', 'bkash', $this->payer());
     }
 
     public function test_disabled_gateway_cannot_checkout(): void
@@ -164,7 +164,7 @@ class LocalBillingTest extends TestCase
         Settings::put('payments.bkash.enabled', false);
 
         $this->expectException(ValidationException::class);
-        app(LocalBilling::class)->checkoutTaka($this->container, Plan::where('code', 'pro')->first(), 'month', 'bkash', $this->payer());
+        app(LocalBilling::class)->checkoutTaka($this->container->workspace, Plan::where('code', 'pro')->first(), 'month', 'bkash', $this->payer());
     }
 
     private function routeOrphaned(): void
@@ -187,7 +187,7 @@ class LocalBillingTest extends TestCase
         $this->get("/payments/return/{$attempt->tran_id}?paymentID=TR001&status=success")->assertRedirectContains('payment=paid');
 
         $delivery = NotificationDelivery::where('event', 'subscription.created')->sole();
-        $this->assertStringContainsString($this->container->name.': Pro, ', $delivery->payload['summary']);
+        $this->assertStringContainsString($this->container->workspace->name.': Pro, ', $delivery->payload['summary']);
         $this->assertStringContainsString('for month (bkash)', $delivery->payload['summary']);
         $this->assertSame('bkash', $delivery->payload['gateway']);
 
@@ -196,12 +196,12 @@ class LocalBillingTest extends TestCase
         $this->assertSame(1, NotificationDelivery::where('event', 'subscription.created')->count());
     }
 
-    public function test_payment_after_container_deleted_is_flagged_not_applied(): void
+    public function test_payment_after_the_account_was_deleted_is_flagged_not_applied(): void
     {
         $this->fakeBkash();
         $this->routeOrphaned();
         $attempt = $this->checkout();
-        $this->container->delete();
+        $this->container->workspace->delete();
 
         $this->get("/payments/return/{$attempt->tran_id}?paymentID=TR001&status=success");
 
@@ -221,7 +221,7 @@ class LocalBillingTest extends TestCase
                 return Http::response(['status' => 'VALID', 'tran_id' => $attempt->tran_id, 'amount' => '2500.00', 'currency_type' => 'BDT', 'bank_tran_id' => 'B1']);
             },
         ]);
-        app(LocalBilling::class)->checkoutTaka($this->container, Plan::where('code', 'pro')->first(), 'month', 'sslcommerz', $this->payer());
+        app(LocalBilling::class)->checkoutTaka($this->container->workspace, Plan::where('code', 'pro')->first(), 'month', 'sslcommerz', $this->payer());
         $attempt = GatewayPaymentAttempt::latest('id')->first();
 
         $this->post('/payments/ipn/sslcommerz', ['tran_id' => $attempt->tran_id, 'val_id' => 'V1', 'status' => 'VALID'])->assertOk();
@@ -238,7 +238,7 @@ class LocalBillingTest extends TestCase
         $this->routeOrphaned();
         $attempt = $this->checkout();
         $account = app(BillingAccounts::class)->forWorkspace($this->container->workspace);
-        $account->subscriptions()->create(['type' => $this->container->subscriptionType(), 'paddle_id' => 'sub_paddle', 'status' => 'active']);
+        $account->subscriptions()->create(['type' => $this->container->workspace->subscriptionType(), 'paddle_id' => 'sub_paddle', 'status' => 'active']);
 
         $this->get("/payments/return/{$attempt->tran_id}?paymentID=TR001&status=success");
 

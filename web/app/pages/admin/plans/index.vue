@@ -8,7 +8,7 @@ const toast = useToast()
 const plans = ref<AdminPlan[] | null>(null)
 const syncing = ref(false)
 const createOpen = ref(useRoute().query.new === '1')
-const form = reactive({ code: '', name: '', request_limit: 1000000, domain_limit: 5, log_retention_days: 7, replicas: 2 })
+const form = reactive({ code: '', name: '', request_limit: 1000000, domain_limit: 5, container_limit: 3 as number | string, log_retention_days: 7, replicas: 2 })
 const errors = ref<Record<string, string[]>>({})
 
 async function load() { plans.value = (await api<{ data: AdminPlan[] }>('/api/v1/admin/plans')).data }
@@ -60,7 +60,7 @@ const columns = computed(() => [
         <p class="mono text-xs text-muted">{{ row.code }}</p>
       </template>
       <template #cell-limits="{ row }">
-        <span class="text-muted">{{ fmtNumber(row.request_limit) }} req · {{ row.domain_limit }} domains</span>
+        <span class="text-muted">{{ fmtNumber(row.request_limit) }} req · {{ row.container_limit ?? '∞' }} containers · {{ row.domain_limit }} domains</span>
       </template>
       <template #cell-bdt="{ row }">{{ fmtMinor(row.price_bdt_month, 'BDT') }}</template>
       <template #cell-month="{ row }">{{ fmtMoney(row.prices.month?.amount_cents) }}</template>
@@ -79,6 +79,7 @@ const columns = computed(() => [
         <UiField id="p-name" label="Name" :error="errors.name"><input id="p-name" v-model="form.name" class="input mt-1.5 w-full" placeholder="Agency"></UiField>
         <UiField id="p-req" label="Requests per month" :error="errors.request_limit"><input id="p-req" v-model.number="form.request_limit" type="number" class="input mt-1.5 w-full"></UiField>
         <UiField id="p-dom" label="Custom domains" :error="errors.domain_limit"><input id="p-dom" v-model.number="form.domain_limit" type="number" class="input mt-1.5 w-full"></UiField>
+        <UiField id="p-cont" label="Containers" hint="Per account. Empty: unlimited." :error="errors.container_limit"><input id="p-cont" v-model="form.container_limit" type="number" min="1" class="input mt-1.5 w-full"></UiField>
         <UiField id="p-logs" label="Log retention (days)" :error="errors.log_retention_days"><input id="p-logs" v-model.number="form.log_retention_days" type="number" class="input mt-1.5 w-full"></UiField>
         <UiField id="p-rep" label="Replicas" :error="errors.replicas"><input id="p-rep" v-model.number="form.replicas" type="number" class="input mt-1.5 w-full"></UiField>
         <div class="flex justify-end gap-2 sm:col-span-2">

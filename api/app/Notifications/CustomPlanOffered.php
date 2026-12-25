@@ -35,7 +35,7 @@ class CustomPlanOffered extends Notification implements ShouldQueue
         return (new TrackrMailMessage)->greetingFor($notifiable)
             ->subject("Your custom plan is ready: {$p->name}")
             ->line("We've set up the {$p->name} plan for {$this->workspace->name}: {$limits}{$price}.")
-            ->line('Open a container, choose Upgrade, and pick it from the plan list. Only your account can see it.')
+            ->line('Open Billing, choose a plan, and pick it from the list. Only your account can see it.')
             ->action('Choose your plan', rtrim(config('platform.frontend_url'), '/').'/app')
             ->reason("You're receiving this because you're a billing contact for {$this->workspace->name}.");
     }

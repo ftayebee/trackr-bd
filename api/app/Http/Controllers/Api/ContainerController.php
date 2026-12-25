@@ -10,7 +10,6 @@ use App\Jobs\ProvisionContainerJob;
 use App\Models\AuditLog;
 use App\Models\Container;
 use App\Models\Workspace;
-use App\Services\Billing\SubscriptionManager;
 use App\Support\GtmConfig;
 use Closure;
 use Illuminate\Http\Request;
@@ -23,7 +22,7 @@ class ContainerController extends Controller
         $this->authorize('view', $workspace);
 
         return ContainerResource::collection(
-            $workspace->containers()->with(['region', 'plan'])->withCount(['domains' => fn ($q) => $q->where('kind', 'custom')])->latest()->get()
+            $workspace->containers()->with(['region', 'plan', 'workspace.plan'])->withCount(['domains' => fn ($q) => $q->where('kind', 'custom')])->latest()->get()
         );
     }
 
@@ -39,6 +38,16 @@ class ContainerController extends Controller
             'region' => ['sometimes', 'required', Rule::exists('regions', 'code')->where('active', true)],
             'gtm_config' => ['nullable', 'string', 'max:2000', $this->configRule()],
         ]);
+        if (! $workspace->canAddContainer()) {
+            $workspace->loadMissing('plan');
+            $limit = $workspace->containerLimit();
+
+            return response()->json([
+                'message' => "Your {$workspace->plan->name} plan includes {$limit} ".str('container')->plural($limit).'. Upgrade your plan to add more.',
+                'code' => 'container_limit',
+                'errors' => ['name' => ["Your {$workspace->plan->name} plan includes {$limit} ".str('container')->plural($limit).'. Upgrade your plan to add more.']],
+            ], 422);
+        }
 
         $container = Container::openIn($workspace, $data['name'], $data['region'] ?? null);
 
@@ -51,7 +60,7 @@ class ContainerController extends Controller
             AuditLog::record('container.config_set', $container, $workspace, ['gtm_container_id' => $container->fresh()->gtm_container_id]);
         }
 
-        return (new ContainerResource($container->fresh()->load(['region', 'plan', 'domains.container.region'])))
+        return (new ContainerResource($container->fresh()->load(['region', 'plan', 'workspace.plan', 'domains.container.region'])))
             ->additional(['api_key' => $apiKey])
             ->response()->setStatusCode(201);
     }
@@ -60,7 +69,7 @@ class ContainerController extends Controller
     {
         $this->authorize('view', $container);
 
-        return new ContainerResource($container->load(['region', 'plan', 'domains' => fn ($q) => $q->orderBy('kind')->orderBy('created_at'), 'domains.container.region']));
+        return new ContainerResource($container->load(['region', 'plan', 'workspace.plan', 'domains' => fn ($q) => $q->orderBy('kind')->orderBy('created_at'), 'domains.container.region']));
     }
 
     public function update(Request $request, Container $container)
@@ -70,7 +79,7 @@ class ContainerController extends Controller
         $container->update($data);
         AuditLog::record('container.renamed', $container, $container->workspace, $data);
 
-        return new ContainerResource($container->load(['region', 'plan']));
+        return new ContainerResource($container->load(['region', 'plan', 'workspace.plan']));
     }
 
     /** Setup checklist steps the customer ticks themselves; the others tick from container state. */
@@ -85,7 +94,7 @@ class ContainerController extends Controller
         ]);
         $container->forceFill(['setup_progress' => [...($container->setup_progress ?? []), $data['step'] => (bool) $data['done']]])->save();
 
-        return new ContainerResource($container->load(['region', 'plan']));
+        return new ContainerResource($container->load(['region', 'plan', 'workspace.plan']));
     }
 
     public function updateConfig(Request $request, Container $container)
@@ -101,7 +110,7 @@ class ContainerController extends Controller
         $this->applyConfig($container, $data['gtm_config']);
         AuditLog::record('container.config_updated', $container, $container->workspace, ['gtm_container_id' => $container->gtm_container_id]);
 
-        return new ContainerResource($container->fresh()->load(['region', 'plan']));
+        return new ContainerResource($container->fresh()->load(['region', 'plan', 'workspace.plan']));
     }
 
     public function rotateApiKey(Container $container)
@@ -116,15 +125,7 @@ class ContainerController extends Controller
     public function destroy(Container $container)
     {
         $this->authorize('delete', $container);
-        // Billing stops now; the rest of the period is not refunded.
-        try {
-            app(SubscriptionManager::class)->stopBillingForDeletion($container);
-        } catch (\Throwable $e) {
-            report($e);
-
-            return response()->json(['error' => 'paddle_error', 'message' => 'Could not stop billing for this container, so it was not deleted. Try again in a minute.'], 502);
-        }
-
+        // The plan belongs to the account, so deleting a container changes nothing in billing.
         $hosts = $container->routeHosts();
         AuditLog::record('container.deleted', $container, $container->workspace, ['name' => $container->name]);
         $container->domains()->delete();

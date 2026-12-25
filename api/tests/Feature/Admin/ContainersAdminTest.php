@@ -98,42 +98,61 @@ class ContainersAdminTest extends TestCase
         $this->assertSame(1, AuditLog::where('action', 'container.deleted')->count());
     }
 
-    public function test_custom_limits_keep_a_container_on_free_with_higher_limits_and_clear_back_to_the_plan(): void
+    public function test_custom_requests_keep_an_account_on_free_with_a_bigger_shared_pool(): void
     {
         Notification::fake();
         $c = $this->container(ContainerStatus::Running);
-        Plan::where('code', 'free')->update(['request_limit' => 15_000, 'domain_limit' => 1]);
+        $second = $this->makeContainer($c->workspace);
+        Plan::where('code', 'free')->update(['request_limit' => 15_000, 'container_limit' => 2]);
+        DB::table('usage_hourly')->insert([
+            ['container_id' => $c->id, 'hour' => now()->startOfHour(), 'requests' => 12_000],
+            ['container_id' => $second->id, 'hour' => now()->startOfHour(), 'requests' => 8_000],
+        ]);
+        app(LimitEvaluator::class)->evaluate($c->workspace->fresh());
+        $this->assertSame('blocked', $second->fresh()->limit_state, '20k of a 15k pool blocks every container of the account');
+
+        $this->putJson("/api/v1/admin/customers/{$c->workspace_id}/limits", ['request_limit' => 50_000])->assertOk()
+            ->assertJsonPath('data.plan.code', 'free')
+            ->assertJsonPath('data.plan.limits.requests', 50_000)
+            ->assertJsonPath('data.plan.request_limit_override', 50_000)
+            ->assertJsonPath('data.plan.usage.requests', 20_000);
+        $this->assertSame('ok', $c->fresh()->limit_state);
+        $this->assertSame('ok', $second->fresh()->limit_state);
+        $this->assertSame(['requests' => null], AuditLog::where('action', 'workspace.limits_changed')->sole()->properties['before']);
+        $this->getJson("/api/v1/admin/containers/{$c->id}")->assertJsonPath('data.usage.limit', 50_000)
+            ->assertJsonPath('data.usage.requests', 20_000)->assertJsonPath('data.usage.container_requests', 12_000);
+
+        $this->putJson("/api/v1/admin/customers/{$c->workspace_id}/limits", ['request_limit' => null])->assertOk()
+            ->assertJsonPath('data.plan.limits.requests', 15_000);
+        $this->assertSame('blocked', $c->fresh()->limit_state);
+
+        $this->putJson("/api/v1/admin/customers/{$c->workspace_id}/limits", ['request_limit' => 0])->assertUnprocessable()
+            ->assertJsonValidationErrors('request_limit');
+        $this->putJson("/api/v1/admin/customers/{$c->workspace_id}/limits", [])->assertUnprocessable();
+    }
+
+    public function test_custom_domains_for_one_container_over_the_plan(): void
+    {
+        $c = $this->container(ContainerStatus::Running);
+        Plan::where('code', 'free')->update(['domain_limit' => 1]);
         foreach (['a.shop.test', 'b.shop.test'] as $host) {
             $c->domains()->create(['host' => $host, 'kind' => 'custom', 'expected_target' => 'eu.trk.test', 'status' => 'active']);
         }
-        DB::table('usage_hourly')->insert(['container_id' => $c->id, 'hour' => now()->startOfHour(), 'requests' => 20_000]);
-        app(LimitEvaluator::class)->evaluate($c->fresh());
         app(DomainLimits::class)->check($c->fresh());
-        $this->assertNotSame('ok', $c->fresh()->limit_state, '20k of 15k is over the Free limit');
         $this->assertNotNull($c->fresh()->domains_grace_until, 'two domains on a one-domain plan');
 
-        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", ['request_limit' => 50_000, 'domain_limit' => 2])->assertOk()
-            ->assertJsonPath('data.plan.code', 'free')
-            ->assertJsonPath('data.limits', ['requests' => 50_000, 'domains' => 2, 'custom' => true])
-            ->assertJsonPath('data.limit_overrides', ['requests' => 50_000, 'domains' => 2])
-            ->assertJsonPath('data.usage.limit', 50_000)
-            ->assertJsonPath('data.usage.percent', 40);
-        $c->refresh();
-        $this->assertSame('ok', $c->limit_state);
-        $this->assertNull($c->domains_grace_until);
-        $this->assertSame(['requests' => null, 'domains' => null], AuditLog::where('action', 'container.limits_changed')->sole()->properties['before']);
+        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", ['domain_limit' => 2])->assertOk()
+            ->assertJsonPath('data.limits.domains', 2)
+            ->assertJsonPath('data.limits.custom', true)
+            ->assertJsonPath('data.limit_overrides', ['domains' => 2]);
+        $this->assertNull($c->fresh()->domains_grace_until);
+        $this->assertSame(['domains' => null], AuditLog::where('action', 'container.limits_changed')->sole()->properties['before']);
 
-        // Only one limit custom: the other is the plan's.
-        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", ['request_limit' => null, 'domain_limit' => 2])->assertOk()
-            ->assertJsonPath('data.limits', ['requests' => 15_000, 'domains' => 2, 'custom' => true]);
-        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", ['request_limit' => null, 'domain_limit' => null])->assertOk()
-            ->assertJsonPath('data.limits', ['requests' => 15_000, 'domains' => 1, 'custom' => false]);
-        $this->assertNotSame('ok', $c->fresh()->limit_state);
+        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", ['domain_limit' => null])->assertOk()
+            ->assertJsonPath('data.limits.domains', 1)->assertJsonPath('data.limits.custom', false);
         $this->assertNotNull($c->fresh()->domains_grace_until);
-
-        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", ['request_limit' => 0, 'domain_limit' => -1])->assertUnprocessable()
-            ->assertJsonValidationErrors(['request_limit', 'domain_limit']);
-        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", [])->assertUnprocessable();
+        $this->putJson("/api/v1/admin/containers/{$c->id}/limits", ['domain_limit' => -1])->assertUnprocessable()
+            ->assertJsonValidationErrors('domain_limit');
     }
 
     public function test_a_customer_can_add_domains_up_to_the_custom_limit(): void
@@ -151,49 +170,53 @@ class ContainersAdminTest extends TestCase
             ->assertJsonPath('errors.host.0', 'This container allows 2 custom domains per container.');
     }
 
-    public function test_comp_sets_plan_and_until(): void
+    public function test_comp_puts_every_container_of_the_account_on_the_plan(): void
     {
         $c = $this->container(ContainerStatus::AwaitingConfig, false);
+        $second = $this->makeContainer($c->workspace);
         $until = now()->addMonth()->toDateString();
+        $business = Plan::where('code', 'business')->value('id');
 
-        $this->postJson("/api/v1/admin/containers/{$c->id}/comp", ['plan' => 'business', 'until' => $until])->assertOk()
+        $this->postJson("/api/v1/admin/customers/{$c->workspace_id}/comp", ['plan' => 'business', 'until' => $until])->assertOk()
             ->assertJsonPath('data.plan.code', 'business')
-            ->assertJsonPath('data.comp.plan', 'business');
+            ->assertJsonPath('data.plan.comp.plan', 'business');
 
-        $c->refresh();
-        $this->assertSame(Plan::where('code', 'business')->value('id'), $c->plan_id);
-        $this->assertSame(Plan::where('code', 'business')->value('id'), $c->comped_plan_id);
-        $this->assertSame($until, $c->comped_until->toDateString());
-        $this->assertSame(1, AuditLog::where('action', 'container.comped')->count());
+        $ws = $c->workspace->fresh();
+        $this->assertSame($business, $ws->comped_plan_id);
+        $this->assertSame($until, $ws->comped_until->toDateString());
+        $this->assertSame([$business, $business], [$c->fresh()->plan_id, $second->fresh()->plan_id]);
+        $this->assertSame(1, AuditLog::where('action', 'workspace.comped')->count());
+        $this->getJson("/api/v1/admin/containers/{$c->id}")->assertJsonPath('data.workspace.comp.plan', 'business');
 
-        $this->deleteJson("/api/v1/admin/containers/{$c->id}/comp")->assertOk()->assertJsonPath('data.plan.code', 'free')
-            ->assertJsonPath('data.comp', null);
+        $this->deleteJson("/api/v1/admin/customers/{$c->workspace_id}/comp")->assertOk()->assertJsonPath('data.plan.code', 'free')
+            ->assertJsonPath('data.plan.comp', null);
+        $this->assertSame('free', $second->fresh()->plan->code);
     }
 
     public function test_comp_until_must_be_in_the_future(): void
     {
         $c = $this->container(ContainerStatus::AwaitingConfig, false);
 
-        $this->postJson("/api/v1/admin/containers/{$c->id}/comp", ['plan' => 'pro', 'until' => now()->subDay()->toDateString()])
+        $this->postJson("/api/v1/admin/customers/{$c->workspace_id}/comp", ['plan' => 'pro', 'until' => now()->subDay()->toDateString()])
             ->assertUnprocessable()->assertJsonValidationErrors('until');
     }
 
-    public function test_comp_expiry_returns_to_free(): void
+    public function test_comp_expiry_returns_the_account_to_free(): void
     {
-        $c = $this->container(ContainerStatus::AwaitingConfig, false);
+        $c = $this->container(ContainerStatus::AwaitingConfig, false, 'pro');
         $pro = Plan::where('code', 'pro')->first();
-        $c->forceFill(['plan_id' => $pro->id, 'comped_plan_id' => $pro->id, 'comped_until' => now()->subMinute()])->save();
-        $open = $this->container(ContainerStatus::AwaitingConfig, false);
-        $open->forceFill(['plan_id' => $pro->id, 'comped_plan_id' => $pro->id, 'comped_until' => null])->save();
+        $c->workspace->forceFill(['comped_plan_id' => $pro->id, 'comped_until' => now()->subMinute()])->save();
+        $open = $this->container(ContainerStatus::AwaitingConfig, false, 'pro');
+        $open->workspace->forceFill(['comped_plan_id' => $pro->id, 'comped_until' => null])->save();
 
         $this->artisan('billing:expire-comps')->assertSuccessful();
 
-        $c->refresh();
-        $this->assertSame('free', $c->plan->code);
-        $this->assertNull($c->comped_plan_id);
-        $this->assertNull($c->comped_until);
+        $ws = $c->workspace->fresh();
+        $this->assertSame('free', $c->fresh()->plan->code);
+        $this->assertNull($ws->comped_plan_id);
+        $this->assertNull($ws->comped_until);
         $this->assertSame('pro', $open->fresh()->plan->code);
-        $this->assertSame(1, AuditLog::where('action', 'container.comp_expired')->count());
+        $this->assertSame(1, AuditLog::where('action', 'workspace.comp_expired')->count());
     }
 
     public function test_domain_check_runs_verifier(): void

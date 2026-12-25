@@ -3,7 +3,6 @@
 namespace App\Services\Billing;
 
 use App\Models\BillingAccount;
-use App\Models\Container;
 use App\Models\Plan;
 use App\Models\Transaction;
 use App\Models\User;
@@ -14,8 +13,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Admin-made invoices: Paddle manually-collected transactions, emailed by Paddle with a pay link.
- * "one_off" bills custom lines; "container_plan" bills a plan price and, once paid, Paddle turns
- * it into an invoiced subscription that maps onto the container like a card subscription.
+ * "one_off" bills custom lines; "container_plan" bills the account's plan price and, once paid, Paddle
+ * turns it into an invoiced subscription that maps onto the account like a card subscription.
  */
 class ManualInvoices
 {
@@ -32,21 +31,17 @@ class ManualInvoices
         $account = BillingAccount::firstOrCreate(['email' => mb_strtolower(trim($data['billing_email']))], ['name' => $workspace->name]);
         $customer = $account->customer ?? $account->createAsCustomer();
 
-        $container = null;
-        if ($data['kind'] === 'container_plan') {
-            $container = Container::where('workspace_id', $workspace->id)->find($data['container_id']);
-            if (! $container) {
-                throw ValidationException::withMessages(['container_id' => 'That container is not in this customer\'s workspace.']);
-            }
-            if ($container->liveSubscription()) {
-                throw ValidationException::withMessages(['container_id' => 'This container already has a subscription. Change its plan instead.']);
+        $billsPlan = $data['kind'] === 'container_plan';
+        if ($billsPlan) {
+            if ($workspace->isPaying()) {
+                throw ValidationException::withMessages(['plan' => 'This customer already has a subscription. Change its plan instead.']);
             }
             $plan = Plan::where('code', $data['plan'])->firstOrFail();
             $price = $this->subscriptions->priceFor($plan, $data['interval']);
             $items = [['price_id' => $price->paddle_price_id, 'quantity' => 1]];
             $custom = [
-                'workspace_id' => $workspace->id, 'container_id' => $container->id,
-                'plan_id' => $plan->id, 'subscription_type' => $container->subscriptionType(),
+                'workspace_id' => $workspace->id,
+                'plan_id' => $plan->id, 'subscription_type' => $workspace->subscriptionType(),
             ];
         } else {
             $items = array_map(fn (array $line) => [
@@ -74,8 +69,10 @@ class ManualInvoices
             'custom_data' => $custom,
         ]);
 
-        // The payer for this container is now the client's account (the mapper accepts it).
-        $container?->forceFill(['billing_account_id' => $account->id])->save();
+        // The payer for this plan is now the client's account (the mapper accepts it).
+        if ($billsPlan) {
+            $workspace->forceFill(['billing_account_id' => $account->id])->save();
+        }
 
         $checkoutUrl = $txn['checkout']['url'] ?? null;
         Transaction::updateOrCreate(['paddle_id' => $txn['id']], [
@@ -88,12 +85,11 @@ class ManualInvoices
             'currency' => $txn['currency_code'] ?? 'USD',
             'billed_at' => ! empty($txn['billed_at']) ? Carbon::parse($txn['billed_at'], 'UTC') : now(),
             'workspace_id' => $workspace->id,
-            'container_id' => $container?->id,
             'kind' => $data['kind'],
             'checkout_url' => $checkoutUrl,
         ]);
 
-        AdminAudit::record('invoice.created', $container ?? $workspace, $workspace, [
+        AdminAudit::record('invoice.created', $workspace, $workspace, [
             'kind' => $data['kind'], 'transaction' => $txn['id'], 'billing_email' => $account->email, 'due_days' => (int) $data['due_days'],
         ]);
 

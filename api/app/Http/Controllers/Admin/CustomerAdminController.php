@@ -8,13 +8,17 @@ use App\Http\Resources\Admin\AdminCustomerResource;
 use App\Http\Resources\AuditLogResource;
 use App\Jobs\DeprovisionContainerJob;
 use App\Models\AuditLog;
+use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Admin\WorkspaceSuspension;
+use App\Services\Billing\WorkspacePlans;
+use App\Services\Usage\LimitEvaluator;
 use App\Support\AccountRemoval;
 use App\Support\AdminAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CustomerAdminController extends Controller
@@ -22,10 +26,13 @@ class CustomerAdminController extends Controller
     /** Extra delete guards (billing adds "no active subscription"); each returns an error message or null. */
     public static array $deleteGuards = [];
 
+    /** Extra comp guards (billing adds "no paid subscription"); each returns an error message or null. */
+    public static array $compGuards = [];
+
     public function index(Request $request)
     {
         $customers = Workspace::query()
-            ->with(['owner', 'containers'])
+            ->with(['owner', 'containers', 'plan', 'compedPlan'])
             ->withCount('members')
             ->when($request->string('q')->trim()->value(), function ($query, string $q) {
                 $query->where(function ($w) use ($q) {
@@ -134,6 +141,62 @@ class CustomerAdminController extends Controller
         return response()->noContent();
     }
 
+    /** Give the account a complimentary plan: every container is on it, nothing is charged, until the date (or for good). */
+    public function comp(Request $request, Workspace $workspace, WorkspacePlans $plans)
+    {
+        $data = $request->validate([
+            'plan' => ['required', 'string', Rule::exists('plans', 'code')],
+            'until' => ['nullable', 'date', 'after:today'],
+        ]);
+        foreach (self::$compGuards as $guard) {
+            if ($message = $guard($workspace)) {
+                throw ValidationException::withMessages(['plan' => $message]);
+            }
+        }
+
+        $plan = Plan::where('code', $data['plan'])->firstOrFail();
+        $plans->assign($workspace, $plan, [
+            'comped_plan_id' => $plan->id,
+            'comped_until' => isset($data['until']) ? now()->parse($data['until'])->endOfDay() : null,
+        ]);
+        // The hooks run only when the plan changed; a new end date alone needs no re-check.
+        AdminAudit::record('workspace.comped', $workspace, $workspace, ['plan' => $plan->code, 'until' => $data['until'] ?? null]);
+
+        return $this->detail($workspace->refresh());
+    }
+
+    public function removeComp(Workspace $workspace, WorkspacePlans $plans)
+    {
+        if ($workspace->comped_plan_id) {
+            $plans->assign($workspace, Plan::default(), ['comped_plan_id' => null, 'comped_until' => null]);
+            AdminAudit::record('workspace.comp_removed', $workspace, $workspace);
+        }
+
+        return $this->detail($workspace->refresh());
+    }
+
+    /**
+     * Custom monthly requests for the account, shared by all its containers, over its plan's. Null puts it back to the
+     * plan's. It stays through plan changes until an admin clears it.
+     */
+    public function limits(Request $request, Workspace $workspace)
+    {
+        $data = $request->validate([
+            'request_limit' => ['present', 'nullable', 'integer', 'min:1', 'max:1000000000'],
+        ]);
+        $before = $workspace->request_limit_override;
+        $workspace->forceFill(['request_limit_override' => $data['request_limit']])->save();
+
+        if ($workspace->wasChanged('request_limit_override')) {
+            app(LimitEvaluator::class)->evaluate($workspace->fresh());
+            AdminAudit::record('workspace.limits_changed', $workspace, $workspace, [
+                'before' => ['requests' => $before], 'after' => ['requests' => $data['request_limit']],
+            ]);
+        }
+
+        return $this->detail($workspace->refresh());
+    }
+
     public function activity(Workspace $workspace)
     {
         return AuditLogResource::collection(
@@ -150,7 +213,7 @@ class CustomerAdminController extends Controller
     private function detail(Workspace $workspace): AdminCustomerResource
     {
         return new AdminCustomerResource($workspace->load([
-            'owner', 'members', 'containers.region', 'containers.plan', 'containers.domains',
+            'owner', 'members', 'plan', 'compedPlan', 'containers.region', 'containers.plan', 'containers.domains',
         ])->loadCount('members'));
     }
 }

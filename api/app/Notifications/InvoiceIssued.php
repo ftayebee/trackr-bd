@@ -28,7 +28,7 @@ class InvoiceIssued extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): TrackrMailMessage
     {
-        $invoice = $this->invoice->loadMissing(['plan', 'container', 'workspace']);
+        $invoice = $this->invoice->loadMissing(['plan', 'workspace']);
         $amount = Money::format($invoice->amount_minor, $invoice->currency);
 
         $mail = (new TrackrMailMessage)->greetingFor($notifiable)
@@ -36,7 +36,7 @@ class InvoiceIssued extends Notification implements ShouldQueue
             ->line("Here's the invoice for the next period of your {$invoice->plan->name} plan. Please pay it by ".$invoice->due_at->toFormattedDateString().'.')
             ->summary(array_filter([
                 'Invoice' => $invoice->number,
-                'Container' => $invoice->container?->name,
+                'Account' => $invoice->workspace?->name,
                 'Plan' => "{$invoice->plan->name} (".BillingPeriods::label($invoice->interval).')',
                 'Period' => $invoice->period_start->toFormattedDateString().' to '.$invoice->period_end->toFormattedDateString(),
                 'Amount due' => $amount,

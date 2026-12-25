@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BillingPlanOption, CheckoutParams, ContainerBilling, Usage } from '~/utils/types'
+import type { AccountPlan, BillingPlanOption, CheckoutParams, Usage } from '~/utils/types'
 import { supportLinks } from '~/utils/support'
 import { intentFromQuery, methodForCurrency } from '~/utils/plan-intent'
 import { fitPeriod, periodLabel, periodsFor, perPeriod, type BillingPeriod } from '~/utils/billing-periods'
@@ -8,7 +8,8 @@ const platformInfo = usePlatform()
 onMounted(() => platformInfo.load())
 const support = computed(() => supportLinks(platformInfo.info.value?.company))
 
-const props = defineProps<{ containerId: string, usage?: Usage }>()
+/** The account's plan: it covers every container in the workspace. */
+const props = defineProps<{ workspaceId: string }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const toast = useToast()
@@ -16,7 +17,7 @@ const auth = useAuth()
 const route = useRoute()
 const router = useRouter()
 const { openCheckout } = usePaddle()
-const billing = ref<ContainerBilling | null>(null)
+const billing = ref<AccountPlan | null>(null)
 const busy = ref(false)
 const pickerOpen = ref(false)
 const cancelOpen = ref(false)
@@ -27,10 +28,10 @@ const phone = ref('')
 const payOpen = ref(false)
 /** The plan to point out in the picker: the one chosen on the pricing table. */
 const suggested = ref<string | null>(null)
-const base = computed(() => `/api/v1/containers/${props.containerId}`)
+const base = computed(() => `/api/v1/workspaces/${props.workspaceId}/plan`)
 
 async function load() {
-  try { billing.value = await api<ContainerBilling>(`${base.value}/billing`) } catch { billing.value = null }
+  try { billing.value = await api<AccountPlan>(base.value) } catch { billing.value = null }
 }
 onMounted(async () => {
   await load()
@@ -109,7 +110,7 @@ async function choose(p: BillingPlanOption) {
       : taka
         ? `Switch to ${p.name} (${periodLabel(interval.value).toLowerCase()}) from your next renewal? Your next invoice will be for the new plan.`
         : `Switch to ${p.name} (${periodLabel(interval.value).toLowerCase()})? Upgrades start now and you pay the difference for the rest of this period; downgrades start at your next bill.`)) return
-    billing.value = await api<ContainerBilling>(`${base.value}/change-plan`, { method: 'POST', body: { plan: p.code, interval: toFree ? null : interval.value } })
+    billing.value = await api<AccountPlan>(`${base.value}/change`, { method: 'POST', body: { plan: p.code, interval: toFree ? null : interval.value } })
     pickerOpen.value = false
     toast.ok(billing.value.scheduled || billing.value.local?.scheduled ? `${p.name} starts at your next bill` : toFree ? 'Subscription ends at the period end' : `Now on ${p.name}`)
     emit('changed')
@@ -135,7 +136,7 @@ async function waitForPlan(code: string | null) {
 async function post(path: string, done: string) {
   busy.value = true
   try {
-    billing.value = await api<ContainerBilling>(`${base.value}/${path}`, { method: 'POST' })
+    billing.value = await api<AccountPlan>(`${base.value}/${path}`, { method: 'POST' })
     toast.ok(done)
     cancelOpen.value = false
     emit('changed')
@@ -175,6 +176,14 @@ function openPicker() {
   phone.value = billing.value?.billing_phone ?? ''
   pickerOpen.value = true
 }
+/** The shared request pool, in the usage meter's shape. */
+const usage = computed<Usage | null>(() => {
+  const b = billing.value
+  if (!b) return null
+  const limit = b.limits.requests
+  return { requests: b.usage.requests, limit, percent: limit > 0 ? Math.floor(b.usage.requests / limit * 100) : 0, state: b.usage.state, window_started_at: b.usage.window_started_at, window_ends_at: b.usage.window_ends_at, grace_ends_at: null }
+})
+const containerLimitLabel = (n: number | null) => n === null ? 'Unlimited containers' : `${n} container${n === 1 ? '' : 's'}`
 const canUpdateCard = computed(() => !!billing.value?.status || local.value?.gateway === 'stripe')
 const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === local.value?.gateway)?.label ?? local.value?.gateway)
 </script>
@@ -188,7 +197,17 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
     <div v-if="!billing" class="mt-3 h-10 animate-pulse rounded bg-surface-2" />
     <template v-else>
       <p class="mt-2 text-lg font-semibold text-signal">{{ billing.plan.name }}</p>
+      <p class="mt-1 text-xs text-muted" data-testid="plan-limits">
+        {{ billing.containers_count }} of {{ billing.limits.containers ?? '∞' }} container{{ billing.limits.containers === 1 ? '' : 's' }} used ·
+        {{ billing.limits.domains_per_container }} custom domain{{ billing.limits.domains_per_container === 1 ? '' : 's' }} per container
+      </p>
       <AppUsageMeter v-if="usage" class="mt-3" :usage="usage" />
+      <ul v-if="billing.usage.containers.length > 1" class="mt-3 space-y-1 text-xs" data-testid="plan-usage-breakdown">
+        <li v-for="c in billing.usage.containers" :key="c.id" class="flex justify-between gap-2">
+          <NuxtLink :to="`/app/containers/${c.id}`" class="truncate text-muted hover:text-fg">{{ c.name }}</NuxtLink>
+          <span class="mono">{{ fmtNumber(c.requests) }}</span>
+        </li>
+      </ul>
 
       <p v-if="billing.past_due && local?.renews === 'invoice'" class="mt-3 rounded-lg bg-bad/10 px-3 py-2 text-xs text-bad">
         Your renewal is unpaid. Pay {{ local.grace_ends_at ? `by ${fmtDate(local.grace_ends_at)}` : 'soon' }} to keep this plan.
@@ -241,7 +260,7 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
         <button :class="local?.open_invoice ? 'btn-ghost' : 'btn-primary'" class="w-full" :disabled="busy" @click="openPicker">{{ subscribed ? 'Change plan' : 'Upgrade' }}</button>
         <div v-if="subscribed" class="flex gap-2">
           <button v-if="canUpdateCard" class="btn-ghost flex-1 text-xs" :disabled="busy" @click="updateCard">Update card</button>
-          <button v-if="cancelAt" class="btn-ghost flex-1 text-xs" :disabled="busy" @click="post('resume-subscription', 'Cancellation undone')">Undo cancel</button>
+          <button v-if="cancelAt" class="btn-ghost flex-1 text-xs" :disabled="busy" @click="post('resume', 'Cancellation undone')">Undo cancel</button>
           <button v-else class="btn-ghost flex-1 text-xs" :disabled="busy" @click="cancelOpen = true">Cancel</button>
         </div>
       </div>
@@ -289,8 +308,9 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
           </p>
           <p class="mt-1 text-sm text-muted">{{ priceLabel(p) }}</p>
           <ul class="mt-3 flex-1 space-y-1 text-xs text-muted">
-            <li>{{ fmtNumber(p.request_limit) }} requests / month</li>
-            <li>{{ p.domain_limit }} custom domain{{ p.domain_limit === 1 ? '' : 's' }}</li>
+            <li>{{ fmtNumber(p.request_limit) }} requests / month, shared</li>
+            <li>{{ containerLimitLabel(p.container_limit) }}</li>
+            <li>{{ p.domain_limit }} custom domain{{ p.domain_limit === 1 ? '' : 's' }} per container</li>
           </ul>
           <button class="mt-4" :class="isCurrent(p) ? 'btn-ghost' : 'btn-primary'" :disabled="busy || isCurrent(p) || (!subscribed && (p.code === 'free' || !methods.length))" @click="choose(p)">
             {{ isCurrent(p) ? 'Current plan' : !subscribed && p.code === 'free' ? '—' : 'Choose' }}
@@ -307,7 +327,7 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
     <AppPayInvoice v-model="payOpen" :invoice="local?.open_invoice ?? null" :gateways="billing?.gateways ?? []" :phone="billing?.billing_phone ?? null" />
 
     <UiModal v-model="cancelOpen" title="Cancel subscription">
-      <p class="text-sm text-muted">The plan stays until {{ billing?.next_billed_at ? fmtDate(billing.next_billed_at) : local?.period_end ? fmtDate(local.period_end) : 'the end of the period' }}, then the container moves to Free. If it is over Free's limits then, it may be blocked until you upgrade again. Nothing is deleted.</p>
+      <p class="text-sm text-muted">The plan stays until {{ billing?.next_billed_at ? fmtDate(billing.next_billed_at) : local?.period_end ? fmtDate(local.period_end) : 'the end of the period' }}, then your account moves to Free. If it is over Free's limits then, your containers may be blocked until you upgrade again. Nothing is deleted.</p>
       <div class="mt-6 flex justify-end gap-2">
         <button class="btn-ghost" @click="cancelOpen = false">Keep subscription</button>
         <button class="btn-danger" :disabled="busy" @click="post('cancel', 'Subscription ends at the period end')">Cancel at period end</button>

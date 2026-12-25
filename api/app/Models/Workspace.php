@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\WorkspaceRole;
+use App\Services\Billing\SubscriptionMapper;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,7 +21,85 @@ class Workspace extends Model
 
     protected function casts(): array
     {
-        return ['suspended_at' => 'datetime'];
+        return [
+            'suspended_at' => 'datetime',
+            'comped_until' => 'datetime',
+            'plan_ending_notified_for' => 'datetime',
+            'request_limit_override' => 'integer',
+            'period_started_at' => 'datetime',
+            'period_ends_at' => 'datetime',
+            'period_requests' => 'integer',
+            'grace_started_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Workspace $workspace) {
+            $workspace->plan_id ??= Plan::forNewAccounts()->id;
+        });
+    }
+
+    /** The account's plan: it covers every container in the workspace. */
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function compedPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'comped_plan_id');
+    }
+
+    /** Monthly requests for the whole account, shared by its containers: the admin's custom limit, else the plan's. */
+    public function requestLimit(): int
+    {
+        return (int) ($this->request_limit_override ?? $this->plan?->request_limit ?? 0);
+    }
+
+    /** How many containers the plan allows; null means no limit. */
+    public function containerLimit(): ?int
+    {
+        return $this->plan?->container_limit;
+    }
+
+    /** Whether the plan allows one more container. */
+    public function canAddContainer(): bool
+    {
+        $limit = $this->containerLimit();
+
+        return $limit === null || $this->containers()->count() < $limit;
+    }
+
+    /** The Cashier subscription type that bills this account. */
+    public function subscriptionType(): string
+    {
+        return "workspace:{$this->id}";
+    }
+
+    /** The account's live (active, trialing, past due or paused) Paddle subscription, if any. */
+    public function liveSubscription(): ?Subscription
+    {
+        return Subscription::where('type', $this->subscriptionType())
+            ->whereIn('status', SubscriptionMapper::LIVE)
+            ->latest('id')->first();
+    }
+
+    public function gatewaySubscriptions(): HasMany
+    {
+        return $this->hasMany(GatewaySubscription::class);
+    }
+
+    /** The account's live (active or past due) subscription with a gateway other than Paddle. */
+    public function gatewaySubscription(): ?GatewaySubscription
+    {
+        return $this->gatewaySubscriptions()->whereIn('status', GatewaySubscription::LIVE)->latest('id')->first();
+    }
+
+    /** Whether something pays for this account now. */
+    public function isPaying(): bool
+    {
+        return $this->liveSubscription() !== null || $this->gatewaySubscription() !== null;
     }
 
     public function owner(): BelongsTo

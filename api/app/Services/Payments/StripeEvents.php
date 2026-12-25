@@ -6,7 +6,7 @@ use App\Models\GatewayInvoice;
 use App\Models\GatewaySubscription;
 use App\Notifications\PaymentFailed;
 use App\Notifications\PaymentReceived;
-use App\Services\Billing\ContainerPlans;
+use App\Services\Billing\WorkspacePlans;
 use App\Services\Payments\Gateways\StripeGateway;
 use App\Support\Money;
 use App\Support\PlatformEvents;
@@ -23,7 +23,7 @@ class StripeEvents
     public function __construct(
         private readonly StripeGateway $stripe,
         private readonly LocalBilling $billing,
-        private readonly ContainerPlans $plans,
+        private readonly WorkspacePlans $plans,
     ) {}
 
     public function apply(array $event): void
@@ -80,7 +80,7 @@ class StripeEvents
 
         $refused = $this->billing->refusal($sub);
         $record = GatewayInvoice::create([
-            'gateway_subscription_id' => $sub->id, 'workspace_id' => $sub->workspace_id, 'container_id' => $sub->container_id,
+            'gateway_subscription_id' => $sub->id, 'workspace_id' => $sub->workspace_id,
             'plan_id' => $sub->plan_id, 'interval' => $sub->interval, 'currency' => strtoupper($invoice['currency'] ?? 'usd'),
             'amount_minor' => (int) ($invoice['amount_paid'] ?? 0), 'status' => $refused ? 'paid_late' : 'paid', 'period_start' => $start, 'period_end' => $end,
             'due_at' => $start, 'paid_at' => now(), 'paid_gateway' => 'stripe', 'reference' => $invoice['id'],
@@ -95,9 +95,9 @@ class StripeEvents
             $sub->current_period_end = $end;
         }
         $sub->forceFill(['status' => 'active'])->save();
-        $container = $sub->container;
-        if ($container && ! $container->trashed() && $container->billing_state === 'past_due') {
-            $container->forceFill(['billing_state' => null])->save();
+        $workspace = $sub->workspace;
+        if ($workspace && $workspace->billing_state === 'past_due') {
+            $workspace->forceFill(['billing_state' => null])->save();
         }
         $record->loadMissing('workspace');
         Notification::send($this->billing->billingContacts($record), new PaymentReceived($record));
@@ -114,16 +114,13 @@ class StripeEvents
             return;
         }
         $sub->update(['status' => 'past_due']);
-        $container = $sub->container;
-        if ($container && ! $container->trashed()) {
-            $container->forceFill(['billing_state' => 'past_due'])->save();
-        }
         $workspace = $sub->workspace;
+        $workspace->forceFill(['billing_state' => 'past_due'])->save();
         $recipients = $workspace->members()->wherePivotIn('role', ['owner', 'billing'])->get();
-        Notification::send($recipients, new PaymentFailed($workspace, $container?->name));
+        Notification::send($recipients, new PaymentFailed($workspace));
         PlatformEvents::fire('subscription.past_due', [
-            'workspace' => $workspace->name, 'container' => $container?->name, 'gateway' => 'stripe',
-            'summary' => "{$workspace->name} / {$container?->name}: card payment failed (stripe)",
+            'workspace' => $workspace->name, 'gateway' => 'stripe',
+            'summary' => "{$workspace->name}: card payment failed (stripe)",
         ]);
     }
 
@@ -166,14 +163,13 @@ class StripeEvents
             'current_period_start' => self::periodEdge($remote, 'current_period_start') ?? now(),
             'current_period_end' => self::periodEdge($remote, 'current_period_end'),
         ])->save();
-        $container = $sub->container;
-        if ($container && ! $container->trashed()) {
-            $this->plans->assign($container, $sub->plan, ['billing_state' => null, 'comped_plan_id' => null, 'comped_until' => null]);
+        $workspace = $sub->workspace;
+        if ($workspace) {
+            $this->plans->assign($workspace, $sub->plan, ['billing_state' => null, 'comped_plan_id' => null, 'comped_until' => null]);
         }
-        $sub->loadMissing('workspace');
-        $where = ($sub->workspace?->name ?? 'deleted workspace').' / '.($container?->name ?? 'deleted container');
+        $where = $workspace?->name ?? 'deleted workspace';
         PlatformEvents::fire('subscription.created', [
-            'workspace' => $sub->workspace?->name, 'container' => $container?->name, 'gateway' => 'stripe',
+            'workspace' => $workspace?->name, 'gateway' => 'stripe',
             'summary' => "{$where}: ".($sub->plan?->name ?? 'a plan').' (stripe)',
         ]);
     }

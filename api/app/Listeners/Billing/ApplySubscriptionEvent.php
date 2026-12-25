@@ -4,7 +4,6 @@ namespace App\Listeners\Billing;
 
 use App\Events\Billing\TransactionPaymentFailed;
 use App\Models\BillingAccount;
-use App\Models\Container;
 use App\Models\Subscription;
 use App\Models\Workspace;
 use App\Notifications\PaymentFailed;
@@ -65,26 +64,26 @@ class ApplySubscriptionEvent
             return;
         }
 
-        // The container comes from the subscription (verified like the mapper does), never from custom_data alone.
-        $container = null;
+        // The account comes from the subscription (verified like the mapper does), never from custom_data alone.
+        $account = null;
         if ($sub = Subscription::where('paddle_id', $data['subscription_id'] ?? '')->first()) {
-            $container = Container::with('workspace')->find(str_replace('container:', '', $sub->type));
-            if ($container && ! in_array((int) $billable->id, array_map('intval', array_filter([$container->billing_account_id, $container->workspace->billing_account_id])), true)) {
-                $container = null;
+            $account = Workspace::find($sub->workspaceId());
+            if ($account && (int) $billable->id !== (int) $account->billing_account_id) {
+                $account = null;
             }
         }
-        $workspaces = $container ? collect([$container->workspace]) : $billable->workspaces()->get();
+        $workspaces = $account ? collect([$account]) : $billable->workspaces()->get();
 
         PlatformEvents::fire('transaction.payment_failed', [
             'transaction' => $data['id'] ?? null,
             'email' => $billable->email,
-            'summary' => 'Payment failed for '.($container ? "{$container->workspace->name} / {$container->name}" : $billable->email),
+            'summary' => 'Payment failed for '.($account?->name ?? $billable->email),
         ]);
 
         foreach ($workspaces as $workspace) {
             /** @var Workspace $workspace */
             $recipients = $workspace->members()->wherePivotIn('role', ['owner', 'billing'])->get();
-            Notification::send($recipients, new PaymentFailed($workspace, $container?->name));
+            Notification::send($recipients, new PaymentFailed($workspace));
         }
     }
 }

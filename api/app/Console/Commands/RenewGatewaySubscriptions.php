@@ -39,7 +39,7 @@ class RenewGatewaySubscriptions extends Command
             }
         });
 
-        $each(GatewaySubscription::whereIn('gateway', $taka)->where('status', 'active')->with(['plan', 'scheduledPlan', 'container']),
+        $each(GatewaySubscription::whereIn('gateway', $taka)->where('status', 'active')->with(['plan', 'scheduledPlan', 'workspace']),
             function (GatewaySubscription $sub) use ($billing, &$counts) {
                 if ($sub->current_period_end->isPast()) {
                     if ($sub->cancel_at_period_end) {

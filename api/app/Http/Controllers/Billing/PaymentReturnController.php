@@ -19,11 +19,10 @@ class PaymentReturnController extends Controller
     {
         $attempt = GatewayPaymentAttempt::where('tran_id', $tranId)->firstOrFail();
         $outcome = $this->complete($attempt, $request->all());
-        $invoice = $attempt->invoice()->with('container')->first();
         $front = rtrim(config('platform.frontend_url'), '/');
-        $path = $invoice->container && ! $invoice->container->trashed() ? "/app/containers/{$invoice->container->id}" : '/app/billing';
 
-        return redirect()->away("{$front}{$path}?payment={$outcome}");
+        // The plan is the account's, so the customer lands on Billing.
+        return redirect()->away("{$front}/app/billing?payment={$outcome}");
     }
 
     public function ipn(Request $request, string $gateway)

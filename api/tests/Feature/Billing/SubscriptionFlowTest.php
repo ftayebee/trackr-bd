@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Admin\WorkspaceSuspension;
 use App\Services\Billing\BillingAccounts;
+use App\Services\Billing\WorkspacePlans;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Queue;
 use Tests\Support\FakePaddle;
@@ -66,18 +67,23 @@ class SubscriptionFlowTest extends TestCase
     {
         $this->account->customer()->firstOrCreate(['paddle_id' => 'ctm_1'], ['name' => 'Acme', 'email' => $this->account->email]);
         $sub = $this->account->subscriptions()->create([
-            'type' => $this->container->subscriptionType(), 'paddle_id' => 'sub_1', 'status' => 'active',
+            'type' => $this->container->workspace->subscriptionType(), 'paddle_id' => 'sub_1', 'status' => 'active',
             'next_billed_at' => now()->addDays(20),
         ]);
         $sub->items()->create(['product_id' => 'pro_x', 'price_id' => $price, 'status' => 'active', 'quantity' => 1]);
-        $this->container->forceFill(['plan_id' => Plan::where('code', $plan)->value('id'), 'billing_account_id' => $this->account->id])->save();
+        $this->container->workspace->forceFill(['billing_account_id' => $this->account->id])->save();
+        app(WorkspacePlans::class)->assign($this->container->workspace, Plan::where('code', $plan)->first());
 
         return $sub;
     }
 
+    /** The account's plan endpoints (one plan covers every container in the workspace). */
     private function url(string $path = ''): string
     {
-        return "/api/v1/containers/{$this->container->id}{$path}";
+        $path = ['billing' => '', 'checkout' => '/checkout', 'change-plan' => '/change', 'cancel' => '/cancel',
+            'resume-subscription' => '/resume', 'payment-method-url' => '/payment-method-url'][ltrim($path, '/')] ?? $path;
+
+        return "/api/v1/workspaces/{$this->container->workspace_id}/plan{$path}";
     }
 
     public function test_checkout_returns_params_with_custom_data_and_subscription_type(): void
@@ -91,9 +97,8 @@ class SubscriptionFlowTest extends TestCase
             ->assertJsonPath('client_token', config('cashier.client_side_token'))
             ->assertJsonPath('email', $this->owner->email)
             ->assertJsonPath('custom_data.workspace_id', $this->ws->id)
-            ->assertJsonPath('custom_data.container_id', $this->container->id)
             ->assertJsonPath('custom_data.plan_id', Plan::where('code', 'pro')->value('id'))
-            ->assertJsonPath('custom_data.subscription_type', "container:{$this->container->id}");
+            ->assertJsonPath('custom_data.subscription_type', "workspace:{$this->container->workspace_id}");
         $this->assertStringStartsWith('ctm_', $res->json('customer_id'));
         $this->assertSame($res->json('customer_id'), $this->account->fresh()->customer->paddle_id);
     }
@@ -207,24 +212,15 @@ class SubscriptionFlowTest extends TestCase
             ->assertJsonPath('url', 'https://sandbox-buy.paddle.com/update?x=1');
     }
 
-    public function test_delete_container_cancels_subscription_now(): void
+    public function test_deleting_a_container_keeps_the_account_subscription(): void
     {
         $this->subscribed();
 
-        $this->actingAs($this->owner)->deleteJson($this->url())->assertNoContent();
+        $this->actingAs($this->owner)->deleteJson("/api/v1/containers/{$this->container->id}")->assertNoContent();
 
-        $this->assertSame('immediately', $this->paddle->sent('POST /subscriptions/sub_1/cancel')[0]['effective_from']);
-        $this->assertSame('canceled', Subscription::where('paddle_id', 'sub_1')->value('status'));
-    }
-
-    public function test_delete_container_stops_when_paddle_cannot_cancel(): void
-    {
-        $this->subscribed();
-        $this->paddle->failNext(500, 'Paddle is down');
-
-        $this->actingAs($this->owner)->deleteJson($this->url())->assertStatus(502);
-
-        $this->assertNotNull(Container::find($this->container->id));
+        $this->assertSame([], $this->paddle->sent('POST /subscriptions/sub_1/cancel'));
+        $this->assertSame('active', Subscription::where('paddle_id', 'sub_1')->value('status'));
+        $this->assertNull(Container::find($this->container->id));
     }
 
     public function test_billing_endpoint_shape(): void
@@ -267,7 +263,7 @@ class SubscriptionFlowTest extends TestCase
         $next = now()->addMonth()->startOfSecond();
 
         $this->paddleWebhook('subscription.created', $this->paddleSubscription('sub_1', 'active', 'ctm_1', 'pri_pro_m', [
-            'workspace_id' => $this->ws->id, 'container_id' => $this->container->id, 'subscription_type' => $this->container->subscriptionType(),
+            'workspace_id' => $this->ws->id, 'container_id' => $this->container->id, 'subscription_type' => $this->container->workspace->subscriptionType(),
         ], ['next_billed_at' => $next->toIso8601ZuluString()]))->assertOk();
 
         $this->assertTrue($next->eq(Subscription::where('paddle_id', 'sub_1')->first()->next_billed_at));
@@ -310,7 +306,6 @@ class SubscriptionFlowTest extends TestCase
         $this->assertSame('month', $row['interval']);
         $this->assertSame(900, $row['amount_cents']);
         $this->assertSame(900, $row['mrr_cents']);
-        $this->assertSame($this->container->id, $row['container']['id']);
         $this->assertSame($this->ws->id, $row['customer']['id']);
         $this->assertSame('https://sandbox-vendors.paddle.com/subscriptions-v2/sub_1', $row['paddle_url']);
         $this->assertCount(0, $this->getJson('/api/v1/admin/subscriptions?status=canceled')->json('data'));
@@ -320,27 +315,15 @@ class SubscriptionFlowTest extends TestCase
         $this->assertSame(900, $customer['mrr_cents']);
         $this->assertSame(1, $customer['paid_containers']);
         $this->getJson("/api/v1/admin/customers/{$this->ws->id}")->assertJsonPath('data.subscriptions.0.paddle_id', 'sub_1');
-        $this->getJson("/api/v1/admin/containers/{$this->container->id}")->assertJsonPath('data.subscription.paddle_id', 'sub_1');
     }
 
-    public function test_admin_delete_container_cancels_subscription_now(): void
+    public function test_admin_deleting_a_container_keeps_the_account_subscription(): void
     {
         $this->subscribed();
 
         $this->actingAs($this->platformAdmin())->deleteJson("/api/v1/admin/containers/{$this->container->id}")->assertNoContent();
 
-        $this->assertSame('immediately', $this->paddle->sent('POST /subscriptions/sub_1/cancel')[0]['effective_from']);
-        $this->assertSame('canceled', Subscription::where('paddle_id', 'sub_1')->value('status'));
-        $this->assertNull(Container::find($this->container->id));
-    }
-
-    public function test_admin_delete_container_stops_when_paddle_cannot_cancel(): void
-    {
-        $this->subscribed();
-        $this->paddle->failNext(500, 'Paddle is down');
-
-        $this->actingAs($this->platformAdmin())->deleteJson("/api/v1/admin/containers/{$this->container->id}")->assertStatus(502);
-
-        $this->assertNotNull(Container::find($this->container->id));
+        $this->assertSame([], $this->paddle->sent('POST /subscriptions/sub_1/cancel'));
+        $this->assertSame('active', Subscription::where('paddle_id', 'sub_1')->value('status'));
     }
 }

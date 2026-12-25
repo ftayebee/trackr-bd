@@ -7,25 +7,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\AdminContainerResource;
 use App\Jobs\DeprovisionContainerJob;
 use App\Models\Container;
-use App\Models\Plan;
-use App\Services\Billing\SubscriptionManager;
 use App\Services\DomainLimits;
 use App\Services\Gateway\GatewayRoutes;
-use App\Services\Usage\LimitEvaluator;
 use App\Support\AdminAudit;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class ContainerAdminController extends Controller
 {
-    /** Extra comp guards (billing adds "no active subscription"); each returns an error message or null. */
-    public static array $compGuards = [];
-
     public function index(Request $request)
     {
         $containers = Container::query()
-            ->with(['workspace', 'region', 'plan', 'compedPlan'])
+            ->with(['workspace.plan', 'region', 'plan'])
             ->withCount('domains')
             ->when($request->string('q')->trim()->value(), fn ($query, string $q) => $query->where(
                 fn ($w) => $w->where('public_id', $q)->orWhere('name', 'like', "%{$q}%")->orWhere('gtm_container_id', $q)
@@ -87,14 +79,7 @@ class ContainerAdminController extends Controller
 
     public function destroy(Container $container)
     {
-        // Same as a customer delete: billing stops now, without a refund; nothing is deleted if Paddle fails.
-        try {
-            app(SubscriptionManager::class)->stopBillingForDeletion($container);
-        } catch (\Throwable $e) {
-            report($e);
-
-            return response()->json(['error' => 'paddle_error', 'message' => 'Could not cancel this container\'s Paddle subscription, so it was not deleted. Try again in a minute.'], 502);
-        }
+        // The plan belongs to the account, so billing is unchanged.
         AdminAudit::record('container.deleted', $container, $container->workspace, ['name' => $container->name]);
         $hosts = $container->routeHosts();
         $container->domains()->delete();
@@ -104,71 +89,23 @@ class ContainerAdminController extends Controller
         return response()->noContent();
     }
 
-    public function comp(Request $request, Container $container)
-    {
-        $data = $request->validate([
-            'plan' => ['required', 'string', Rule::exists('plans', 'code')],
-            'until' => ['nullable', 'date', 'after:today'],
-        ]);
-        foreach (self::$compGuards as $guard) {
-            if ($message = $guard($container)) {
-                throw ValidationException::withMessages(['plan' => $message]);
-            }
-        }
-
-        $plan = Plan::where('code', $data['plan'])->firstOrFail();
-        $container->forceFill([
-            'plan_id' => $plan->id,
-            'comped_plan_id' => $plan->id,
-            'comped_until' => isset($data['until']) ? now()->parse($data['until'])->endOfDay() : null,
-        ])->save();
-        app(LimitEvaluator::class)->evaluate($container->fresh());
-        app(DomainLimits::class)->check($container->fresh());
-        AdminAudit::record('container.comped', $container, $container->workspace, [
-            'plan' => $plan->code, 'until' => $data['until'] ?? null,
-        ]);
-
-        return $this->resource($container);
-    }
-
-    public function removeComp(Container $container)
-    {
-        if ($container->comped_plan_id) {
-            $container->forceFill([
-                'plan_id' => Plan::default()->id,
-                'comped_plan_id' => null,
-                'comped_until' => null,
-            ])->save();
-            app(LimitEvaluator::class)->evaluate($container->fresh());
-            app(DomainLimits::class)->check($container->fresh());
-            AdminAudit::record('container.comp_removed', $container, $container->workspace);
-        }
-
-        return $this->resource($container);
-    }
-
     /**
-     * Custom limits for this container over its plan's: monthly requests and custom domains. Null (or empty) puts a
-     * limit back to the plan's. They stay through plan changes until an admin clears them.
+     * A custom number of custom domains for this container over its plan's. Null (or empty) puts it back to the plan's.
+     * It stays through plan changes until an admin clears it. Monthly requests are the account's (Admin → Customers).
      */
     public function limits(Request $request, Container $container)
     {
         $data = $request->validate([
-            'request_limit' => ['present', 'nullable', 'integer', 'min:1', 'max:1000000000'],
             'domain_limit' => ['present', 'nullable', 'integer', 'min:0', 'max:1000'],
         ]);
-        $before = ['requests' => $container->request_limit_override, 'domains' => $container->domain_limit_override];
-        $container->forceFill([
-            'request_limit_override' => $data['request_limit'],
-            'domain_limit_override' => $data['domain_limit'],
-        ])->save();
+        $before = $container->domain_limit_override;
+        $container->forceFill(['domain_limit_override' => $data['domain_limit']])->save();
 
-        if ($container->wasChanged(['request_limit_override', 'domain_limit_override'])) {
-            app(LimitEvaluator::class)->evaluate($container->fresh());
+        if ($container->wasChanged('domain_limit_override')) {
             app(DomainLimits::class)->check($container->fresh());
             app(GatewayRoutes::class)->publishContainer($container->fresh());
             AdminAudit::record('container.limits_changed', $container, $container->workspace, [
-                'before' => $before, 'after' => ['requests' => $data['request_limit'], 'domains' => $data['domain_limit']],
+                'before' => ['domains' => $before], 'after' => ['domains' => $data['domain_limit']],
             ]);
         }
 
@@ -188,6 +125,6 @@ class ContainerAdminController extends Controller
 
     private function resource(Container $container): AdminContainerResource
     {
-        return new AdminContainerResource($container->refresh()->load(['workspace', 'region', 'plan', 'compedPlan', 'domains']));
+        return new AdminContainerResource($container->refresh()->load(['workspace.plan', 'workspace.compedPlan', 'region', 'plan', 'domains']));
     }
 }
