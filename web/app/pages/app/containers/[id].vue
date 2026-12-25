@@ -222,7 +222,7 @@ async function toggleStep(step: ManualStep, done: boolean) {
             <AppDomainPanel v-if="builtin" :domain="builtin" :can-manage="false" />
           </div>
 
-          <AppGtmSnippet v-if="serverUrl" :container-id="id" :server-url="serverUrl" class="mt-10" />
+          <AppGtmSnippet v-if="serverUrl" :container="container" :server-url="serverUrl" :can-manage="auth.canManageInfra" class="mt-10" @saved="v => Object.assign(container!, v)" />
 
           <AppRequestsPanel :container-id="id" class="mt-10" />
         </section>
@@ -271,14 +271,17 @@ async function toggleStep(step: ManualStep, done: boolean) {
           <div class="card p-5">
             <h2 class="font-display font-semibold">Container API key</h2>
             <p class="mt-1 text-xs text-muted">For the Trackr BD WordPress plugin: paste it in the plugin's Connect box and it fills in your server URL.</p>
-            <a href="/downloads/trackr-bd.zip" class="mt-2 inline-flex items-center gap-1.5 text-xs text-signal hover:underline" download>
-              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
-              Download the WordPress plugin
-            </a>
-            <a href="/downloads/trackr-webhook-client.tpl" class="ml-4 mt-2 inline-flex items-center gap-1.5 text-xs text-signal hover:underline" download>
-              <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
-              Webhook Client template (server GTM)
-            </a>
+            <div class="mt-4 space-y-2">
+              <a href="/downloads/trackr-bd.zip" class="btn-ghost w-full" download>
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
+                WordPress plugin
+              </a>
+              <a href="/downloads/trackr-webhook-client.tpl" class="btn-primary w-full" download data-testid="template-download">
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
+                Server GTM template
+              </a>
+            </div>
+            <p class="mt-2 text-xs text-faint">Import the template in your server container so it can receive the plugin's orders and refunds.</p>
             <p class="mono mt-3 text-sm">{{ container.api_key_hint ?? '—' }}</p>
             <AppKeyReveal v-if="newKey" v-model:saved="keySaved" :api-key="newKey" :public-id="container.public_id" class="mt-3" />
             <button v-if="newKey && keySaved" class="btn-ghost mt-3 w-full text-xs" @click="newKey = ''">Hide key</button>

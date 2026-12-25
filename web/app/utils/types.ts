@@ -75,6 +75,9 @@ export interface Container {
   domains_grace_until?: string | null
   has_config: boolean
   gtm_container_id: string | null
+  /** The web container the install snippet is for, and its Tag serving path. */
+  web_gtm_id: string | null
+  gtm_serving_path: string | null
   builtin_url: string
   server_url: string
   region?: Region

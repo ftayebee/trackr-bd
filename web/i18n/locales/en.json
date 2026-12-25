@@ -53,6 +53,7 @@
       "docs": "Setup guide",
       "pricing": "Pricing",
       "wpPlugin": "WordPress plugin",
+      "gtmTemplate": "Server GTM template",
       "privacy": "Privacy policy",
       "terms": "Terms of service"
     },
@@ -343,6 +344,8 @@
       }
     },
     "download": "Download the plugin",
+    "template": "Download the GTM template",
+    "templateNote": "Import the template in your GTM server container so it can receive the plugin's orders and refunds.",
     "guide": "Setup guide",
     "screenshotAlt": "The Trackr BD plugin settings page in WordPress, connected to a container with its API key.",
     "caption": "The plugin settings in WordPress",

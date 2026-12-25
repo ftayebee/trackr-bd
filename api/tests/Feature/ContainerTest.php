@@ -77,6 +77,34 @@ class ContainerTest extends TestCase
         $this->assertSame(['server_url' => false, 'meta' => true], $container->fresh()->setup_progress);
     }
 
+    public function test_web_container_id_and_serving_path_are_saved(): void
+    {
+        [$user, $workspace] = $this->userWithWorkspace();
+        $container = $this->makeContainer($workspace);
+        $url = "/api/v1/containers/{$container->id}/web-gtm";
+        $this->actingAs($user);
+
+        $this->getJson("/api/v1/containers/{$container->id}")->assertOk()->assertJsonPath('data.web_gtm_id', null);
+        $this->putJson($url, ['web_gtm_id' => 'GTM-ABC1234', 'gtm_serving_path' => '/abc123'])->assertOk()
+            ->assertJsonPath('data.web_gtm_id', 'GTM-ABC1234');
+        $this->getJson("/api/v1/containers/{$container->id}")
+            ->assertJsonPath('data.web_gtm_id', 'GTM-ABC1234')->assertJsonPath('data.gtm_serving_path', '/abc123');
+
+        foreach (['', 'G-ABC1234', 'gtm-abc1234', "GTM-ABC1234'+alert(1)+'"] as $bad) {
+            $this->putJson($url, ['web_gtm_id' => $bad])->assertUnprocessable()->assertJsonValidationErrors('web_gtm_id');
+        }
+        foreach (["/a';alert(1)//", '/a</script>', '/a b', '/../x', '/a//b', 'abc'] as $bad) {
+            $this->putJson($url, ['web_gtm_id' => 'GTM-ABC1234', 'gtm_serving_path' => $bad])->assertUnprocessable()->assertJsonValidationErrors('gtm_serving_path');
+        }
+
+        [$stranger] = $this->userWithWorkspace();
+        $this->actingAs($stranger)->putJson($url, ['web_gtm_id' => 'GTM-EVIL123'])->assertForbidden();
+        $this->assertSame('GTM-ABC1234', $container->fresh()->web_gtm_id);
+
+        // Saving without a path clears it.
+        $this->actingAs($user)->putJson($url, ['web_gtm_id' => 'GTM-NEW1234'])->assertOk()->assertJsonPath('data.gtm_serving_path', null);
+    }
+
     public function test_config_string_provisions_the_container(): void
     {
         [$user, $workspace] = $this->userWithWorkspace();

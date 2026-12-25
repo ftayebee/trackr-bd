@@ -97,6 +97,24 @@ class ContainerController extends Controller
         return new ContainerResource($container->load(['region', 'plan', 'workspace.plan']));
     }
 
+    /** The web container the install snippet is for. Shown on the dashboard only: the runtime never uses it. */
+    public function updateWebGtm(Request $request, Container $container)
+    {
+        $this->authorize('update', $container);
+        // The same rules as web/app/utils/gtm-snippet.ts: both values end up in the script customers paste.
+        $data = $request->validate([
+            'web_gtm_id' => ['required', 'string', 'regex:/^GTM-[A-Z0-9]{4,10}$/D'],
+            'gtm_serving_path' => ['nullable', 'string', 'max:200', 'regex:#^(/[\w~-][\w.~-]*)+$#D'],
+        ], [
+            'web_gtm_id.regex' => 'Use your web container ID, like GTM-ABC1234.',
+            'gtm_serving_path.regex' => 'Use only the path shown in GTM, like /abc123.',
+        ]);
+        $container->forceFill(['web_gtm_id' => $data['web_gtm_id'], 'gtm_serving_path' => $data['gtm_serving_path'] ?? null])->save();
+        AuditLog::record('container.web_gtm_saved', $container, $container->workspace, ['web_gtm_id' => $container->web_gtm_id]);
+
+        return new ContainerResource($container->load(['region', 'plan', 'workspace.plan']));
+    }
+
     public function updateConfig(Request $request, Container $container)
     {
         $this->authorize('update', $container);

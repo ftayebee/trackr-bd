@@ -47,8 +47,10 @@ const features = [
 
           <div class="mt-8 flex flex-wrap gap-3">
             <a href="/downloads/trackr-bd.zip" download class="btn-primary" data-testid="wordpress-download">{{ t('wordpress.download') }}</a>
+            <a href="/downloads/trackr-webhook-client.tpl" download class="btn-ghost" data-testid="template-download">{{ t('wordpress.template') }}</a>
             <a :href="localePath('/docs/install-on-your-site')" class="btn-ghost">{{ t('wordpress.guide') }} →</a>
           </div>
+          <p class="mt-3 text-sm text-muted">{{ t('wordpress.templateNote') }}</p>
         </div>
 
         <div>

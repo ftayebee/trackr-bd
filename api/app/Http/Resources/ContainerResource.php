@@ -33,6 +33,8 @@ class ContainerResource extends JsonResource
             ]),
             'has_config' => $this->gtm_container_id !== null,
             'gtm_container_id' => $this->gtm_container_id,
+            'web_gtm_id' => $this->web_gtm_id,
+            'gtm_serving_path' => $this->gtm_serving_path,
             'builtin_url' => self::publicUrl($this->builtinHost()),
             // What to enter in GTM as the server container URL: an active custom domain, else the built-in URL.
             'server_url' => self::publicUrl(

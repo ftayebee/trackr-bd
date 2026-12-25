@@ -35,6 +35,7 @@ const columns = computed(() => [
       { href: `${home.value}#faq`, label: t('footer.links.faq') },
       { to: localePath('/docs'), label: t('footer.links.docs') },
       { href: '/downloads/trackr-bd.zip', label: t('footer.links.wpPlugin'), download: true },
+      { href: '/downloads/trackr-webhook-client.tpl', label: t('footer.links.gtmTemplate'), download: true },
     ],
   },
   {
