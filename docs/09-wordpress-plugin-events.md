@@ -1,6 +1,6 @@
 # WordPress plugin: events, triggers and IDs
 
-What the Trackr BD plugin (1.1.0) pushes to the dataLayer, and how to set up GTM for it. `wordpress-plugin/tests/browser.mjs` checks the names, IDs and counts below in a real browser.
+What the Trackr BD plugin (1.1.0) pushes to the dataLayer, and how to set up GTM for it. `wordpress-plugin/tests/browser.mjs` checks `view_item_list`, `view_item`, `add_to_cart`, `view_cart`, `begin_checkout` and `generate_lead` in a real browser. `select_item`, `remove_from_cart`, `sign_up` and the browser's `purchase` are not covered there; `tests/smoke.sh` checks the purchase webhook.
 
 ## Event names
 
