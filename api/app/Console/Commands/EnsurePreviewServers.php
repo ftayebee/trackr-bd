@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\ContainerStatus;
+use App\Jobs\WarmPreviewCertificateJob;
 use App\Models\Container;
 use App\Services\Runtime\ContainerProvisioner;
 use App\Services\Runtime\Docker\DockerCli;
@@ -13,7 +14,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('containers:ensure-preview')]
-#[Description('Start a GTM preview server for every running container whose preview is missing, failed or stopped (safe to re-run)')]
+#[Description('Start a GTM preview server for every running container whose preview is missing, failed or stopped, and get missing preview certificates (safe to re-run)')]
 class EnsurePreviewServers extends Command
 {
     public function handle(ContainerProvisioner $provisioner, DockerCli $docker): int
@@ -37,6 +38,10 @@ class EnsurePreviewServers extends Command
             ->each(function (Container $container) use ($provisioner, $actual, &$done) {
                 $live = $actual[DockerProvisioner::previewName($container->public_id)]['running'] ?? false;
                 if (! empty($container->runtime['preview_port']) && $live) {
+                    if (WarmPreviewCertificateJob::dispatchIfNeeded($container)) {
+                        $this->line("{$container->public_id}: preview certificate requested");
+                    }
+
                     return;
                 }
                 $provisioner->ensurePreview($container);

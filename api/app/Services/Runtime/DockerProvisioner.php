@@ -3,6 +3,7 @@
 namespace App\Services\Runtime;
 
 use App\Enums\ContainerStatus;
+use App\Jobs\WarmPreviewCertificateJob;
 use App\Models\Container;
 use App\Services\Gateway\GatewayRoutes;
 use App\Services\Runtime\Docker\DockerCli;
@@ -114,6 +115,12 @@ class DockerProvisioner implements ContainerProvisioner
         }
 
         $this->routes->publishContainer($container);
+
+        // The route is published, so the gateway may order the preview host's certificate now:
+        // the first GTM Preview must not be the request that waits for it.
+        if ($current?->status === ContainerStatus::Running && $fresh = $container->fresh(['region'])) {
+            $this->safely(fn () => WarmPreviewCertificateJob::dispatchIfNeeded($fresh));
+        }
     }
 
     /**
