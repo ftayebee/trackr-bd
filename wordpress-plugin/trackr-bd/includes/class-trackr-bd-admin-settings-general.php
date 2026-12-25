@@ -290,5 +290,73 @@ class Trackr_BD_Admin_Settings_General {
 			TRACKR_BD_ADMIN_SLUG,
 			TRACKR_BD_ADMIN_GROUP_GENERAL
 		);
+
+		register_setting(
+			TRACKR_BD_ADMIN_GROUP,
+			TRACKR_BD_FIELD_GTM_SERVING_PATH,
+			array(
+				'sanitize_callback' => function( $value ) {
+					// Saved in registration order, so the server URL is the one submitted with the path.
+					$path = Trackr_BD_Gtm_Loader::sanitize_path( $value, Trackr_BD_Helpers::get_raw_gtm_container_url() );
+					if ( null === $path ) {
+						add_settings_error(
+							TRACKR_BD_FIELD_GTM_SERVING_PATH,
+							'trackr_bd_gtm_serving_path_invalid',
+							__( 'Tag serving path: use only the path shown in GTM, such as /abc123.', 'trackr-bd' )
+						);
+						return (string) Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_GTM_SERVING_PATH, '' );
+					}
+					return $path;
+				},
+			)
+		);
+		add_settings_field(
+			TRACKR_BD_FIELD_GTM_SERVING_PATH,
+			__( 'Tag serving path', 'trackr-bd' ),
+			function() {
+				echo '<input
+					type="text"
+					class="regular-text"
+					id="' . esc_attr( TRACKR_BD_FIELD_GTM_SERVING_PATH ) . '"
+					name="' . esc_attr( TRACKR_BD_FIELD_GTM_SERVING_PATH ) . '"
+					value="' . esc_attr( Trackr_BD_Helpers::get_option( TRACKR_BD_FIELD_GTM_SERVING_PATH, '' ) ) . '">';
+				echo '<br>';
+				esc_html_e( 'In your server container, open Clients and the Google Tag Manager: Web Container client. If it shows a Tag serving path, copy it here. Leave it empty if there is none: GTM then loads from /gtm.js.', 'trackr-bd' );
+			},
+			TRACKR_BD_ADMIN_SLUG,
+			TRACKR_BD_ADMIN_GROUP_GENERAL
+		);
+
+		self::notices( $placement );
+	}
+
+	/**
+	 * After a save, say so if the server container doesn't serve GTM at the URL the site now requests. Always warn
+	 * when GTM4WP loads a container too.
+	 *
+	 * @param  string $placement Placement.
+	 * @return void
+	 */
+	private static function notices( $placement ) {
+		$loads_gtm = in_array( $placement, array( TRACKR_BD_FIELD_PLACEMENT_VALUE_CODE, TRACKR_BD_FIELD_PLACEMENT_VALUE_GTM_CONSENT ), true );
+		if ( ! $loads_gtm || TRACKR_BD_ADMIN_SLUG !== filter_input( INPUT_GET, 'page', FILTER_DEFAULT ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		if ( filter_input( INPUT_GET, 'settings-updated', FILTER_DEFAULT ) ) {
+			$problem = Trackr_BD_Gtm_Loader::problem();
+			if ( '' !== $problem ) {
+				add_settings_error( TRACKR_BD_FIELD_GTM_SERVING_PATH, 'trackr_bd_gtm_loader', esc_html( $problem ) );
+			}
+		}
+
+		if ( Trackr_BD_Helpers::is_plugin_gtm4wp_enabled() ) {
+			add_settings_error(
+				TRACKR_BD_FIELD_PLACEMENT,
+				'trackr_bd_gtm4wp',
+				esc_html__( 'GTM4WP is active too. If it also loads your GTM container, Trackr BD leaves the loading to it, so GTM may come from Google and not wait for consent. Set the container code to Off in GTM4WP to load it from your server URL.', 'trackr-bd' ),
+				'warning'
+			);
+		}
 	}
 }

@@ -27,6 +27,8 @@ define( 'TRACKR_BD_TRANSLATION_DOMAIN', 'trackr-bd' );
 define( 'TRACKR_BD_FIELD_PLACEMENT', 'trackr_bd_placement' );
 define( 'TRACKR_BD_FIELD_WEB_CONTAINER_ID', 'trackr_bd_web_container_id' );
 define( 'TRACKR_BD_FIELD_WEB_CONTAINER_URL', 'trackr_bd_web_container_url' );
+// Tag serving path of the server container's web container client; '' loads /gtm.js?id=.
+define( 'TRACKR_BD_FIELD_GTM_SERVING_PATH', 'trackr_bd_gtm_serving_path' );
 // Values for field `TRACKR_BD_FIELD_PLACEMENT`.
 define( 'TRACKR_BD_FIELD_PLACEMENT_VALUE_CODE', 'code' );
 define( 'TRACKR_BD_FIELD_PLACEMENT_VALUE_PLUGIN', 'plugin' );
@@ -40,6 +42,14 @@ define( 'TRACKR_BD_FIELD_GTM_EXCLUDE_LIST_ROLES', 'trackr_bd_gtm_exclude_list_ro
 define( 'TRACKR_BD_FIELD_DATA_LAYER_ECOMMERCE', 'trackr_bd_data_layer_ecommerce' );
 define( 'TRACKR_BD_FIELD_DATA_LAYER_USER_DATA', 'trackr_bd_data_layer_user_data' );
 define( 'TRACKR_BD_FIELD_DATA_LAYER_CUSTOM_EVENT_NAME', 'trackr_bd_data_layer_custom_event_name' );
+// generate_lead when a Contact Form 7 message is sent.
+define( 'TRACKR_BD_FIELD_DATA_LAYER_LEADS', 'trackr_bd_data_layer_leads' );
+// IDs of the forms that count as a lead; empty is every form.
+define( 'TRACKR_BD_FIELD_DATA_LAYER_LEAD_FORMS', 'trackr_bd_data_layer_lead_forms' );
+// Event names changed to match triggers a site already has: array( 'view_item' => 'ViewContent' ).
+define( 'TRACKR_BD_FIELD_DATA_LAYER_EVENT_NAMES', 'trackr_bd_data_layer_event_names' );
+// Country of phone numbers that come without an address; '' is automatic.
+define( 'TRACKR_BD_FIELD_PHONE_COUNTRY', 'trackr_bd_phone_country' );
 
 // Tab: Webhooks.
 define( 'TRACKR_BD_FIELD_WEBHOOKS_ENABLE', 'trackr_bd_webhooks_enable' );

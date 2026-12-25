@@ -124,6 +124,18 @@ function plugin_dir_url( $file ) {
 
 function add_action() {}
 
+function esc_js( $text ) {
+	return str_replace( "'", "\\'", (string) $text );
+}
+
+function is_plugin_active( $plugin ) {
+	return false;
+}
+
+function get_plugins() {
+	return array();
+}
+
 function add_option( $name, $value = '' ) {
 	if ( ! array_key_exists( $name, $GLOBALS['trackr_bd_test_options'] ) ) {
 		$GLOBALS['trackr_bd_test_options'][ $name ] = $value;

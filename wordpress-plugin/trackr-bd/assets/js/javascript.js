@@ -1022,11 +1022,18 @@ var pluginTrackrBd = {
 	 * A random event ID, the same shape the PHP side makes (event_<16 hex>), so a server copy of the event sent by
 	 * GTM carries it too and Meta counts the event once.
 	 *
-	 * @param string eventName Event name as pushed (the optional _trackr suffix is dropped).
+	 * @param string eventName Event name as pushed (the ID uses the plugin's own name for it).
 	 * @return string
 	 */
 	eventId: function ( eventName ) {
-		var name = String( eventName ).replace( /_trackr$/, '' ).replace( /[^A-Za-z0-9_]/g, '' );
+		var name = String( eventName ).replace( /_trackr$/, '' );
+		for ( var original in varTrackrBd.event_names || {} ) {
+			if ( varTrackrBd.event_names[ original ] === eventName ) {
+				name = original;
+				break;
+			}
+		}
+		name     = name.replace( /[^A-Za-z0-9_]/g, '' );
 		var hex  = '';
 
 		if ( window.crypto && window.crypto.randomUUID ) {
@@ -1070,6 +1077,9 @@ var pluginTrackrBd = {
 	 * @return string
 	 */
 	getDataLayerEventName: function( event_name ) {
+		if ( varTrackrBd.event_names && varTrackrBd.event_names[ event_name ] ) {
+			return varTrackrBd.event_names[ event_name ];
+		}
 		if ( 'yes' === varTrackrBd.is_custom_event_name ) {
 			return event_name + varTrackrBd.DATA_LAYER_CUSTOM_EVENT_NAME;
 		}

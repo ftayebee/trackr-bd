@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Trackr BD 1.0.1\n"
+"Project-Id-Version: Trackr BD 1.1.0\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -56,7 +56,7 @@ msgstr "Refund webhook-এ সমস্যা হয়েছে।"
 msgid "Refund webhook sent."
 msgstr "Refund webhook পাঠানো হয়েছে।"
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:24 templates/class-trackr-bd-admin.php:37 templates/class-trackr-bd-admin.php:41
+#: includes/class-trackr-bd-admin-settings-data-layer.php:24 templates/class-trackr-bd-admin.php:36
 msgid "Data Layer"
 msgstr "Data Layer"
 
@@ -84,9 +84,45 @@ msgstr "dataLayer ইভেন্টের নামে চিহ্ন যো�
 msgid "We will append '_trackr' to event names in your dataLayer to avoid potential conflicts and/or tag misfire with your existing events."
 msgstr "আপনার আগের ইভেন্টের সাথে সংঘাত বা ট্যাগ ভুলভাবে চালু হওয়া এড়াতে dataLayer-এর ইভেন্ট নামের শেষে '_trackr' যোগ করা হবে।"
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:111
+#: includes/class-trackr-bd-admin-settings-data-layer.php:119
 msgid "Advanced Data Layer settings"
 msgstr "Data Layer-এর অ্যাডভান্সড সেটিংস"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:149
+msgid "Track Contact Form 7 leads"
+msgstr "Contact Form 7-এর লিড ট্র্যাক করুন"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:158
+msgid "Pushes generate_lead with the form name each time a Contact Form 7 message is sent. Errors and spam are not counted. With user data on, the visitor's email and phone are included."
+msgstr "Contact Form 7-এর মেসেজ সফলভাবে পাঠানো হলে ফর্মের নামসহ generate_lead ইভেন্ট যোগ করে। এরর আর স্প্যাম গোনা হয় না। ইউজার ডেটা চালু থাকলে ভিজিটরের ইমেইল আর ফোন নম্বরও থাকে।"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:160
+msgid "If a GTM tag also listens for wpcf7mailsent, remove it and trigger your lead tag on this event only, or each lead is counted twice."
+msgstr "কোনো GTM ট্যাগও যদি wpcf7mailsent শোনে, সেটা সরিয়ে লিড ট্যাগ শুধু এই ইভেন্টে চালান, নাহলে প্রতিটি লিড দুবার গোনা হবে।"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:190
+msgid "Forms that count as a lead. Select none to count every form, including new ones."
+msgstr "যে ফর্মগুলো লিড হিসেবে গোনা হবে। কোনোটি না বাছলে নতুন ফর্মসহ সব ফর্ম গোনা হবে।"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:216
+msgid "Phone number country"
+msgstr "ফোন নম্বরের দেশ"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:220
+msgid "Automatic"
+msgstr "স্বয়ংক্রিয়"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:225
+msgid "Adds the country code to phone numbers typed without one. Orders use the country of their address; this is for numbers without an address, such as contact forms. Automatic uses your WooCommerce store country, or Bangladesh without WooCommerce."
+msgstr "কান্ট্রি কোড ছাড়া লেখা ফোন নম্বরে কোড যোগ করে। অর্ডারে ঠিকানার দেশ ব্যবহার হয়; এই সেটিং ঠিকানা ছাড়া নম্বরের জন্য, যেমন কন্টাক্ট ফর্ম। স্বয়ংক্রিয় রাখলে আপনার WooCommerce স্টোরের দেশ, আর WooCommerce না থাকলে বাংলাদেশ ধরা হয়।"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:247
+msgid "Event names"
+msgstr "ইভেন্টের নাম"
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:251
+msgid "If your GTM triggers already listen for other names, such as Lead or ViewContent, enter them here. Leave a field empty to keep the name shown. Names are case-sensitive."
+msgstr "আপনার GTM ট্রিগার যদি আগে থেকেই অন্য নামে চলে, যেমন Lead বা ViewContent, সেই নাম এখানে লিখুন। ঘর খালি রাখলে দেখানো নামটিই থাকবে। বড় ও ছোট হাতের অক্ষর আলাদা ধরা হয়।"
 
 #: includes/class-trackr-bd-admin-settings-general.php:26 templates/class-trackr-bd-admin.php:32
 msgid "General"
@@ -177,7 +213,23 @@ msgstr "Server URL"
 msgid "Your Trackr BD server URL: your tracking subdomain once it is active, otherwise the built-in URL. Both are on your container page in Trackr BD. GTM loads from here; leave it empty to load GTM from Google."
 msgstr "আপনার Trackr BD server URL: সাবডোমেইন চালু হলে সেটি, না হলে বিল্ট-ইন URL। দুটোই Trackr BD-তে আপনার কন্টেইনার পেজে আছে। GTM এখান থেকে লোড হয়; Google থেকে GTM লোড করতে খালি রাখুন।"
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:26 templates/class-trackr-bd-admin.php:47 templates/class-trackr-bd-admin.php:51
+#: includes/class-trackr-bd-admin-settings-general.php:305
+msgid "Tag serving path: use only the path shown in GTM, such as /abc123."
+msgstr "Tag serving path: শুধু GTM-এ দেখানো path লিখুন, যেমন /abc123।"
+
+#: includes/class-trackr-bd-admin-settings-general.php:315
+msgid "Tag serving path"
+msgstr "Tag serving path"
+
+#: includes/class-trackr-bd-admin-settings-general.php:324
+msgid "In your server container, open Clients and the Google Tag Manager: Web Container client. If it shows a Tag serving path, copy it here. Leave it empty if there is none: GTM then loads from /gtm.js."
+msgstr "আপনার server container-এ Clients থেকে Google Tag Manager: Web Container client খুলুন। সেখানে Tag serving path থাকলে এখানে কপি করুন। না থাকলে খালি রাখুন: তখন GTM /gtm.js থেকে লোড হবে।"
+
+#: includes/class-trackr-bd-admin-settings-general.php:357
+msgid "GTM4WP is active too. If it also loads your GTM container, Trackr BD leaves the loading to it, so GTM may come from Google and not wait for consent. Set the container code to Off in GTM4WP to load it from your server URL."
+msgstr "GTM4WP-ও চালু আছে। সেটাও আপনার GTM container লোড করলে Trackr BD লোড করার কাজ তার ওপর ছেড়ে দেয়, তাই GTM Google থেকে আসতে পারে এবং consent-এর জন্য অপেক্ষা নাও করতে পারে। আপনার server URL থেকে লোড করতে GTM4WP-তে container code Off করুন।"
+
+#: includes/class-trackr-bd-admin-settings-webhooks.php:26 templates/class-trackr-bd-admin.php:41 templates/class-trackr-bd-admin.php:45
 msgid "Webhooks"
 msgstr "Webhooks"
 
@@ -264,43 +316,43 @@ msgstr "Trackr BD"
 msgid "Settings"
 msgstr "সেটিংস"
 
-#: includes/class-trackr-bd-advanced-params.php:237
+#: includes/class-trackr-bd-advanced-params.php:241
 msgid "Choose what value goes into each field so it matches the key your ad catalog uses. Defaults match the current behaviour, nothing changes unless you edit a field. These settings apply to both your data layer and webhooks."
 msgstr "প্রতিটি ঘরে কোন মান যাবে বেছে নিন, যাতে তা আপনার অ্যাড ক্যাটালগের key-র সাথে মেলে। ডিফল্টগুলো এখনকার আচরণের মতোই; কোনো ঘর না বদলালে কিছুই বদলায় না। এই সেটিংস data layer আর webhook দুটোতেই খাটে।"
 
-#: includes/class-trackr-bd-advanced-params.php:252
+#: includes/class-trackr-bd-advanced-params.php:256
 msgid "Reset to defaults"
 msgstr "ডিফল্টে ফিরিয়ে দিন"
 
-#: includes/class-trackr-bd-advanced-params.php:432
+#: includes/class-trackr-bd-advanced-params.php:436
 msgid "Prefix"
 msgstr "প্রিফিক্স"
 
-#: includes/class-trackr-bd-advanced-params.php:440
+#: includes/class-trackr-bd-advanced-params.php:444
 msgid "Data points"
 msgstr "ডেটা পয়েন্ট"
 
-#: includes/class-trackr-bd-advanced-params.php:440
+#: includes/class-trackr-bd-advanced-params.php:444
 msgid "Source"
 msgstr "সোর্স"
 
-#: includes/class-trackr-bd-advanced-params.php:458
+#: includes/class-trackr-bd-advanced-params.php:462
 msgid "Custom field key"
 msgstr "কাস্টম ফিল্ডের key"
 
-#: includes/class-trackr-bd-advanced-params.php:461
+#: includes/class-trackr-bd-advanced-params.php:465
 msgid "Remove"
 msgstr "সরান"
 
-#: includes/class-trackr-bd-advanced-params.php:466
+#: includes/class-trackr-bd-advanced-params.php:470
 msgid "+ Add"
 msgstr "+ যোগ করুন"
 
-#: includes/class-trackr-bd-advanced-params.php:472
+#: includes/class-trackr-bd-advanced-params.php:476
 msgid "Separator"
 msgstr "বিভাজক"
 
-#: includes/class-trackr-bd-advanced-params.php:480
+#: includes/class-trackr-bd-advanced-params.php:484
 msgid "Result"
 msgstr "ফলাফল"
 
@@ -335,6 +387,21 @@ msgstr "%1$s-এর সাথে কানেক্টেড (%2$s, %3$s)। Ser
 msgid "The cart item as the GTM Server Side data layer reports it."
 msgstr "সার্ভার-সাইড data layer যেভাবে কার্ট আইটেমটি দেখায়।"
 
+#: includes/class-trackr-bd-gtm-loader.php:97
+#, php-format
+msgid "Could not check whether GTM loads from %1$s: %2$s"
+msgstr "%1$s থেকে GTM লোড হয় কিনা পরীক্ষা করা যায়নি: %2$s"
+
+#: includes/class-trackr-bd-gtm-loader.php:103
+#, php-format
+msgid "GTM does not load: %1$s answered with HTTP %2$d. In your server container, open the web container client and check that it allows this GTM ID. If it shows a Tag serving path, enter that path here."
+msgstr "GTM লোড হচ্ছে না: %1$s থেকে HTTP %2$d এসেছে। আপনার server container-এ web container client খুলে দেখুন এই GTM ID অনুমোদিত কিনা। সেখানে Tag serving path থাকলে সেটা এখানে লিখুন।"
+
+#: includes/class-trackr-bd-gtm-loader.php:108
+#, php-format
+msgid "%1$s answered, but not with the container %2$s. Check the Tag serving path and the GTM ID."
+msgstr "%1$s সাড়া দিয়েছে, কিন্তু %2$s container দেয়নি। Tag serving path আর GTM ID মিলিয়ে দেখুন।"
+
 #: templates/class-trackr-bd-admin.php:23
 msgid "New to server-side tracking? Follow the"
 msgstr "সার্ভার-সাইড ট্র্যাকিং-এ নতুন? দেখুন"
@@ -343,18 +410,18 @@ msgstr "সার্ভার-সাইড ট্র্যাকিং-এ ন�
 msgid "Trackr BD setup guide"
 msgstr "Trackr BD সেটআপ গাইড"
 
-#: templates/class-trackr-bd-admin.php:40 templates/class-trackr-bd-admin.php:50
+#: templates/class-trackr-bd-admin.php:44
 msgid "Activate WooCommerce plugin"
 msgstr "WooCommerce প্লাগইন চালু করুন"
 
-#: templates/class-trackr-bd-admin.php:76
+#: templates/class-trackr-bd-admin.php:70
 msgid "Send test webhook"
 msgstr "টেস্ট webhook পাঠান"
 
-#: templates/class-trackr-bd-admin.php:79
+#: templates/class-trackr-bd-admin.php:73
 msgid "If you have made changes to the settings, first save them before sending the test."
 msgstr "সেটিংস বদলে থাকলে টেস্ট পাঠানোর আগে সেভ করুন।"
 
-#: templates/class-trackr-bd-admin.php:82
+#: templates/class-trackr-bd-admin.php:76
 msgid "Sending..."
 msgstr "পাঠানো হচ্ছে..."

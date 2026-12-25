@@ -41,6 +41,7 @@ class Trackr_BD_Frontend_Assets {
 			'security'                     => wp_create_nonce( TRACKR_BD_AJAX_SECURITY ),
 			'currency'                     => esc_attr( get_woocommerce_currency() ),
 			'is_custom_event_name'         => Trackr_BD_Helpers::get_data_layer_custom_event_name(),
+			'event_names'                  => (object) Trackr_BD_Helpers::get_event_name_overrides(),
 			'DATA_LAYER_CUSTOM_EVENT_NAME' => TRACKR_BD_DATA_LAYER_CUSTOM_EVENT_NAME,
 		);
 
