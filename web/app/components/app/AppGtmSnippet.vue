@@ -1,19 +1,29 @@
 <script setup lang="ts">
-import { gtmSnippet, isGtmWebId } from '~/utils/gtm-snippet'
+import { gtmSnippet, isGtmWebId, parseServingPath } from '~/utils/gtm-snippet'
 
 /**
  * The GTM install snippet for the customer's web container, loading GTM from their own
- * server URL. The web container id is kept in this browser only (localStorage, per container).
+ * server URL. The web container id and serving path are kept in this browser only (localStorage, per container).
  */
 const props = defineProps<{ containerId: string, serverUrl: string }>()
 const storageKey = computed(() => `trackr:gtm-web-id:${props.containerId}`)
+const pathKey = computed(() => `trackr:gtm-serving-path:${props.containerId}`)
 const gtmId = ref('')
-onMounted(() => { gtmId.value = localStorage.getItem(storageKey.value) ?? '' })
+const pathInput = ref('')
+onMounted(() => {
+  gtmId.value = localStorage.getItem(storageKey.value) ?? ''
+  pathInput.value = localStorage.getItem(pathKey.value) ?? ''
+})
 
 const normalized = computed(() => gtmId.value.trim().toUpperCase())
 const valid = computed(() => isGtmWebId(normalized.value))
-const snippet = computed(() => valid.value ? gtmSnippet(props.serverUrl, normalized.value) : null)
+const servingPath = computed(() => parseServingPath(pathInput.value, props.serverUrl))
+const snippet = computed(() => valid.value && servingPath.value !== null ? gtmSnippet(props.serverUrl, normalized.value, servingPath.value) : null)
 watch(normalized, (v) => { if (isGtmWebId(v)) localStorage.setItem(storageKey.value, v) })
+watch(servingPath, (v) => {
+  if (v) localStorage.setItem(pathKey.value, v)
+  else if (v === '') localStorage.removeItem(pathKey.value)
+})
 </script>
 
 <template>
@@ -25,6 +35,9 @@ watch(normalized, (v) => { if (isGtmWebId(v)) localStorage.setItem(storageKey.va
     </p>
     <UiField id="gtm-web-id" label="GTM web container ID" class="mt-3" :error="gtmId.trim() && !valid ? 'Use your web container ID, like GTM-ABC1234 (not the server container, not a G- ID).' : undefined">
       <input id="gtm-web-id" v-model="gtmId" class="input mono mt-1.5 w-full" placeholder="GTM-XXXXXXX" autocomplete="off" spellcheck="false">
+    </UiField>
+    <UiField id="gtm-serving-path" label="Tag serving path (optional)" class="mt-3" hint="Only if the web container client in your server container shows one. GTM then loads from that path instead of gtm.js." :error="servingPath === null ? 'Use only the path shown in GTM, like /abc123.' : undefined">
+      <input id="gtm-serving-path" v-model="pathInput" class="input mono mt-1.5 w-full" placeholder="/abc123" autocomplete="off" spellcheck="false">
     </UiField>
     <template v-if="snippet">
       <div class="mt-4">
