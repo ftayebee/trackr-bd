@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Activity, Boxes, Globe, Plus } from 'lucide-vue-next'
 import type { Container } from '~/utils/types'
+import { accountUsage } from '~/utils/usage'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 useSeoMeta({ title: 'Containers · Trackr' })
@@ -24,9 +25,14 @@ const stats = computed(() => {
     total: list.length,
     running: list.filter(c => c.status === 'running').length,
     domains: list.reduce((n, c) => n + (c.domains_count ?? 0), 0),
-    requests: list.reduce((n, c) => n + (c.usage?.requests ?? 0), 0),
   }
 })
+// The plan's requests are one pool for the account; each row shows only its container's part.
+const pool = computed(() => accountUsage(containers.value ?? []))
+const overLimit = computed(() => ['grace', 'blocked'].includes(pool.value?.state ?? ''))
+const resets = computed(() => pool.value?.window_ends_at
+  ? new Date(pool.value.window_ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  : null)
 watch(() => auth.workspace?.id, () => { containers.value = null; load() }, { immediate: true })
 // The account loads once per visit; while a "finish paying" reminder shows, re-check it, as a payment may have landed since.
 onMounted(() => { if (auth.user?.intended_plan) auth.fetchMe() })
@@ -48,7 +54,10 @@ onMounted(() => { if (auth.user?.intended_plan) auth.fetchMe() })
       <UiStatCard label="Containers" :value="stats.total" :icon="Boxes" :hint="`${stats.running} running`" />
       <UiStatCard label="Running" :value="stats.running" :icon="Activity" tone="sky" :hint="stats.running === stats.total ? 'All healthy' : `${stats.total - stats.running} need attention`" />
       <UiStatCard label="Custom domains" :value="stats.domains" :icon="Globe" tone="violet" hint="Custom first-party domains" />
-      <UiStatCard label="Requests this month" :value="fmtNumber(stats.requests)" :icon="Activity" tone="amber" hint="Across all containers" />
+      <UiStatCard label="Requests this month" :value="fmtNumber(pool?.requests ?? 0)" :icon="Activity" :tone="overLimit ? 'rose' : 'amber'" data-testid="account-requests">
+        <span v-if="pool" :class="{ 'text-bad': overLimit, 'text-warn': pool.state.startsWith('warn') }">of {{ fmtNumber(pool.limit) }}, shared by all containers{{ resets ? ` · resets ${resets}` : '' }}</span>
+        <template v-else>Across all containers</template>
+      </UiStatCard>
     </div>
 
     <AppPlanReminder v-if="auth.user?.intended_plan && auth.canManageBilling" :intent="auth.user.intended_plan" :first-container-id="containers?.[0]?.id ?? null" class="mb-6" />
@@ -100,8 +109,7 @@ onMounted(() => { if (auth.user?.intended_plan) auth.fetchMe() })
         <div><UiStatusBadge :status="c.status" /></div>
         <p class="mono truncate text-xs text-muted">{{ c.gtm_container_id ?? 'No config yet' }}</p>
         <p class="text-sm text-muted"><span class="md:hidden">Custom domains: </span>{{ c.domains_count ?? 0 }}</p>
-        <AppUsageMeter v-if="c.usage" :usage="c.usage" compact />
-        <p v-else class="text-xs text-faint">{{ fmtNumber(c.limits?.requests ?? c.plan?.request_limit ?? 0) }} / month</p>
+        <p class="text-sm text-muted" data-testid="row-requests"><span class="font-medium text-fg">{{ fmtNumber(c.usage?.container_requests ?? 0) }}</span><span class="md:hidden"> requests this month</span></p>
       </div>
     </div>
   </div>
