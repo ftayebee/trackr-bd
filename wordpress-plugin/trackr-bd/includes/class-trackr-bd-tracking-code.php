@@ -30,7 +30,8 @@ class Trackr_BD_Tracking_Code {
 
 		// phpcs:ignore Squiz.PHP.CommentedOutCode.Found, Squiz.Commenting.InlineComment.InvalidEndChar
 		// add_action( 'login_head', array( $this, 'wp_head' ) );
-		add_action( 'wp_head', array( $this, 'wp_head' ) );
+		// After GTM4WP's own snippet, so ours can see that the container is already loading.
+		add_action( 'wp_head', array( $this, 'wp_head' ), Trackr_BD_Helpers::is_plugin_gtm4wp_enabled() ? 99 : 10 );
 	}
 
 	/**
@@ -73,18 +74,27 @@ class Trackr_BD_Tracking_Code {
 	}
 
 	/**
-	 * Print the standard GTM snippet, loading gtm.js from the Trackr container URL (or Google when none is set).
+	 * Print the standard GTM snippet, loading from the Trackr container URL (or Google when none is set).
+	 *
+	 * With a Tag serving path the URL is Google's path-mode one: <server URL><path>/, no gtm.js and no id. Does nothing
+	 * when a snippet above it (the theme's, another plugin's) already loads the same container: twice would send every
+	 * event twice.
 	 *
 	 * @return void
 	 */
 	private function print_default_gtm_code() {
+		$has_path = '' !== Trackr_BD_Gtm_Loader::serving_path();
+
 		// phpcs:ignore Squiz.Strings.DoubleQuoteUsage.NotRequired
 		echo "\n
 		<!-- Google Tag Manager -->
-		<script" . $this->print_tag_script_attrs() /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ . ">(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start': 
+		<script" . $this->print_tag_script_attrs() /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped */ . ">(function(w,d,s,l,i){var g=w.google_tag_manager,a=d.scripts,n=0,o;if(g&&g[i])return;
+		        for(;n<a.length;n++){o=a[n];if(o!==d.currentScript&&(!o.type||/javascript/.test(o.type))&&
+		        (o.src?o.src.indexOf('id='+i)>-1:o.text.indexOf('gtm.start')>-1&&o.text.indexOf(i)>-1))return;}
+		        w[l]=w[l]||[];w[l].push({'gtm.start': 
 		            new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-		        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-		        '" . esc_js( Trackr_BD_Helpers::get_gtm_container_url() ) . '/' . esc_js( Trackr_BD_Helpers::get_gtm_container_identifier() ) . ".js?id='+i+dl;f.parentNode.insertBefore(j,f);
+		        j=d.createElement(s),dl=l!='dataLayer'?'" . ( $has_path ? '?' : '&' ) . "l='+l:'';j.async=true;j.src=
+		        '" . esc_js( Trackr_BD_Gtm_Loader::base_url() ) . "'" . ( $has_path ? '' : '+i' ) . "+dl;f.parentNode.insertBefore(j,f);
 		    })(window,document,'script','dataLayer','" . esc_js( Trackr_BD_Helpers::get_gtm_container_id() ) . "');</script>
 		<!-- End Google Tag Manager -->
 		";

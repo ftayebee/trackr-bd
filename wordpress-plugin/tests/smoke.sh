@@ -3,7 +3,8 @@
 #
 #   bash scripts/build-wp-plugin.sh && bash wordpress-plugin/tests/smoke.sh
 #
-# 1. Without WooCommerce: activates cleanly, no PHP notices from the plugin, GTM snippet on the home page.
+# 1. Without WooCommerce: activates cleanly, no PHP notices from the plugin, GTM snippet on the home page, no customer
+#    data or webhooks on.
 # 1b. Contact Form 7: a sent form answers with a lead; a validation error or failed email does not.
 # 2. With WooCommerce: a product page has view_item with an event_id.
 # 3. Timing "at checkout": a COD checkout through the Store API sends one POST /trackr/wp, purchase_<order id>.
@@ -63,11 +64,23 @@ check "home page has the GTM snippet for GTM-SMOKE01" '[[ "$HOME_HTML" == *GTM-S
 check "GTM loads from the server URL" '[[ "$HOME_HTML" == *data.smoke.example.com* ]]'
 check "no PHP notices from the plugin" '! debug_log | grep -i "trackr-bd" >/dev/null'
 
+check "no customer data, order webhooks or shop events are on without a shop" '[ "$(wp option list --search="trackr_bd_*" --field=option_name | grep -cE "user_data|webhooks|ecommerce")" = 0 ]'
+wp option update trackr_bd_gtm_serving_path /abc123 >/dev/null
+HOME_HTML=$(curl -s "$BASE/")
+check "with a Tag serving path GTM loads from it, without gtm.js" '[[ "$HOME_HTML" == *"data.smoke.example.com/abc123/"* && "$HOME_HTML" != *"gtm.js?id="* ]]'
+wp option delete trackr_bd_gtm_serving_path >/dev/null
+
 echo "1b. Contact Form 7 leads, without WooCommerce"
 wp plugin install contact-form-7 --activate >/dev/null 2>&1
 # No mail server here: pretend the email was accepted, or refused when the message says so.
 $DC exec -T wp sh -c 'mkdir -p wp-content/mu-plugins && cat > wp-content/mu-plugins/mail.php' <<'PHP'
 <?php
+// The server container as the plugin's own check sees it: it serves the container at its serving path only.
+add_filter( 'pre_http_request', function ( $r, $a, $url ) {
+	if ( 0 !== strpos( $url, 'https://data.smoke.example.com/' ) ) { return $r; }
+	$ok = 'https://data.smoke.example.com/abc123/' === $url;
+	return array( 'response' => array( 'code' => $ok ? 200 : 400, 'message' => '' ), 'body' => $ok ? 'GTM-SMOKE01' : '', 'headers' => array(), 'cookies' => array() );
+}, 10, 3 );
 add_filter( 'pre_wp_mail', function ( $r, $a ) { return false === strpos( $a['message'], 'BOUNCE' ); }, 10, 2 );
 PHP
 wp option update trackr_bd_phone_country US >/dev/null
@@ -76,9 +89,16 @@ FORM=$(wp eval '$f = WPCF7_ContactForm::get_template( array( "title" => "Ask a Q
 submit_form() { curl -s -F "_wpcf7=$FORM" -F "_wpcf7_unit_tag=wpcf7-f$FORM-o1" -F your-name=Ann -F "your-email=$1" --form-string 'your-phone=(212) 555-0123' -F "your-message=$2" "$BASE/?rest_route=/contact-form-7/v1/contact-forms/$FORM/feedback"; }
 SENT=$(submit_form ann@example.com Hello)
 check "a sent form answers with a lead" '[[ $SENT == *mail_sent* && $SENT == *\"event_id\":\"generate_lead_* && $SENT == *\"form_name\":\"Ask\ a\ Question\"* ]]'
-check "the lead has the email and the US phone" '[[ $SENT == *\"email\":\"ann@example.com\"* && $SENT == *\"phone\":\"12125550123\"* ]]'
+check "the lead has no customer data by default" '[[ $SENT != *user_data* ]]'
+wp option update trackr_bd_data_layer_user_data yes >/dev/null
+SENT=$(submit_form ann@example.com Hello)
+check "with user data on, the lead has the email and the US phone" '[[ $SENT == *\"email\":\"ann@example.com\"* && $SENT == *\"phone\":\"12125550123\"* ]]'
 INVALID=$(submit_form not-an-email Hello)
 check "a validation error is not a lead" '[[ $INVALID == *validation_failed* && $INVALID != *trackr_bd* ]]'
+wp option update trackr_bd_data_layer_lead_forms '[999999]' --format=json >/dev/null
+OTHER=$(submit_form ann@example.com Hello)
+check "a form that is not chosen is not a lead" '[[ $OTHER == *mail_sent* && $OTHER == *\"skip\":true* && $OTHER != *event_id* ]]'
+wp option delete trackr_bd_data_layer_lead_forms >/dev/null
 BOUNCED=$(submit_form ann@example.com BOUNCE)
 check "a failed email is not a lead" '[[ $BOUNCED == *mail_failed* && $BOUNCED != *trackr_bd* ]]'
 HOME_HTML=$(curl -s "$BASE/")
@@ -88,14 +108,21 @@ wp option delete trackr_bd_phone_country >/dev/null
 wp option delete trackr_bd_data_layer_event_names >/dev/null
 
 echo "2. With WooCommerce"
+# A new install on a shop: no version recorded, and WooCommerce active before the plugin.
+wp plugin deactivate trackr-bd >/dev/null
+wp option delete trackr_bd_version trackr_bd_data_layer_user_data >/dev/null
 wp plugin install woocommerce --activate >/dev/null 2>&1
 wp option update woocommerce_default_country BD:BD-13 >/dev/null
+# Twice: right after WooCommerce is installed, WP-CLI's first activation of any plugin ends silently, doing nothing.
+wp plugin activate trackr-bd >/dev/null
+wp plugin activate trackr-bd >/dev/null 2>&1
+check "the plugin is active on the shop" '[ "$(wp plugin get trackr-bd --field=status)" = active ]'
 wp option update woocommerce_currency BDT >/dev/null
 wp wc payment_gateway update cod --enabled=true --user=admin >/dev/null
 PRODUCT=$(wp wc product create --name="Smoke Book" --regular_price=500 --user=admin --porcelain)
 PRODUCT_HTML=$(curl -s "$BASE/?post_type=product&p=$PRODUCT")
 check "product page pushes view_item" '[[ "$PRODUCT_HTML" == *view_item* ]]'
-# Activation turns ecommerce events and order webhooks on, as the guide promises: nothing is switched on by hand.
+# Activation on a shop turns ecommerce events and order webhooks on, as the guide promises: nothing is switched on by hand.
 BAKED_ID='view_item_[a-f0-9]{16}'
 check "view_item gets its event_id in the browser" '[[ $PRODUCT_HTML == *getRandomValues* && $PRODUCT_HTML == *\"view_item_\"* ]]'
 check "no event_id is baked into the cacheable page" '! [[ $PRODUCT_HTML =~ $BAKED_ID ]]'

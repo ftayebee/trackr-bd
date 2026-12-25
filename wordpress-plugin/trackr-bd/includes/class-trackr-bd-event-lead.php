@@ -73,6 +73,14 @@ class Trackr_BD_Event_Lead {
 			return $response;
 		}
 
+		$lead_forms = Trackr_BD_Helpers::get_lead_forms();
+		if ( ! empty( $lead_forms ) && ! in_array( (int) $form->id(), $lead_forms, true ) ) {
+			// Said here, not in the page: a cached page would keep an old choice of forms.
+			$response[ self::RESPONSE_KEY ] = array( 'skip' => true );
+
+			return $response;
+		}
+
 		$lead = array(
 			'event_id'  => Trackr_BD_Helpers::event_id( 'generate_lead' ),
 			'form_name' => wp_strip_all_tags( (string) $form->title() ),

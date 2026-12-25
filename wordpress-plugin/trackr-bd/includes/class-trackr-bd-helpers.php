@@ -146,15 +146,6 @@ class Trackr_BD_Helpers {
 		return rtrim( $url, '/' );
 	}
 
-	/**
-	 * Return the loader file name GTM is served under (gtm.js / ns.html).
-	 *
-	 * @return string
-	 */
-	public static function get_gtm_container_identifier() {
-		return 'gtm';
-	}
-
 
 	/**
 	 * Enable or disable data layer ecommerce.
@@ -202,6 +193,31 @@ class Trackr_BD_Helpers {
 	 */
 	public static function is_enable_data_layer_leads() {
 		return TRACKR_BD_FIELD_VALUE_YES === self::get_option( TRACKR_BD_FIELD_DATA_LAYER_LEADS );
+	}
+
+	/**
+	 * IDs of the Contact Form 7 forms that count as a lead. Empty means every form does.
+	 *
+	 * @return int[]
+	 */
+	public static function get_lead_forms() {
+		return self::sanitize_ids( self::get_option( TRACKR_BD_FIELD_DATA_LAYER_LEAD_FORMS, array() ) );
+	}
+
+	/**
+	 * Sanitize a list of post IDs.
+	 *
+	 * @param  mixed $input Posted IDs.
+	 * @return int[]
+	 */
+	public static function sanitize_ids( $input ) {
+		if ( ! is_array( $input ) ) {
+			return array();
+		}
+
+		return array_values( array_unique( array_filter( array_map( 'intval', array_filter( $input, 'is_scalar' ) ), function ( $id ) {
+			return $id > 0;
+		} ) ) );
 	}
 
 	/**

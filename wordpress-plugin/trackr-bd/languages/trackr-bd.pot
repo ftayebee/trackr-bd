@@ -86,31 +86,39 @@ msgstr ""
 msgid "Advanced Data Layer settings"
 msgstr ""
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:142
+#: includes/class-trackr-bd-admin-settings-data-layer.php:149
 msgid "Track Contact Form 7 leads"
 msgstr ""
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:151
+#: includes/class-trackr-bd-admin-settings-data-layer.php:158
 msgid "Pushes generate_lead with the form name each time a Contact Form 7 message is sent. Errors and spam are not counted. With user data on, the visitor's email and phone are included."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:173
+#: includes/class-trackr-bd-admin-settings-data-layer.php:160
+msgid "If a GTM tag also listens for wpcf7mailsent, remove it and trigger your lead tag on this event only, or each lead is counted twice."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:190
+msgid "Forms that count as a lead. Select none to count every form, including new ones."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:216
 msgid "Phone number country"
 msgstr ""
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:177
+#: includes/class-trackr-bd-admin-settings-data-layer.php:220
 msgid "Automatic"
 msgstr ""
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:182
+#: includes/class-trackr-bd-admin-settings-data-layer.php:225
 msgid "Adds the country code to phone numbers typed without one. Orders use the country of their address; this is for numbers without an address, such as contact forms. Automatic uses your WooCommerce store country, or Bangladesh without WooCommerce."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:204
+#: includes/class-trackr-bd-admin-settings-data-layer.php:247
 msgid "Event names"
 msgstr ""
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:207
+#: includes/class-trackr-bd-admin-settings-data-layer.php:251
 msgid "If your GTM triggers already listen for other names, such as Lead or ViewContent, enter them here. Leave a field empty to keep the name shown. Names are case-sensitive."
 msgstr ""
 
@@ -201,6 +209,22 @@ msgstr ""
 
 #: includes/class-trackr-bd-admin-settings-general.php:288
 msgid "Your Trackr BD server URL: your tracking subdomain once it is active, otherwise the built-in URL. Both are on your container page in Trackr BD. GTM loads from here; leave it empty to load GTM from Google."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:305
+msgid "Tag serving path: use only the path shown in GTM, such as /abc123."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:315
+msgid "Tag serving path"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:324
+msgid "In your server container, open Clients and the Google Tag Manager: Web Container client. If it shows a Tag serving path, copy it here. Leave it empty if there is none: GTM then loads from /gtm.js."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-general.php:357
+msgid "GTM4WP is active too. If it also loads your GTM container, Trackr BD leaves the loading to it, so GTM may come from Google and not wait for consent. Set the container code to Off in GTM4WP to load it from your server URL."
 msgstr ""
 
 #: includes/class-trackr-bd-admin-settings-webhooks.php:26 templates/class-trackr-bd-admin.php:41 templates/class-trackr-bd-admin.php:45
@@ -359,6 +383,21 @@ msgstr ""
 
 #: includes/class-trackr-bd-event-addtocart.php:422
 msgid "The cart item as the GTM Server Side data layer reports it."
+msgstr ""
+
+#: includes/class-trackr-bd-gtm-loader.php:97
+#, php-format
+msgid "Could not check whether GTM loads from %1$s: %2$s"
+msgstr ""
+
+#: includes/class-trackr-bd-gtm-loader.php:103
+#, php-format
+msgid "GTM does not load: %1$s answered with HTTP %2$d. In your server container, open the web container client and check that it allows this GTM ID. If it shows a Tag serving path, enter that path here."
+msgstr ""
+
+#: includes/class-trackr-bd-gtm-loader.php:108
+#, php-format
+msgid "%1$s answered, but not with the container %2$s. Check the Tag serving path and the GTM ID."
 msgstr ""
 
 #: templates/class-trackr-bd-admin.php:23

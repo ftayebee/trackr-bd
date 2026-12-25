@@ -72,9 +72,24 @@ class Trackr_BD_Phone {
 	 *
 	 * @param  string $raw     Phone number as the shopper typed it.
 	 * @param  string $country Two-letter country code of its address; '' uses the default country.
-	 * @return string Digits, or '' when there are none.
+	 * @return string Digits, or '' when it can't be a phone number.
 	 */
 	public static function normalize( $raw, $country = '' ) {
+		$digits = self::with_country_code( $raw, $country );
+
+		// No number with its country code is shorter than 8 or longer than 15 digits, and 0000000000 is a filler. Left
+		// out rather than sent: it can't match anyone.
+		return preg_match( '/^\d{8,15}$/', $digits ) && ! preg_match( '/^(\d)\1*$/', $digits ) ? $digits : '';
+	}
+
+	/**
+	 * Add the calling code to a number typed without one.
+	 *
+	 * @param  string $raw     Phone number as the shopper typed it.
+	 * @param  string $country Two-letter country code of its address; '' uses the default country.
+	 * @return string Digits, or '' when there are none.
+	 */
+	private static function with_country_code( $raw, $country ) {
 		$raw     = trim( (string) $raw );
 		$country = strtoupper( trim( (string) $country ) );
 		if ( '' === $country ) {

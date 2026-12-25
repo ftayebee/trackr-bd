@@ -17,7 +17,7 @@ class PhoneTest extends TestCase {
 			'US with +1'                       => array( '+1 212.555.0123', 'US', '12125550123' ),
 			'US with extension'                => array( '212-555-0123 ext. 45', 'US', '12125550123' ),
 			'US with x extension'              => array( '212-555-0123 x45', 'US', '12125550123' ),
-			'US, too short'                    => array( '555-0123', 'US', '5550123' ),
+			'US, too short'                    => array( '555-0123', 'US', '' ),
 			'US, ten digits from 1'            => array( '1712345678', 'US', '1712345678' ),
 			'US shop, foreign number'          => array( '+44 20 7946 0958', 'US', '442079460958' ),
 			'US shop, foreign of ten digits'   => array( '+65 8123 4567', 'US', '6581234567' ),
@@ -35,6 +35,13 @@ class PhoneTest extends TestCase {
 			'lower-case country'               => array( '2125550123', 'us', '12125550123' ),
 			'unlisted country keeps digits'    => array( '01511 234567', 'DE', '01511234567' ),
 			'no country is Bangladesh'         => array( '01712-345678', '', '8801712345678' ),
+			'BD shop, US number'               => array( '+1 (212) 555-0123', 'BD', '12125550123' ),
+			'BD shop, UK number dialled 00'    => array( '0044 20 7946 0958', 'BD', '442079460958' ),
+			'BD with 880'                      => array( '+880 1712-345678', 'BD', '8801712345678' ),
+			'BD, too short'                    => array( '01712', 'BD', '' ),
+			'too long for any country'         => array( '12345678901234567890', 'US', '' ),
+			'filler'                           => array( '000-000-0000', 'US', '' ),
+			'an email in the phone field'      => array( 'ann@example.com', 'US', '' ),
 			'nothing in it'                    => array( 'n/a', 'US', '' ),
 		);
 	}
