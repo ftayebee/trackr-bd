@@ -4,6 +4,7 @@
 #   bash scripts/build-wp-plugin.sh && bash wordpress-plugin/tests/smoke.sh
 #
 # 1. Without WooCommerce: activates cleanly, no PHP notices from the plugin, GTM snippet on the home page.
+# 1b. Contact Form 7: a sent form answers with a lead; a validation error or failed email does not.
 # 2. With WooCommerce: a product page has view_item with an event_id.
 # 3. Timing "at checkout": a COD checkout through the Store API sends one POST /trackr/wp, purchase_<order id>.
 # 4. Timing "confirmed": a COD checkout sends nothing; On hold -> Processing sends one purchase; Completed sends no more.
@@ -61,6 +62,30 @@ HOME_HTML=$(curl -s "$BASE/")
 check "home page has the GTM snippet for GTM-SMOKE01" '[[ "$HOME_HTML" == *GTM-SMOKE01* ]]'
 check "GTM loads from the server URL" '[[ "$HOME_HTML" == *data.smoke.example.com* ]]'
 check "no PHP notices from the plugin" '! debug_log | grep -i "trackr-bd" >/dev/null'
+
+echo "1b. Contact Form 7 leads, without WooCommerce"
+wp plugin install contact-form-7 --activate >/dev/null 2>&1
+# No mail server here: pretend the email was accepted, or refused when the message says so.
+$DC exec -T wp sh -c 'mkdir -p wp-content/mu-plugins && cat > wp-content/mu-plugins/mail.php' <<'PHP'
+<?php
+add_filter( 'pre_wp_mail', function ( $r, $a ) { return false === strpos( $a['message'], 'BOUNCE' ); }, 10, 2 );
+PHP
+wp option update trackr_bd_phone_country US >/dev/null
+wp option update trackr_bd_data_layer_event_names '{"generate_lead":"Lead"}' --format=json >/dev/null
+FORM=$(wp eval '$f = WPCF7_ContactForm::get_template( array( "title" => "Ask a Question" ) ); $f->set_properties( array( "form" => "[text* your-name][email* your-email][tel your-phone][textarea your-message][submit]" ) ); $f->save(); echo $f->id();')
+submit_form() { curl -s -F "_wpcf7=$FORM" -F "_wpcf7_unit_tag=wpcf7-f$FORM-o1" -F your-name=Ann -F "your-email=$1" --form-string 'your-phone=(212) 555-0123' -F "your-message=$2" "$BASE/?rest_route=/contact-form-7/v1/contact-forms/$FORM/feedback"; }
+SENT=$(submit_form ann@example.com Hello)
+check "a sent form answers with a lead" '[[ $SENT == *mail_sent* && $SENT == *\"event_id\":\"generate_lead_* && $SENT == *\"form_name\":\"Ask\ a\ Question\"* ]]'
+check "the lead has the email and the US phone" '[[ $SENT == *\"email\":\"ann@example.com\"* && $SENT == *\"phone\":\"12125550123\"* ]]'
+INVALID=$(submit_form not-an-email Hello)
+check "a validation error is not a lead" '[[ $INVALID == *validation_failed* && $INVALID != *trackr_bd* ]]'
+BOUNCED=$(submit_form ann@example.com BOUNCE)
+check "a failed email is not a lead" '[[ $BOUNCED == *mail_failed* && $BOUNCED != *trackr_bd* ]]'
+HOME_HTML=$(curl -s "$BASE/")
+check "the listener is loaded with the changed event name" '[[ $HOME_HTML == *contact-form-7.js* && $HOME_HTML == *varTrackrBdLead*\"Lead\"* ]]'
+check "no PHP notices from the plugin with Contact Form 7" '! debug_log | grep -i "trackr-bd" >/dev/null'
+wp option delete trackr_bd_phone_country >/dev/null
+wp option delete trackr_bd_data_layer_event_names >/dev/null
 
 echo "2. With WooCommerce"
 wp plugin install woocommerce --activate >/dev/null 2>&1

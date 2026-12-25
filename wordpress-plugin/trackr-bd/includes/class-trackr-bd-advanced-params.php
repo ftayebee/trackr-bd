@@ -111,9 +111,13 @@ class Trackr_BD_Advanced_Params {
 
 		$separator = isset( $config['separator'] ) ? $config['separator'] : '';
 		$prefix    = isset( $config['prefix'] ) ? $config['prefix'] : '';
-		$result    = $prefix . implode( $separator, $parts );
 
-		return '' !== $result ? $result : (string) $product->get_id();
+		// A product without the chosen value (no SKU, no parent) uses its ID, never the prefix alone.
+		if ( empty( $parts ) ) {
+			$parts[] = (string) $product->get_id();
+		}
+
+		return $prefix . implode( $separator, $parts );
 	}
 
 	/**

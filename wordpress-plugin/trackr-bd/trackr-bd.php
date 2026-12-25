@@ -11,7 +11,7 @@
  * Plugin Name:       Trackr BD – Server-side Tracking
  * Plugin URI:        https://trackr.bd/docs
  * Description:       Server-side Google Tag Manager for WooCommerce, run by Trackr BD: loads GTM from your own tracking subdomain, pushes ecommerce events with an event ID for deduplication, and sends orders and refunds to your server container.
- * Version:           1.0.1
+ * Version:           1.1.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Trackr BD
@@ -58,3 +58,4 @@ add_action( 'trackr_bd_frontend', array( Trackr_BD_Event_ViewCart::class, 'insta
 add_action( 'trackr_bd_frontend', array( Trackr_BD_Event_BeginCheckout::class, 'instance' ) );
 add_action( 'trackr_bd_frontend', array( Trackr_BD_Event_Purchase::class, 'instance' ) );
 add_action( 'trackr_bd_frontend', array( Trackr_BD_Event_AddToCart::class, 'instance' ) );
+add_action( 'trackr_bd_frontend', array( Trackr_BD_Event_Lead::class, 'instance' ) );

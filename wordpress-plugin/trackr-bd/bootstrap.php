@@ -40,6 +40,12 @@ define( 'TRACKR_BD_FIELD_GTM_EXCLUDE_LIST_ROLES', 'trackr_bd_gtm_exclude_list_ro
 define( 'TRACKR_BD_FIELD_DATA_LAYER_ECOMMERCE', 'trackr_bd_data_layer_ecommerce' );
 define( 'TRACKR_BD_FIELD_DATA_LAYER_USER_DATA', 'trackr_bd_data_layer_user_data' );
 define( 'TRACKR_BD_FIELD_DATA_LAYER_CUSTOM_EVENT_NAME', 'trackr_bd_data_layer_custom_event_name' );
+// generate_lead when a Contact Form 7 message is sent.
+define( 'TRACKR_BD_FIELD_DATA_LAYER_LEADS', 'trackr_bd_data_layer_leads' );
+// Event names changed to match triggers a site already has: array( 'view_item' => 'ViewContent' ).
+define( 'TRACKR_BD_FIELD_DATA_LAYER_EVENT_NAMES', 'trackr_bd_data_layer_event_names' );
+// Country of phone numbers that come without an address; '' is automatic.
+define( 'TRACKR_BD_FIELD_PHONE_COUNTRY', 'trackr_bd_phone_country' );
 
 // Tab: Webhooks.
 define( 'TRACKR_BD_FIELD_WEBHOOKS_ENABLE', 'trackr_bd_webhooks_enable' );

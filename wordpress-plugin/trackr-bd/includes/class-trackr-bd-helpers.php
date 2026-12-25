@@ -14,6 +14,11 @@ defined( 'ABSPATH' ) || exit;
  */
 class Trackr_BD_Helpers {
 	/**
+	 * Every event the plugin pushes to the dataLayer.
+	 */
+	const EVENT_NAMES = array( 'view_item_list', 'select_item', 'view_item', 'add_to_cart', 'remove_from_cart', 'view_cart', 'begin_checkout', 'purchase', 'sign_up', 'generate_lead' );
+
+	/**
 	 * Enable or disable data layer ecommerce.
 	 *
 	 * @var bool
@@ -188,6 +193,49 @@ class Trackr_BD_Helpers {
 		}
 
 		return static::$is_enable_data_layer_custom_event_name;
+	}
+
+	/**
+	 * Whether a sent Contact Form 7 message pushes generate_lead.
+	 *
+	 * @return bool
+	 */
+	public static function is_enable_data_layer_leads() {
+		return TRACKR_BD_FIELD_VALUE_YES === self::get_option( TRACKR_BD_FIELD_DATA_LAYER_LEADS );
+	}
+
+	/**
+	 * Event names the admin changed, keyed by the plugin's own name.
+	 *
+	 * @return array
+	 */
+	public static function get_event_name_overrides() {
+		$names = self::get_option( TRACKR_BD_FIELD_DATA_LAYER_EVENT_NAMES, array() );
+
+		return is_array( $names ) ? $names : array();
+	}
+
+	/**
+	 * Sanitize the changed event names: known events only, blanks and unchanged names dropped.
+	 *
+	 * @param  mixed $input Posted names, keyed by the plugin's own name.
+	 * @return array
+	 */
+	public static function sanitize_event_names( $input ) {
+		$names = array();
+		if ( ! is_array( $input ) ) {
+			return $names;
+		}
+
+		foreach ( self::EVENT_NAMES as $event ) {
+			$name = isset( $input[ $event ] ) && is_string( $input[ $event ] ) ? $input[ $event ] : '';
+			$name = trim( preg_replace( '/[^A-Za-z0-9_ .:-]/', '', $name ) );
+			if ( '' !== $name && $name !== $event ) {
+				$names[ $event ] = $name;
+			}
+		}
+
+		return $names;
 	}
 
 	/**
@@ -518,10 +566,6 @@ class Trackr_BD_Helpers {
 			return false;
 		}
 
-		if ( isset( $body['user_data'] ) && is_array( $body['user_data'] ) ) {
-			$body['user_data'] = self::normalize_user_data_phones( $body['user_data'] );
-		}
-
 		return wp_remote_post(
 			$url,
 			array(
@@ -538,12 +582,17 @@ class Trackr_BD_Helpers {
 	}
 
 	/**
-	 * The event name without the optional "_trackr" suffix.
+	 * The plugin's own name of a pushed event: without the optional "_trackr" suffix or the admin's new name.
 	 *
 	 * @param  string $event_name Event name as pushed.
 	 * @return string
 	 */
 	public static function get_raw_event_name( $event_name ) {
+		$original = array_search( $event_name, self::get_event_name_overrides(), true );
+		if ( false !== $original ) {
+			return $original;
+		}
+
 		$suffix = TRACKR_BD_DATA_LAYER_CUSTOM_EVENT_NAME;
 		if ( substr( $event_name, -strlen( $suffix ) ) === $suffix ) {
 			return substr( $event_name, 0, -strlen( $suffix ) );
@@ -552,12 +601,17 @@ class Trackr_BD_Helpers {
 	}
 
 	/**
-	 * Return data layer event name.
+	 * Return data layer event name: the admin's own name for it as typed, else the plugin's with the optional suffix.
 	 *
 	 * @param  string $event_name Event name.
 	 * @return string
 	 */
 	public static function get_data_layer_event_name( $event_name ) {
+		$names = self::get_event_name_overrides();
+		if ( isset( $names[ $event_name ] ) ) {
+			return $names[ $event_name ];
+		}
+
 		if ( self::is_enable_data_layer_custom_event_name() ) {
 			return $event_name . TRACKR_BD_DATA_LAYER_CUSTOM_EVENT_NAME;
 		}
@@ -697,7 +751,9 @@ class Trackr_BD_Helpers {
 	}
 
 	/**
-	 * Normalise every phone field in a user data array (keys ending in "phone").
+	 * Normalise every phone field in a user data array (keys ending in "phone"), each for the country of its address.
+	 *
+	 * Call it once, on numbers as typed: the + that marks a foreign number is gone afterwards.
 	 *
 	 * @param  array $user_data User data.
 	 * @return array
@@ -705,7 +761,13 @@ class Trackr_BD_Helpers {
 	public static function normalize_user_data_phones( $user_data ) {
 		foreach ( $user_data as $key => $value ) {
 			if ( is_string( $value ) && preg_match( '/phone$/', (string) $key ) ) {
-				$user_data[ $key ] = self::normalize_bd_phone( $value );
+				$country = '';
+				foreach ( array( str_replace( 'phone', 'country', $key ), 'billing_country' ) as $country_key ) {
+					if ( '' === $country && ! empty( $user_data[ $country_key ] ) ) {
+						$country = $user_data[ $country_key ];
+					}
+				}
+				$user_data[ $key ] = Trackr_BD_Phone::normalize( $value, $country );
 			}
 		}
 

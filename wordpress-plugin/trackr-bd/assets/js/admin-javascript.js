@@ -103,7 +103,7 @@ jQuery( document ).ready(
 
 		// Tab "Data Layer".
 		pluginTrackrBd.initTabDataLayer();
-		jQuery( '#trackr_bd_data_layer_ecommerce' ).click(
+		jQuery( '#trackr_bd_data_layer_ecommerce, #trackr_bd_data_layer_leads' ).click(
 			function() {
 				pluginTrackrBd.initTabDataLayer();
 			}
@@ -311,7 +311,8 @@ jQuery( document ).ready(
 const pluginTrackrBd = {
 	initTabDataLayer: function() {
 		const $elUserData = jQuery( '#trackr_bd_data_layer_user_data' );
-		if ( false === jQuery( '#trackr_bd_data_layer_ecommerce' ).is( ':checked' ) ) {
+		// User data goes with ecommerce events and with leads: it needs one of them on.
+		if ( ! jQuery( '#trackr_bd_data_layer_ecommerce, #trackr_bd_data_layer_leads' ).is( ':checked' ) ) {
 			$elUserData
 				.prop( 'checked', false )
 				.prop( 'disabled', true );

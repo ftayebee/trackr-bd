@@ -28,6 +28,7 @@ class Trackr_BD_Plugin_Activate {
 		// purchases and refunds sent from the server. Webhooks send nothing until a server URL is set.
 		add_option( TRACKR_BD_FIELD_DATA_LAYER_ECOMMERCE, TRACKR_BD_FIELD_VALUE_YES );
 		add_option( TRACKR_BD_FIELD_DATA_LAYER_USER_DATA, TRACKR_BD_FIELD_VALUE_YES );
+		add_option( TRACKR_BD_FIELD_DATA_LAYER_LEADS, TRACKR_BD_FIELD_VALUE_YES );
 		add_option( TRACKR_BD_FIELD_WEBHOOKS_ENABLE, TRACKR_BD_FIELD_VALUE_YES );
 		add_option( TRACKR_BD_FIELD_WEBHOOKS_PURCHASE, TRACKR_BD_FIELD_VALUE_YES );
 		add_option( TRACKR_BD_FIELD_WEBHOOKS_REFUND, TRACKR_BD_FIELD_VALUE_YES );

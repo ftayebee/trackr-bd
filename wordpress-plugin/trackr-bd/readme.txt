@@ -4,7 +4,7 @@ Tags: google tag manager, server-side tracking, woocommerce, conversions api, da
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.1.0
 License: GPL-2.0+
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -20,7 +20,10 @@ your WordPress or WooCommerce shop to it:
 * Pushes the WooCommerce ecommerce events to the dataLayer: view_item_list, view_item, add_to_cart, view_cart,
   begin_checkout, purchase, login and sign_up, with user data if you turn it on.
 * Gives every ecommerce event an event_id, so the browser and server copies of an event are counted once by Meta.
-* Writes Bangladeshi phone numbers in the 880 format Meta and Google expect.
+* Pushes generate_lead when a Contact Form 7 message is sent, with the form's name. Errors and spam are not counted.
+* Lets you rename the events to match the triggers your GTM container already has.
+* Writes phone numbers with their country code, as Meta and Google expect: Bangladesh, the US, Canada, the UK, India
+  and more, by the country of the customer's address.
 * Sends orders and refunds from your server to your server container (received by the Trackr Webhook Client), so
   a purchase is tracked even when the browser never fires it. Cash-on-delivery shops can send Purchase only once
   the order is confirmed.
@@ -45,6 +48,17 @@ events work with any Google Tag Manager setup.
 = Where do I find the API key? =
 
 On your container page in Trackr BD. It is shown once when the container is created; you can make a new one there.
+
+= Does it work with Contact Form 7? =
+
+Yes, with or without WooCommerce. Turn on "Track Contact Form 7 leads" under Settings, Trackr BD, Data Layer (new
+installs have it on). In GTM, trigger your lead tag on the custom event generate_lead, or enter your own name, such as
+Lead, under Event names. form_name tells your forms apart.
+
+= My product IDs don't match my catalog =
+
+Under Settings, Trackr BD, Data Layer, open "Advanced Data Layer settings" and build item_id the way your product feed
+does: product ID or SKU, with a prefix if the feed adds one.
 
 == External services ==
 
@@ -79,6 +93,12 @@ Google's privacy policy: https://policies.google.com/privacy.
 3. Webhooks: send orders and refunds from your server, and choose when Meta counts a Purchase.
 
 == Changelog ==
+
+= 1.1.0 =
+* Contact Form 7: pushes generate_lead when a message is sent, with the form name and an event ID. Turn it on under Data Layer when updating.
+* Phone numbers get the country code of the customer's address (US, Canada, UK, India and others), not only Bangladesh.
+* Event names can be changed to match the triggers your GTM container already has.
+* A product without the SKU or value chosen for item_id now uses its product ID instead of the prefix alone.
 
 = 1.0.1 =
 * Ready for WordPress.org: updates now come from WordPress.org, tested up to WordPress 7.2.

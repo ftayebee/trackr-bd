@@ -32,15 +32,9 @@ $tab = Trackr_BD_Admin_Settings::get_settings_tab(); // phpcs:ignore WordPress.W
 			<?php esc_html_e( 'General', 'trackr-bd' ); ?>
 		</a>
 
-		<?php if ( Trackr_BD_Helpers::is_plugin_wc_enabled() ) : ?>
-			<a href="<?php echo esc_url( add_query_arg( array( 'tab' => 'data-layer' ) ) ); ?>" class="nav-tab<?php echo 'data-layer' === $tab ? ' nav-tab-active' : ''; ?>">
-				<?php esc_html_e( 'Data Layer', 'trackr-bd' ); ?>
-			</a>
-		<?php else : ?>
-			<div class="nav-tab tab-disabled" title="<?php esc_html_e( 'Activate WooCommerce plugin', 'trackr-bd' ); ?>">
-				<?php esc_html_e( 'Data Layer', 'trackr-bd' ); ?>
-			</div>
-		<?php endif; ?>
+		<a href="<?php echo esc_url( add_query_arg( array( 'tab' => 'data-layer' ) ) ); ?>" class="nav-tab<?php echo 'data-layer' === $tab ? ' nav-tab-active' : ''; ?>">
+			<?php esc_html_e( 'Data Layer', 'trackr-bd' ); ?>
+		</a>
 
 		<?php if ( Trackr_BD_Helpers::is_plugin_wc_enabled() ) : ?>
 			<a href="<?php echo esc_url( add_query_arg( array( 'tab' => 'webhooks' ) ) ); ?>" class="nav-tab<?php echo 'webhooks' === $tab ? ' nav-tab-active' : ''; ?>">

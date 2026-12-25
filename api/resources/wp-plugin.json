@@ -1,8 +1,8 @@
 {
-    "version": "1.0.1",
+    "version": "1.1.0",
     "download_url": "https://trackr.bd/downloads/trackr-bd.zip",
     "requires": "5.8",
     "tested": "7.2",
     "requires_php": "7.4",
-    "changelog": "Ready for WordPress.org: updates now come from WordPress.org, tested up to WordPress 7.2. The settings page escapes its help text and links."
+    "changelog": "Contact Form 7: pushes generate_lead when a message is sent, with the form name and an event ID. Turn it on under Data Layer when updating. Phone numbers get the country code of the customer's address (US, Canada, UK, India and others), not only Bangladesh. Event names can be changed to match the triggers your GTM container already has. A product without the SKU or value chosen for item_id now uses its product ID instead of the prefix alone."
 }

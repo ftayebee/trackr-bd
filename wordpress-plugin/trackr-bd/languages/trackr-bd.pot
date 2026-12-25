@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Trackr BD 1.0.1\n"
+"Project-Id-Version: Trackr BD 1.1.0\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -54,7 +54,7 @@ msgstr ""
 msgid "Refund webhook sent."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:24 templates/class-trackr-bd-admin.php:37 templates/class-trackr-bd-admin.php:41
+#: includes/class-trackr-bd-admin-settings-data-layer.php:24 templates/class-trackr-bd-admin.php:36
 msgid "Data Layer"
 msgstr ""
 
@@ -82,8 +82,36 @@ msgstr ""
 msgid "We will append '_trackr' to event names in your dataLayer to avoid potential conflicts and/or tag misfire with your existing events."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-settings-data-layer.php:111
+#: includes/class-trackr-bd-admin-settings-data-layer.php:119
 msgid "Advanced Data Layer settings"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:142
+msgid "Track Contact Form 7 leads"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:151
+msgid "Pushes generate_lead with the form name each time a Contact Form 7 message is sent. Errors and spam are not counted. With user data on, the visitor's email and phone are included."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:173
+msgid "Phone number country"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:177
+msgid "Automatic"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:182
+msgid "Adds the country code to phone numbers typed without one. Orders use the country of their address; this is for numbers without an address, such as contact forms. Automatic uses your WooCommerce store country, or Bangladesh without WooCommerce."
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:204
+msgid "Event names"
+msgstr ""
+
+#: includes/class-trackr-bd-admin-settings-data-layer.php:207
+msgid "If your GTM triggers already listen for other names, such as Lead or ViewContent, enter them here. Leave a field empty to keep the name shown. Names are case-sensitive."
 msgstr ""
 
 #: includes/class-trackr-bd-admin-settings-general.php:26 templates/class-trackr-bd-admin.php:32
@@ -175,7 +203,7 @@ msgstr ""
 msgid "Your Trackr BD server URL: your tracking subdomain once it is active, otherwise the built-in URL. Both are on your container page in Trackr BD. GTM loads from here; leave it empty to load GTM from Google."
 msgstr ""
 
-#: includes/class-trackr-bd-admin-settings-webhooks.php:26 templates/class-trackr-bd-admin.php:47 templates/class-trackr-bd-admin.php:51
+#: includes/class-trackr-bd-admin-settings-webhooks.php:26 templates/class-trackr-bd-admin.php:41 templates/class-trackr-bd-admin.php:45
 msgid "Webhooks"
 msgstr ""
 
@@ -262,43 +290,43 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: includes/class-trackr-bd-advanced-params.php:237
+#: includes/class-trackr-bd-advanced-params.php:241
 msgid "Choose what value goes into each field so it matches the key your ad catalog uses. Defaults match the current behaviour, nothing changes unless you edit a field. These settings apply to both your data layer and webhooks."
 msgstr ""
 
-#: includes/class-trackr-bd-advanced-params.php:252
+#: includes/class-trackr-bd-advanced-params.php:256
 msgid "Reset to defaults"
 msgstr ""
 
-#: includes/class-trackr-bd-advanced-params.php:432
+#: includes/class-trackr-bd-advanced-params.php:436
 msgid "Prefix"
 msgstr ""
 
-#: includes/class-trackr-bd-advanced-params.php:440
+#: includes/class-trackr-bd-advanced-params.php:444
 msgid "Data points"
 msgstr ""
 
-#: includes/class-trackr-bd-advanced-params.php:440
+#: includes/class-trackr-bd-advanced-params.php:444
 msgid "Source"
 msgstr ""
 
-#: includes/class-trackr-bd-advanced-params.php:458
+#: includes/class-trackr-bd-advanced-params.php:462
 msgid "Custom field key"
 msgstr ""
 
-#: includes/class-trackr-bd-advanced-params.php:461
+#: includes/class-trackr-bd-advanced-params.php:465
 msgid "Remove"
 msgstr ""
 
-#: includes/class-trackr-bd-advanced-params.php:466
+#: includes/class-trackr-bd-advanced-params.php:470
 msgid "+ Add"
 msgstr ""
 
-#: includes/class-trackr-bd-advanced-params.php:472
+#: includes/class-trackr-bd-advanced-params.php:476
 msgid "Separator"
 msgstr ""
 
-#: includes/class-trackr-bd-advanced-params.php:480
+#: includes/class-trackr-bd-advanced-params.php:484
 msgid "Result"
 msgstr ""
 
@@ -341,18 +369,18 @@ msgstr ""
 msgid "Trackr BD setup guide"
 msgstr ""
 
-#: templates/class-trackr-bd-admin.php:40 templates/class-trackr-bd-admin.php:50
+#: templates/class-trackr-bd-admin.php:44
 msgid "Activate WooCommerce plugin"
 msgstr ""
 
-#: templates/class-trackr-bd-admin.php:76
+#: templates/class-trackr-bd-admin.php:70
 msgid "Send test webhook"
 msgstr ""
 
-#: templates/class-trackr-bd-admin.php:79
+#: templates/class-trackr-bd-admin.php:73
 msgid "If you have made changes to the settings, first save them before sending the test."
 msgstr ""
 
-#: templates/class-trackr-bd-admin.php:82
+#: templates/class-trackr-bd-admin.php:76
 msgid "Sending..."
 msgstr ""
