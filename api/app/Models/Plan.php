@@ -3,23 +3,30 @@
 namespace App\Models;
 
 use App\Support\BillingPeriods;
+use App\Support\Settings;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['code', 'name', 'request_limit', 'domain_limit', 'log_retention_days', 'replicas', 'features', 'sort', 'public', 'price_bdt_month', 'price_bdt_year'])]
+#[Fillable(['code', 'name', 'request_limit', 'domain_limit', 'container_limit', 'log_retention_days', 'replicas', 'features', 'sort', 'public', 'price_bdt_month', 'price_bdt_year'])]
 class Plan extends Model
 {
     protected function casts(): array
     {
-        return ['features' => 'array', 'public' => 'boolean', 'retired_at' => 'datetime'];
+        return ['container_limit' => 'integer', 'features' => 'array', 'public' => 'boolean', 'retired_at' => 'datetime'];
     }
 
     public static function default(): self
     {
         return self::where('code', 'free')->firstOrFail();
+    }
+
+    /** The plan a new account starts on: the admin's default (Settings → defaults.plan), else Free. */
+    public static function forNewAccounts(): self
+    {
+        return self::where('code', Settings::get('defaults.plan'))->first() ?? self::default();
     }
 
     /**

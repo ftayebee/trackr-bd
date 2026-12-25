@@ -37,6 +37,9 @@ Route::controller(UserAdminController::class)->prefix('users')->group(function (
 });
 
 Route::controller(CustomerAdminController::class)->prefix('customers')->group(function () {
+    Route::post('{workspace}/comp', 'comp');
+    Route::delete('{workspace}/comp', 'removeComp');
+    Route::put('{workspace}/limits', 'limits');
     Route::get('/', 'index');
     Route::get('{workspace}', 'show');
     Route::patch('{workspace}', 'update');
@@ -53,8 +56,6 @@ Route::controller(ContainerAdminController::class)->prefix('containers')->group(
     Route::post('{container}/resume', 'resume');
     Route::post('{container}/disable', 'disable');
     Route::delete('{container}', 'destroy');
-    Route::post('{container}/comp', 'comp');
-    Route::delete('{container}/comp', 'removeComp');
     Route::put('{container}/limits', 'limits');
 });
 

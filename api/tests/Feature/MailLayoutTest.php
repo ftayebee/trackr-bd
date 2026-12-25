@@ -5,14 +5,14 @@ namespace Tests\Feature;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\Messages\TrackrMailMessage;
 use App\Notifications\WorkspaceInvitationNotification;
-use Illuminate\Notifications\AnonymousNotifiable;
-use App\Support\MailPreviews;
-use PHPUnit\Framework\Attributes\DataProvider;
 use App\Support\MailBranding;
+use App\Support\MailPreviews;
 use App\Support\Settings;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification as Notifications;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mime\Email;
 use Tests\TestCase;
 
@@ -140,6 +140,7 @@ class MailLayoutTest extends TestCase
         $this->assertNotEmpty(File::glob("{$dir}/*.html"));
         File::deleteDirectory($dir);
     }
+
     public function test_preview_route_serves_emails_in_local_only(): void
     {
         $this->get('/dev/mail/layout-sample')->assertNotFound();
@@ -149,6 +150,7 @@ class MailLayoutTest extends TestCase
         $this->get('/dev/mail/layout-sample')->assertOk()->assertSee(MailBranding::logoUrl(), false);
         $this->get('/dev/mail/no-such-email')->assertNotFound();
     }
+
     /** Every customer email, by its preview name, and the start of the line saying why the reader got it. */
     public static function customerEmails(): array
     {
@@ -168,9 +170,9 @@ class MailLayoutTest extends TestCase
             'domain limit started' => ['domain-limit-started', $manage],
             'domain limit reminder' => ['domain-limit-reminder', $manage],
             'domain limit ended' => ['domain-limit-ended', $manage],
-            'usage warning' => ['usage-warn', $manage],
-            'usage grace' => ['usage-grace', $manage],
-            'usage paused' => ['usage-paused', $manage],
+            'usage warning' => ['usage-warn', "You're receiving this because you manage Ada's workspace on Trackr."],
+            'usage grace' => ['usage-grace', "You're receiving this because you manage Ada's workspace on Trackr."],
+            'usage paused' => ['usage-paused', "You're receiving this because you manage Ada's workspace on Trackr."],
             'plan ending (comp)' => ['plan-ending-comp', $billing],
             'plan ending (cancelled)' => ['plan-ending-cancelled', $billing],
             'moved to free' => ['moved-to-free', $billing],

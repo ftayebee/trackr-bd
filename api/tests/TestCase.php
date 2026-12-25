@@ -53,10 +53,14 @@ abstract class TestCase extends BaseTestCase
     protected function makeContainer(Workspace $workspace, string $region = 'eu', string $plan = 'free'): Container
     {
         $region = Region::where('code', $region)->first();
+        // The plan is the account's: every container of the workspace is on it.
+        $planId = Plan::where('code', $plan)->first()->id;
+        $workspace->forceFill(['plan_id' => $planId])->save();
+        $workspace->containers()->update(['plan_id' => $planId]);
         $container = $workspace->containers()->create([
             'name' => 'Main site',
             'region_id' => $region->id,
-            'plan_id' => Plan::where('code', $plan)->first()->id,
+            'plan_id' => $planId,
             'status' => 'awaiting_config',
         ]);
         $container->domains()->create([

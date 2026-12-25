@@ -3,14 +3,15 @@
 namespace App\Services\Usage;
 
 use App\Models\Container;
+use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Copies the gateway's hourly counters into usage_hourly (set, not add, so re-runs are safe),
- * then re-evaluates limits for containers whose usage changed, whose window ended, or that are
- * in grace (a blocked container gets no traffic, so the reset must not wait for traffic).
+ * then re-evaluates limits for accounts whose usage changed, whose window ended, or that are
+ * in grace (a blocked account gets no traffic, so the reset must not wait for traffic).
  */
 class UsageRollup
 {
@@ -48,15 +49,17 @@ class UsageRollup
             }
         }
 
-        $due = Container::query()
-            ->where(fn ($q) => $q->whereIn('id', array_keys($changed))
+        $changedWorkspaces = Container::whereIn('id', array_keys($changed))->distinct()->pluck('workspace_id');
+        $due = Workspace::query()
+            ->where(fn ($q) => $q->whereIn('id', $changedWorkspaces)
                 ->orWhere('period_ends_at', '<=', $now)
-                ->orWhereIn('limit_state', ['grace', 'blocked']))
-            ->with(['plan', 'workspace'])
+                ->orWhereIn('limit_state', ['grace', 'blocked'])
+                ->orWhere(fn ($q) => $q->whereNull('period_ends_at')->whereHas('containers')))
+            ->with('plan')
             ->get();
 
-        foreach ($due as $container) {
-            $this->limits->evaluate($container, $now);
+        foreach ($due as $workspace) {
+            $this->limits->evaluate($workspace, $now);
         }
     }
 }

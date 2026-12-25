@@ -2,10 +2,10 @@
 
 namespace App\Services\Billing;
 
-use App\Models\Container;
 use App\Models\Plan;
 use App\Models\PlanPrice;
 use App\Models\Subscription;
+use App\Models\Workspace;
 use App\Services\Payments\Gateways\StripeGateway;
 use App\Services\Payments\LocalBilling;
 use Carbon\CarbonInterface;
@@ -14,8 +14,8 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Paddle\Cashier;
 
 /**
- * Checkout parameters and every change to a container's subscription, for customers and admins.
- * Changes are sent to Paddle first; the container follows the subscription's new state at once
+ * Checkout parameters and every change to an account's subscription, for customers and admins.
+ * Changes are sent to Paddle first; the account follows the subscription's new state at once
  * (the webhook that follows confirms it).
  */
 class SubscriptionManager
@@ -25,11 +25,11 @@ class SubscriptionManager
 
     public function __construct(private readonly BillingAccounts $accounts, private readonly SubscriptionMapper $mapper) {}
 
-    /** What Paddle.js needs to open a checkout for this container. */
-    public function checkout(Container $container, Plan $plan, string $interval): array
+    /** What Paddle.js needs to open a checkout for this account. */
+    public function checkout(Workspace $workspace, Plan $plan, string $interval): array
     {
         $price = $this->priceFor($plan, $interval);
-        $account = $this->accounts->forWorkspace($container->workspace);
+        $account = $this->accounts->forWorkspace($workspace);
         $customer = $account->createAsCustomer();
 
         return [
@@ -39,10 +39,9 @@ class SubscriptionManager
             'customer_id' => $customer->paddle_id,
             'email' => $account->email,
             'custom_data' => [
-                'workspace_id' => $container->workspace_id,
-                'container_id' => $container->id,
+                'workspace_id' => $workspace->id,
                 'plan_id' => $plan->id,
-                'subscription_type' => $container->subscriptionType(),
+                'subscription_type' => $workspace->subscriptionType(),
             ],
         ];
     }
@@ -52,10 +51,10 @@ class SubscriptionManager
      * proration and schedules downgrades for the period end; admins choose "now" or "next_period".
      * Returns "changed", "scheduled" or "canceled" (moving to Free cancels at period end).
      */
-    public function change(Subscription $sub, Container $container, Plan $plan, ?string $interval, string $mode = 'auto'): string
+    public function change(Subscription $sub, Workspace $workspace, Plan $plan, ?string $interval, string $mode = 'auto'): string
     {
         if ($plan->isFree()) {
-            $this->cancel($sub, $container, now: false);
+            $this->cancel($sub, $workspace, now: false);
 
             return 'canceled';
         }
@@ -63,7 +62,7 @@ class SubscriptionManager
         $target = $this->priceFor($plan, (string) $interval);
         $current = $sub->planPrice();
         if ($current && $current->paddle_price_id === $target->paddle_price_id) {
-            throw ValidationException::withMessages(['plan' => 'This container is already on that plan and interval.']);
+            throw ValidationException::withMessages(['plan' => 'This account is already on that plan and interval.']);
         }
         if ($sub->ends_at && $sub->ends_at->isFuture()) {
             $sub->stopCancelation();
@@ -86,7 +85,7 @@ class SubscriptionManager
             $sub->swapAndInvoice($target->paddle_price_id);
         }
         $sub->forceFill(['scheduled_price_id' => null, 'scheduled_for' => null])->save();
-        $this->mapper->map($container, $sub->refresh());
+        $this->mapper->map($workspace, $sub->refresh());
 
         return 'changed';
     }
@@ -94,32 +93,32 @@ class SubscriptionManager
     /** Swap a due downgrade: no proration, the next bill is the new price. */
     public function applyScheduled(Subscription $sub): void
     {
-        $container = Container::find($sub->containerId());
+        $workspace = Workspace::find($sub->workspaceId());
         $sub->setProrationBehavior('full_next_billing_period')->swap($sub->scheduled_price_id);
         $sub->forceFill(['scheduled_price_id' => null, 'scheduled_for' => null])->save();
-        if ($container) {
-            $this->mapper->map($container, $sub->refresh());
+        if ($workspace) {
+            $this->mapper->map($workspace, $sub->refresh());
         }
     }
 
-    public function cancel(Subscription $sub, Container $container, bool $now): void
+    public function cancel(Subscription $sub, Workspace $workspace, bool $now): void
     {
         $now ? $sub->cancelNow() : $sub->cancel();
         $sub->forceFill(['scheduled_price_id' => null, 'scheduled_for' => null])->save();
-        $this->mapper->map($container, $sub->refresh());
+        $this->mapper->map($workspace, $sub->refresh());
     }
 
-    /** Before a container is deleted (by its owner or an admin): billing stops now, without a refund. Throws if Paddle fails. */
-    public function stopBillingForDeletion(Container $container): void
+    /** Before an account is deleted (by an admin): billing stops now, without a refund. Throws if Paddle fails. */
+    public function stopBillingForDeletion(Workspace $workspace): void
     {
-        if ($sub = $container->liveSubscription()) {
-            $this->cancel($sub, $container, now: true);
+        if ($sub = $workspace->liveSubscription()) {
+            $this->cancel($sub, $workspace, now: true);
         }
-        foreach ($container->gatewaySubscriptions()->whereIn('status', ['pending', 'active', 'past_due'])->get() as $local) {
+        foreach ($workspace->gatewaySubscriptions()->whereIn('status', ['pending', 'active', 'past_due'])->get() as $local) {
             if ($local->gateway === 'stripe' && $local->external_id) {
                 app(StripeGateway::class)->cancelNow($local->external_id);
             }
-            app(LocalBilling::class)->end($local, 'canceled', 'container deleted');
+            app(LocalBilling::class)->end($local, 'canceled', 'account deleted');
         }
     }
 

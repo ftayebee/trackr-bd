@@ -3,7 +3,7 @@ import { fitPeriod, periodsFor, perPeriod, type BillingPeriod, type PeriodInfo }
 
 /**
  * The paid plan a visitor picked on the pricing table, carried through sign-up so the first container
- * goes straight into checkout for it. The API keeps it on the account (user.intended_plan), so it
+ * is followed straight by checkout for it on Billing. The API keeps it on the account (user.intended_plan), so it
  * survives the verification link being opened on another device.
  */
 export type PlanIntent = { plan: string, interval: BillingPeriod, currency: 'BDT' | 'USD' }
@@ -38,12 +38,12 @@ export function firstContainerName(site: string): string {
   return site || 'My container'
 }
 
-/** Where a plan sign-up pays: their first container, with the picker open on the chosen plan. */
-export function payFirstPath(containerId: string, intent: PlanIntent): { path: string, query: Record<string, string> } {
-  return { path: `/app/containers/${containerId}`, query: upgradeQuery(intent) }
+/** Where the account's plan is paid for: Billing, with the picker open on the chosen plan. */
+export function payPath(intent: PlanIntent | null): { path: string, query: Record<string, string> } {
+  return { path: '/app/billing', query: upgradeQuery(intent) }
 }
 
-/** The query that opens a container's plan picker, pre-set to a chosen plan when there is one. */
+/** The query that opens the plan picker on Billing, pre-set to a chosen plan when there is one. */
 export function upgradeQuery(intent: PlanIntent | null): Record<string, string> {
   return intent ? { upgrade: intent.plan, interval: intent.interval, currency: intent.currency } : { upgrade: '1' }
 }

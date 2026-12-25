@@ -55,7 +55,7 @@ class StripeGateway implements PaymentGateway
 
     public function checkout(GatewaySubscription $sub, string $email, string $successUrl, string $cancelUrl): string
     {
-        $meta = ['gateway_subscription_id' => (string) $sub->id, 'container_id' => (string) $sub->container_id];
+        $meta = ['gateway_subscription_id' => (string) $sub->id, 'workspace_id' => (string) $sub->workspace_id];
         $session = $this->send('post', '/checkout/sessions', [
             'mode' => 'subscription',
             'customer_email' => $email,

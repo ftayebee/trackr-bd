@@ -33,7 +33,7 @@ class OverviewTest extends TestCase
         $c->forceFill(['limit_state' => 'grace'])->save();
         $account = app(BillingAccounts::class)->forWorkspace($ws);
         foreach ([[$a, 'active', 'pri_pro_m'], [$b, 'active', 'pri_pro_y'], [$c, 'past_due', 'pri_pro_m'], [$c, 'canceled', 'pri_pro_m']] as $i => [$container, $status, $price]) {
-            $sub = $account->subscriptions()->create(['type' => $container->subscriptionType(), 'paddle_id' => "sub_{$i}", 'status' => $status]);
+            $sub = $account->subscriptions()->create(['type' => $container->workspace->subscriptionType(), 'paddle_id' => "sub_{$i}", 'status' => $status]);
             $sub->items()->create(['product_id' => 'pro_1', 'price_id' => $price, 'status' => 'active', 'quantity' => 1]);
         }
         $account->transactions()->create(['paddle_id' => 'txn_1', 'status' => 'completed', 'total' => '2000', 'tax' => '0', 'currency' => 'USD', 'billed_at' => now(), 'workspace_id' => $ws->id]);
@@ -63,7 +63,7 @@ class OverviewTest extends TestCase
         $account = app(BillingAccounts::class)->forWorkspace($ws);
         foreach (['pri_pro_m', 'pri_pro_y'] as $i => $price) {
             $c = $this->makeContainer($ws, 'eu', 'pro');
-            $sub = $account->subscriptions()->create(['type' => $c->subscriptionType(), 'paddle_id' => "sub_{$i}", 'status' => 'active']);
+            $sub = $account->subscriptions()->create(['type' => $c->workspace->subscriptionType(), 'paddle_id' => "sub_{$i}", 'status' => 'active']);
             $sub->items()->create(['product_id' => 'pro_1', 'price_id' => $price, 'status' => 'active', 'quantity' => 1]);
         }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Container, Region } from '~/utils/types'
 import { normalizeSite } from '~/utils/landing/site'
-import { intentSummary, upgradeQuery } from '~/utils/plan-intent'
+import { intentSummary, payPath } from '~/utils/plan-intent'
 import { catalogFromApi, type ApiPlan, type CatalogPrices } from '~/data/landing/plans'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
@@ -17,6 +17,8 @@ const busy = ref(false)
 const apiKey = ref('')
 const keySaved = ref(false)
 const created = ref<Container | null>(null)
+/** The plan's container limit was reached: offer the upgrade on Billing. */
+const atLimit = ref(false)
 
 // A plan picked on the pricing table: name it here, then go straight to paying for it once the container exists.
 const intent = computed(() => auth.user?.intended_plan ?? null)
@@ -26,7 +28,7 @@ const blocked = computed(() => !!auth.user?.needs_verification && !payFirst.valu
 const catalog = ref<CatalogPrices>()
 const chosen = computed(() => (intent.value ? intentSummary(intent.value, catalog.value) : null))
 const next = computed(() => created.value
-  ? { path: `/app/containers/${created.value.id}`, query: intent.value ? upgradeQuery(intent.value) : {} }
+  ? (intent.value ? payPath(intent.value) : `/app/containers/${created.value.id}`)
   : '/app')
 
 // After create, the tagging server takes a minute to start: poll until it's running
@@ -67,6 +69,7 @@ async function submit() {
   if (!auth.workspace) return
   busy.value = true
   errors.value = {}
+  atLimit.value = false
   try {
     const res = await api<{ data: Container, api_key: string }>(`/api/v1/workspaces/${auth.workspace.id}/containers`, {
       method: 'POST',
@@ -79,6 +82,7 @@ async function submit() {
   } catch (e) {
     const err = toApiError(e)
     errors.value = err.errors
+    atLimit.value = (e as { data?: { code?: string } })?.data?.code === 'container_limit'
     if (!Object.keys(err.errors).length) toast.bad(err.message)
   } finally {
     busy.value = false
@@ -131,6 +135,7 @@ async function submit() {
         <UiField id="name" label="Name" :error="errors.name" hint="Usually the website, e.g. “ironflue.com production”.">
           <input id="name" v-model="form.name" class="input" maxlength="80" required autofocus>
         </UiField>
+        <NuxtLink v-if="atLimit && auth.canManageBilling" :to="{ path: '/app/billing', query: { upgrade: '1' } }" class="btn-primary inline-block text-sm" data-testid="container-limit-upgrade">See plans</NuxtLink>
 
         <fieldset>
           <legend class="label">Region</legend>

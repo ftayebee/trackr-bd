@@ -111,7 +111,8 @@ class PlanAdminController extends Controller
 
     public function destroy(Plan $plan)
     {
-        $inUse = Container::withTrashed()->where('plan_id', $plan->id)->orWhere('comped_plan_id', $plan->id)->exists();
+        $inUse = Container::withTrashed()->where('plan_id', $plan->id)->exists()
+            || Workspace::withTrashed()->where('plan_id', $plan->id)->orWhere('comped_plan_id', $plan->id)->exists();
         if ($plan->isFree() || $inUse) {
             throw ValidationException::withMessages(['plan' => 'This plan is in use. Retire it instead, so no one new can choose it.']);
         }
@@ -187,6 +188,7 @@ class PlanAdminController extends Controller
             'name' => [$req, 'string', 'max:60'],
             'request_limit' => [$req, 'integer', 'min:1'],
             'domain_limit' => [$req, 'integer', 'min:0', 'max:1000'],
+            'container_limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000'],
             'log_retention_days' => [$req, 'integer', 'min:0', 'max:365'],
             'replicas' => [$req, 'integer', 'min:1', 'max:20'],
             'features' => ['sometimes', 'array'],

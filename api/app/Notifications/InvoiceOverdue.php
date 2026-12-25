@@ -27,9 +27,9 @@ class InvoiceOverdue extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): TrackrMailMessage
     {
-        $invoice = $this->invoice->loadMissing(['plan', 'container', 'workspace']);
+        $invoice = $this->invoice->loadMissing(['plan', 'workspace']);
         $amount = Money::format($invoice->amount_minor, $invoice->currency);
-        $what = $invoice->container ? $invoice->container->name : $invoice->workspace->name;
+        $what = $invoice->workspace->name;
 
         return (new TrackrMailMessage)->greetingFor($notifiable)
             ->subject("Invoice {$invoice->number} is overdue")
@@ -40,7 +40,7 @@ class InvoiceOverdue extends Notification implements ShouldQueue
                 'Pay by' => $this->graceEndsAt->toFormattedDateString(),
             ])
             ->action('Pay invoice', rtrim(config('platform.frontend_url'), '/')."/app/billing?invoice={$invoice->id}")
-            ->line('Pay by '.$this->graceEndsAt->toFormattedDateString().' to keep the plan. After that, the container moves to the Free plan.')
+            ->line('Pay by '.$this->graceEndsAt->toFormattedDateString().' to keep the plan. After that, your account moves to the Free plan.')
             ->reason("You're receiving this because you're a billing contact for {$invoice->workspace->name}.");
     }
 }

@@ -43,7 +43,7 @@ class PlanNoticesTest extends TestCase
 
     private function comp(?\DateTimeInterface $until): void
     {
-        $this->container->forceFill(['comped_plan_id' => Plan::where('code', 'pro')->value('id'), 'comped_until' => $until])->save();
+        $this->container->workspace->forceFill(['comped_plan_id' => Plan::where('code', 'pro')->value('id'), 'comped_until' => $until])->save();
     }
 
     private function localSub(array $attrs = []): GatewaySubscription
@@ -58,9 +58,9 @@ class PlanNoticesTest extends TestCase
     private function paddleSub(string $status = 'active', array $attrs = []): Subscription
     {
         $account = app(BillingAccounts::class)->forWorkspace($this->ws);
-        $this->container->forceFill(['billing_account_id' => $account->id])->save();
+        $this->container->workspace->forceFill(['billing_account_id' => $account->id])->save();
 
-        return $account->subscriptions()->create($attrs + ['type' => $this->container->subscriptionType(), 'paddle_id' => 'sub_1', 'status' => $status]);
+        return $account->subscriptions()->create($attrs + ['type' => $this->container->workspace->subscriptionType(), 'paddle_id' => 'sub_1', 'status' => $status]);
     }
 
     private function notifyEnding(): void
@@ -167,12 +167,12 @@ class PlanNoticesTest extends TestCase
         Notification::assertSentTo($this->owner, MovedToFree::class, fn (MovedToFree $n) => $n->reason === 'subscription_ended');
     }
 
-    public function test_deleted_container_gets_no_moved_to_free(): void
+    public function test_a_deleted_account_gets_no_moved_to_free(): void
     {
         $sub = $this->localSub();
-        $this->container->delete();
+        $this->container->workspace->delete();
 
-        app(LocalBilling::class)->end($sub, 'canceled', 'container deleted');
+        app(LocalBilling::class)->end($sub, 'canceled', 'account deleted');
 
         Notification::assertNotSentTo($this->owner, MovedToFree::class);
     }
@@ -181,8 +181,8 @@ class PlanNoticesTest extends TestCase
     {
         $sub = $this->paddleSub('canceled');
 
-        app(SubscriptionMapper::class)->map($this->container->fresh(), $sub);
-        app(SubscriptionMapper::class)->map($this->container->fresh(), $sub);
+        app(SubscriptionMapper::class)->map($this->container->workspace->fresh(), $sub);
+        app(SubscriptionMapper::class)->map($this->container->workspace->fresh(), $sub);
 
         Notification::assertSentToTimes($this->owner, MovedToFree::class, 1);
         Notification::assertSentTo($this->owner, MovedToFree::class, fn (MovedToFree $n) => $n->reason === 'subscription_ended');
@@ -192,7 +192,7 @@ class PlanNoticesTest extends TestCase
     {
         $sub = $this->paddleSub('paused');
 
-        app(SubscriptionMapper::class)->map($this->container->fresh(), $sub);
+        app(SubscriptionMapper::class)->map($this->container->workspace->fresh(), $sub);
 
         Notification::assertSentTo($this->owner, MovedToFree::class, fn (MovedToFree $n) => $n->reason === 'unpaid');
     }
@@ -201,11 +201,11 @@ class PlanNoticesTest extends TestCase
     {
         $this->comp(now()->addDays(2));
         $this->notifyEnding();
-        $this->assertNotNull($this->container->fresh()->plan_ending_notified_for);
+        $this->assertNotNull($this->container->workspace->fresh()->plan_ending_notified_for);
 
         $this->comp(now()->subMinute());
         $this->artisan('billing:expire-comps')->assertSuccessful();
 
-        $this->assertNull($this->container->fresh()->plan_ending_notified_for);
+        $this->assertNull($this->container->workspace->fresh()->plan_ending_notified_for);
     }
 }

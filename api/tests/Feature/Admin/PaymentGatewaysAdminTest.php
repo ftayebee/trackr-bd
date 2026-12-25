@@ -153,11 +153,11 @@ class PaymentGatewaysAdminTest extends TestCase
         $this->deleteJson("/api/v1/admin/customers/{$sub->workspace_id}")->assertUnprocessable();
     }
 
-    public function test_container_paying_through_a_gateway_cannot_be_comped(): void
+    public function test_an_account_paying_through_a_gateway_cannot_be_comped(): void
     {
         $sub = $this->liveTaka();
 
-        $this->postJson("/api/v1/admin/containers/{$sub->container_id}/comp", ['plan' => 'business', 'until' => now()->addMonth()->toDateString()])
+        $this->postJson("/api/v1/admin/customers/{$sub->workspace_id}/comp", ['plan' => 'business', 'until' => now()->addMonth()->toDateString()])
             ->assertUnprocessable();
     }
 }

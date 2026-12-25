@@ -67,6 +67,10 @@ const blurb = computed(() => {
           <span v-if="price.per1k && !takaOnly" class="block text-xs text-muted" data-testid="plan-per-1k">{{ t('plans.perThousand', { amount: price.per1k }) }}</span>
         </dd>
       </div>
+      <div v-if="plan.containers !== undefined" class="flex items-baseline justify-between py-3" data-testid="plan-containers">
+        <dt class="text-muted">{{ t('plans.containers') }}</dt>
+        <dd class="text-fg">{{ plan.containers === null ? t('plans.unlimited') : plan.containers }}</dd>
+      </div>
       <div class="flex items-baseline justify-between py-3">
         <dt class="text-muted">{{ t('plans.customDomains') }}</dt>
         <dd class="text-fg">{{ plan.domains }}</dd>

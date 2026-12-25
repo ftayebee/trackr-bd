@@ -163,9 +163,10 @@ class DomainLimitsTest extends TestCase
     public function test_canceled_subscription_starts_domain_grace(): void
     {
         // The mapper's plan-change hook runs the domain check (Free allows 1 domain).
+        $this->container->workspace->forceFill(['plan_id' => Plan::default()->id])->save();
         $this->container->forceFill(['plan_id' => Plan::default()->id])->save();
         foreach (SubscriptionMapper::$planChanged as $hook) {
-            $hook($this->container->fresh());
+            $hook($this->container->workspace->fresh());
         }
 
         $this->assertNotNull($this->container->fresh()->domains_grace_until);

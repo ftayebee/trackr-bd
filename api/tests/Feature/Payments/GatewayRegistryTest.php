@@ -3,8 +3,8 @@
 namespace Tests\Feature\Payments;
 
 use App\Models\Plan;
-use App\Services\Billing\ContainerPlans;
 use App\Services\Billing\SubscriptionMapper;
+use App\Services\Billing\WorkspacePlans;
 use App\Services\Payments\GatewayRegistry;
 use App\Support\Settings;
 use Tests\TestCase;
@@ -64,8 +64,8 @@ class GatewayRegistryTest extends TestCase
         }];
         $pro = Plan::where('code', 'pro')->first();
 
-        app(ContainerPlans::class)->assign($container, $pro, ['billing_state' => null]);
-        app(ContainerPlans::class)->assign($container->refresh(), $pro);
+        app(WorkspacePlans::class)->assign($container->workspace, $pro, ['billing_state' => null]);
+        app(WorkspacePlans::class)->assign($container->workspace->refresh(), $pro);
 
         $this->assertSame(1, $calls);
         $this->assertSame($pro->id, $container->refresh()->plan_id);

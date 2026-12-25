@@ -30,6 +30,7 @@ class AdminCustomerResource extends JsonResource
     public function toArray(Request $request): array
     {
         $containers = $this->relationLoaded('containers') ? $this->containers : collect();
+        $containers->each(fn ($c) => $c->setRelation('workspace', $this->resource));
 
         return [
             'id' => $this->id,
@@ -39,6 +40,25 @@ class AdminCustomerResource extends JsonResource
             'suspended_at' => $this->suspended_at,
             'suspended_reason' => $this->suspended_reason,
             'created_at' => $this->created_at,
+            // The account's plan: it covers every container, with one shared monthly request pool.
+            'plan' => $this->whenLoaded('plan', fn () => [
+                'code' => $this->plan->code,
+                'name' => $this->plan->name,
+                'comp' => $this->comped_plan_id ? ['plan' => $this->compedPlan?->code, 'until' => $this->comped_until] : null,
+                'past_due' => $this->billing_state === 'past_due',
+                'limits' => [
+                    'requests' => $this->resource->requestLimit(),
+                    'plan_requests' => (int) $this->plan->request_limit,
+                    'containers' => $this->resource->containerLimit(),
+                    'domains_per_container' => (int) $this->plan->domain_limit,
+                ],
+                'request_limit_override' => $this->request_limit_override,
+                'usage' => [
+                    'requests' => (int) $this->period_requests,
+                    'state' => $this->limit_state,
+                    'window_ends_at' => $this->period_ends_at,
+                ],
+            ]),
             'owner' => $this->whenLoaded('owner', fn () => $this->owner ? [
                 'id' => $this->owner->id,
                 'name' => $this->owner->name,

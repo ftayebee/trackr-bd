@@ -54,7 +54,7 @@ class StripeTest extends TestCase
 
     private function checkout(): GatewaySubscription
     {
-        $url = app(LocalBilling::class)->checkoutStripe($this->container, Plan::where('code', 'pro')->first(), 'month', 'ada@example.test');
+        $url = app(LocalBilling::class)->checkoutStripe($this->container->workspace, Plan::where('code', 'pro')->first(), 'month', 'ada@example.test');
         $this->assertSame('https://checkout.stripe.com/c/cs_1', $url);
 
         return GatewaySubscription::latest('id')->first();
@@ -118,12 +118,12 @@ class StripeTest extends TestCase
         $this->assertGreaterThanOrEqual(1, $this->orphanedEvents());
     }
 
-    public function test_renewal_for_deleted_container_is_canceled_at_stripe(): void
+    public function test_renewal_for_a_deleted_account_is_canceled_at_stripe(): void
     {
         $this->routeOrphanedEvents();
         $sub = $this->checkout();
         $this->completed($sub);
-        $this->container->delete();
+        $this->container->workspace->delete();
 
         $this->invoicePaid()->assertOk();
 
@@ -137,7 +137,7 @@ class StripeTest extends TestCase
     {
         $sub = $this->checkout();
         $account = app(BillingAccounts::class)->forWorkspace($this->container->workspace);
-        $account->subscriptions()->create(['type' => $this->container->subscriptionType(), 'paddle_id' => 'sub_paddle', 'status' => 'active']);
+        $account->subscriptions()->create(['type' => $this->container->workspace->subscriptionType(), 'paddle_id' => 'sub_paddle', 'status' => 'active']);
 
         $this->completed($sub)->assertOk();
 
@@ -221,7 +221,7 @@ class StripeTest extends TestCase
         $this->completed($sub)->assertOk();
 
         $delivery = NotificationDelivery::where('event', 'subscription.created')->sole();
-        $this->assertStringContainsString($this->container->name.': Pro (stripe)', $delivery->payload['summary']);
+        $this->assertStringContainsString($this->container->workspace->name.': Pro (stripe)', $delivery->payload['summary']);
     }
 
     public function test_session_completed_activates_container(): void
@@ -267,7 +267,7 @@ class StripeTest extends TestCase
         $this->webhook(['id' => 'evt_3', 'type' => 'invoice.payment_failed', 'data' => ['object' => ['id' => 'in_2', 'subscription' => 'sub_1']]])->assertOk();
 
         $this->assertSame('past_due', $sub->refresh()->status);
-        $this->assertSame('past_due', $this->container->refresh()->billing_state);
+        $this->assertSame('past_due', $this->container->workspace->refresh()->billing_state);
         Notification::assertSentTimes(PaymentFailed::class, 1);
     }
 

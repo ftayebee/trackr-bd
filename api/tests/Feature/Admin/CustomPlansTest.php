@@ -49,13 +49,13 @@ class CustomPlansTest extends TestCase
 
     private function available(User $user, Container $container): array
     {
-        return collect($this->actingAs($user)->getJson("/api/v1/containers/{$container->id}/billing")->assertOk()->json('available'))
+        return collect($this->actingAs($user)->getJson("/api/v1/workspaces/{$container->workspace_id}/plan")->assertOk()->json('available'))
             ->pluck('code')->all();
     }
 
     private function buy(User $user, Container $container)
     {
-        return $this->actingAs($user)->postJson("/api/v1/containers/{$container->id}/checkout", ['plan' => 'acme_custom', 'interval' => 'month', 'gateway' => 'bkash']);
+        return $this->actingAs($user)->postJson("/api/v1/workspaces/{$container->workspace_id}/plan/checkout", ['plan' => 'acme_custom', 'interval' => 'month', 'gateway' => 'bkash']);
     }
 
     public function test_a_hidden_plan_cannot_be_seen_or_bought_until_it_is_offered(): void
@@ -71,7 +71,7 @@ class CustomPlansTest extends TestCase
             ->assertOk()->assertJsonPath('data.offered_to.0.id', $this->ws->id);
         Notification::assertSentTo($this->owner, CustomPlanOffered::class);
 
-        $billing = $this->actingAs($this->owner)->getJson("/api/v1/containers/{$this->container->id}/billing")->json('available');
+        $billing = $this->actingAs($this->owner)->getJson("/api/v1/workspaces/{$this->container->workspace_id}/plan")->json('available');
         $this->assertTrue(collect($billing)->firstWhere('code', 'acme_custom')['custom']);
         $this->buy($this->owner, $this->container)->assertOk()->assertJsonPath('redirect_url', 'https://bkash.test/pay');
 
@@ -97,7 +97,7 @@ class CustomPlansTest extends TestCase
     public function test_retired_plans_cannot_be_bought_by_someone_not_on_them(): void
     {
         Plan::where('code', 'pro')->update(['retired_at' => now()]);
-        $this->actingAs($this->owner)->postJson("/api/v1/containers/{$this->container->id}/checkout", ['plan' => 'pro', 'interval' => 'month', 'gateway' => 'bkash'])
+        $this->actingAs($this->owner)->postJson("/api/v1/workspaces/{$this->container->workspace_id}/plan/checkout", ['plan' => 'pro', 'interval' => 'month', 'gateway' => 'bkash'])
             ->assertUnprocessable()->assertJsonValidationErrors('plan');
     }
 

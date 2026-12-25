@@ -112,7 +112,7 @@ class RenewalsTest extends TestCase
         $this->sub->refresh();
         $this->assertSame('past_due', $this->sub->status);
         $this->assertTrue($this->sub->grace_ends_at->eq($this->end->copy()->addDays(7)));
-        $this->assertSame('past_due', $this->container->refresh()->billing_state);
+        $this->assertSame('past_due', $this->container->workspace->refresh()->billing_state);
         $this->assertSame('pro', $this->container->plan->code);
         Notification::assertSentTimes(InvoiceOverdue::class, 1);
 
@@ -121,7 +121,7 @@ class RenewalsTest extends TestCase
 
         $this->assertSame('ended', $this->sub->refresh()->status);
         $this->assertSame('free', $this->container->refresh()->plan->code);
-        $this->assertNull($this->container->billing_state);
+        $this->assertNull($this->container->workspace->billing_state);
         $this->assertCount(0, $this->openInvoices());
         $this->assertSame(1, GatewayInvoice::where('status', 'void')->count());
     }
@@ -139,7 +139,7 @@ class RenewalsTest extends TestCase
         $this->assertSame('active', $this->sub->status);
         $this->assertTrue($this->sub->current_period_end->eq($this->end->copy()->addMonth()));
         $this->assertNull($this->sub->grace_ends_at);
-        $this->assertNull($this->container->refresh()->billing_state);
+        $this->assertNull($this->container->workspace->refresh()->billing_state);
     }
 
     public function test_cancel_at_period_end_ends_without_invoice(): void
@@ -226,7 +226,7 @@ class RenewalsTest extends TestCase
         app(LocalBilling::class)->markPastDue($stale);
 
         $this->assertSame('active', $this->sub->refresh()->status);
-        $this->assertNull($this->container->refresh()->billing_state);
+        $this->assertNull($this->container->workspace->refresh()->billing_state);
     }
 
     public function test_one_broken_row_does_not_stop_the_run(): void

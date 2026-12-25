@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * An admin invites a new customer on a chosen plan. Trackr makes the account (no usable password yet), its
  * workspace and first container, issues the plan's taka invoice, and sends one email: a link to choose a
- * password, with the invoice attached as a PDF. Paying the invoice puts the container on the plan.
+ * password, with the invoice attached as a PDF. Paying the invoice puts the account on the plan.
  */
 class CustomerInvites
 {
@@ -49,7 +49,7 @@ class CustomerInvites
             }
 
             $container = Container::openIn($workspace, trim((string) ($data['container_name'] ?? '')) ?: 'Main container');
-            $invoice = $this->billing->issueManual($container, $plan, $data['interval'], (int) $data['due_days'], notify: false);
+            $invoice = $this->billing->issueManual($workspace, $plan, $data['interval'], (int) $data['due_days'], notify: false);
 
             $invite = CustomerInvite::create([
                 'user_id' => $user->id,

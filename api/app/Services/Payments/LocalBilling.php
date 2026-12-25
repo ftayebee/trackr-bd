@@ -2,16 +2,16 @@
 
 namespace App\Services\Payments;
 
-use App\Models\Container;
 use App\Models\GatewayInvoice;
 use App\Models\GatewayPaymentAttempt;
 use App\Models\GatewaySubscription;
 use App\Models\Plan;
+use App\Models\Workspace;
 use App\Notifications\InvoiceIssued;
 use App\Notifications\InvoiceOverdue;
 use App\Notifications\PaymentReceived;
-use App\Services\Billing\ContainerPlans;
 use App\Services\Billing\PlanNotices;
+use App\Services\Billing\WorkspacePlans;
 use App\Services\Payments\Gateways\StripeGateway;
 use App\Support\BillingPeriods;
 use App\Support\Money;
@@ -28,10 +28,10 @@ use Illuminate\Validation\ValidationException;
  */
 class LocalBilling
 {
-    public function __construct(private readonly GatewayRegistry $registry, private readonly ContainerPlans $plans) {}
+    public function __construct(private readonly GatewayRegistry $registry, private readonly WorkspacePlans $plans) {}
 
     /** Start a prepaid taka subscription: a pending subscription, its first invoice, and a redirect to pay it. */
-    public function checkoutTaka(Container $container, Plan $plan, string $interval, string $gateway, Payer $payer): string
+    public function checkoutTaka(Workspace $workspace, Plan $plan, string $interval, string $gateway, Payer $payer): string
     {
         $this->assertUsable($gateway, 'BDT');
         $amount = $plan->bdtPrice($interval);
@@ -39,10 +39,10 @@ class LocalBilling
             throw ValidationException::withMessages(['plan' => "{$plan->name} has no taka price for this interval."]);
         }
 
-        $attempt = DB::transaction(function () use ($container, $plan, $interval, $gateway, $amount) {
-            $this->voidPending($container);
+        $attempt = DB::transaction(function () use ($workspace, $plan, $interval, $gateway, $amount) {
+            $this->voidPending($workspace);
             $sub = GatewaySubscription::create([
-                'container_id' => $container->id, 'workspace_id' => $container->workspace_id, 'plan_id' => $plan->id,
+                'workspace_id' => $workspace->id, 'plan_id' => $plan->id,
                 'interval' => $interval, 'gateway' => $gateway, 'currency' => 'BDT', 'amount_minor' => $amount, 'status' => 'pending',
             ]);
             $invoice = $this->invoiceFor($sub, $plan, $interval, $amount, now(), now());
@@ -54,10 +54,10 @@ class LocalBilling
     }
 
     /**
-     * An admin bills a container's plan by invoice: a pending subscription and an open taka invoice the customer
+     * An admin bills an account's plan by invoice: a pending subscription and an open taka invoice the customer
      * pays from their Billing page with any taka gateway. Paying it activates the plan, like a checkout.
      */
-    public function issueManual(Container $container, Plan $plan, string $interval, int $dueDays, bool $notify = true): GatewayInvoice
+    public function issueManual(Workspace $workspace, Plan $plan, string $interval, int $dueDays, bool $notify = true): GatewayInvoice
     {
         $gateway = $this->registry->enabledFor('BDT')[0] ?? null;
         if (! $gateway) {
@@ -67,14 +67,14 @@ class LocalBilling
         if (! $amount) {
             throw ValidationException::withMessages(['plan' => "{$plan->name} has no taka price for this interval."]);
         }
-        if ($container->liveSubscription() || $container->gatewaySubscriptions()->whereIn('status', GatewaySubscription::LIVE)->exists()) {
-            throw ValidationException::withMessages(['container_id' => 'This container already has a subscription. Change its plan instead.']);
+        if ($workspace->isPaying()) {
+            throw ValidationException::withMessages(['plan' => 'This customer already has a subscription. Change its plan instead.']);
         }
 
-        $invoice = DB::transaction(function () use ($container, $plan, $interval, $gateway, $amount, $dueDays) {
-            $this->voidPending($container);
+        $invoice = DB::transaction(function () use ($workspace, $plan, $interval, $gateway, $amount, $dueDays) {
+            $this->voidPending($workspace);
             $sub = GatewaySubscription::create([
-                'container_id' => $container->id, 'workspace_id' => $container->workspace_id, 'plan_id' => $plan->id,
+                'workspace_id' => $workspace->id, 'plan_id' => $plan->id,
                 'interval' => $interval, 'gateway' => $gateway, 'currency' => 'BDT', 'amount_minor' => $amount, 'status' => 'pending',
             ]);
 
@@ -89,22 +89,22 @@ class LocalBilling
     }
 
     /** Start a Stripe subscription through Checkout; the webhook activates it. */
-    public function checkoutStripe(Container $container, Plan $plan, string $interval, string $email): string
+    public function checkoutStripe(Workspace $workspace, Plan $plan, string $interval, string $email): string
     {
         $this->assertUsable('stripe', 'USD');
         $amount = $plan->activePrice($interval)?->amount_cents;
         if (! $amount) {
             throw ValidationException::withMessages(['plan' => "{$plan->name} has no price for this interval."]);
         }
-        $sub = DB::transaction(function () use ($container, $plan, $interval, $amount) {
-            $this->voidPending($container);
+        $sub = DB::transaction(function () use ($workspace, $plan, $interval, $amount) {
+            $this->voidPending($workspace);
 
             return GatewaySubscription::create([
-                'container_id' => $container->id, 'workspace_id' => $container->workspace_id, 'plan_id' => $plan->id,
+                'workspace_id' => $workspace->id, 'plan_id' => $plan->id,
                 'interval' => $interval, 'gateway' => 'stripe', 'currency' => 'USD', 'amount_minor' => $amount, 'status' => 'pending',
             ]);
         });
-        $back = rtrim(config('platform.frontend_url'), '/')."/app/containers/{$container->id}";
+        $back = rtrim(config('platform.frontend_url'), '/').'/app/billing';
 
         return app(StripeGateway::class)->checkout($sub, $email, "{$back}?payment=paid", "{$back}?payment=canceled");
     }
@@ -164,7 +164,7 @@ class LocalBilling
         });
     }
 
-    /** Apply a paid invoice to its subscription and container. */
+    /** Apply a paid invoice to its subscription and account. */
     public function applyPaidInvoice(GatewayInvoice $invoice): void
     {
         $sub = $invoice->subscription;
@@ -198,44 +198,44 @@ class LocalBilling
     }
 
     /**
-     * Why this subscription may not be (or stay) the one paying for its container, or null when it may.
-     * A container is paid for by one subscription at a time: Paddle's or one gateway subscription.
+     * Why this subscription may not be (or stay) the one paying for its account, or null when it may.
+     * An account is paid for by one subscription at a time: Paddle's or one gateway subscription.
      */
     public function refusal(GatewaySubscription $sub): ?string
     {
         if (in_array($sub->status, ['ended', 'canceled'], true)) {
             return 'its subscription had already ended';
         }
-        $container = Container::withTrashed()->find($sub->container_id);
-        if (! $container || $container->trashed()) {
-            return 'its container was deleted';
+        $workspace = Workspace::withTrashed()->find($sub->workspace_id);
+        if (! $workspace || $workspace->trashed()) {
+            return 'its account was deleted';
         }
-        if ($container->liveSubscription()) {
-            return 'the container already pays through Paddle';
+        if ($workspace->liveSubscription()) {
+            return 'the account already pays through Paddle';
         }
-        if ($container->gatewaySubscriptions()->whereIn('status', GatewaySubscription::LIVE)->whereKeyNot($sub->id)->exists()) {
-            return 'the container already has another paying subscription';
+        if ($workspace->gatewaySubscriptions()->whereIn('status', GatewaySubscription::LIVE)->whereKeyNot($sub->id)->exists()) {
+            return 'the account already has another paying subscription';
         }
 
         return null;
     }
 
     /**
-     * Put the container on the plan of the paid invoice covering now, once that period has started.
+     * Put the account on the plan of the paid invoice covering now, once that period has started.
      * A payment replaces a comp; the hourly renewal run leaves a comp alone.
      */
     public function syncPlan(GatewaySubscription $sub, bool $replaceComp = false): void
     {
         $current = $sub->invoices()->whereIn('status', ['paid'])->where('period_start', '<=', now())
             ->latest('period_start')->first();
-        $container = $sub->container;
-        if (! $current || ! $container || $container->trashed() || ($container->comped_plan_id && ! $replaceComp)) {
+        $workspace = $sub->workspace;
+        if (! $current || ! $workspace || $workspace->trashed() || ($workspace->comped_plan_id && ! $replaceComp)) {
             return;
         }
         if ($current->period_start->lte(now()) && $sub->current_period_start?->lt($current->period_start)) {
             $sub->forceFill(['current_period_start' => $current->period_start])->save();
         }
-        $this->plans->assign($container, $current->plan, [
+        $this->plans->assign($workspace, $current->plan, [
             'billing_state' => null, 'comped_plan_id' => null, 'comped_until' => null,
         ]);
     }
@@ -319,9 +319,9 @@ class LocalBilling
         $sub->refresh();
         // Canceled near the end and resumed after it: no renewal invoice was ever issued.
         $this->issueRenewal($sub);
-        $container = $sub->container;
-        if ($container && ! $container->trashed()) {
-            $container->forceFill(['billing_state' => 'past_due'])->save();
+        $workspace = $sub->workspace;
+        if ($workspace && ! $workspace->trashed() && ! $this->otherLive($sub)) {
+            $workspace->forceFill(['billing_state' => 'past_due'])->save();
         }
         $invoice = $sub->invoices()->where('status', 'open')->latest('id')->first();
         if ($invoice) {
@@ -334,7 +334,7 @@ class LocalBilling
     }
 
     /**
-     * Stop billing: void open invoices and return the container to the default plan (unless comped).
+     * Stop billing: void open invoices and return the account to the default plan (unless comped, or another subscription pays).
      * $onlyIf narrows the update to the row's current state (e.g. still past due), so a stale copy cannot end a renewed subscription.
      */
     public function end(GatewaySubscription $sub, string $status, string $why, ?\Closure $onlyIf = null): bool
@@ -351,10 +351,10 @@ class LocalBilling
             }
             $sub->refresh();
             $sub->invoices()->where('status', 'open')->update(['status' => 'void']);
-            $container = $sub->container;
-            // Only a subscription that was paying for the container decides its plan; an unpaid checkout never did.
-            if ($wasLive && $container && ! $container->trashed() && ! $container->comped_plan_id) {
-                $this->plans->assign($container, Plan::default(), ['billing_state' => null]);
+            $workspace = $sub->workspace;
+            // Only a subscription that was paying for the account decides its plan; an unpaid checkout never did.
+            if ($wasLive && $workspace && ! $workspace->trashed() && ! $workspace->comped_plan_id && ! $this->otherLive($sub)) {
+                $this->plans->assign($workspace, Plan::default(), ['billing_state' => null]);
                 $movedToFree = true;
             }
 
@@ -364,7 +364,7 @@ class LocalBilling
             PlatformEvents::fire('subscription.canceled', $this->summary($sub, $why));
         }
         if ($movedToFree) {
-            app(PlanNotices::class)->movedToFree($sub->container, $status === 'ended' ? 'unpaid' : 'subscription_ended');
+            app(PlanNotices::class)->movedToFree($sub->workspace, $status === 'ended' ? 'unpaid' : 'subscription_ended');
         }
 
         return $ended;
@@ -372,14 +372,22 @@ class LocalBilling
 
     private function summary(GatewaySubscription $sub, string $what): array
     {
-        $sub->loadMissing('workspace', 'container');
-        $name = $sub->container?->name ?? 'deleted container';
+        $sub->loadMissing('workspace');
         $workspace = $sub->workspace?->name ?? 'deleted workspace';
 
         return [
-            'workspace' => $workspace, 'container' => $name, 'gateway' => $sub->gateway,
-            'summary' => "{$workspace} / {$name}: {$what} ({$sub->gateway})",
+            'workspace' => $workspace, 'gateway' => $sub->gateway,
+            'summary' => "{$workspace}: {$what} ({$sub->gateway})",
         ];
+    }
+
+    /** Whether another subscription pays for this subscription's account (Paddle or another gateway). */
+    private function otherLive(GatewaySubscription $sub): bool
+    {
+        $workspace = $sub->workspace;
+
+        return $workspace && ($workspace->liveSubscription()
+            || $workspace->gatewaySubscriptions()->whereIn('status', GatewaySubscription::LIVE)->whereKeyNot($sub->id)->exists());
     }
 
     public function returnUrl(GatewayPaymentAttempt $attempt): string
@@ -403,7 +411,7 @@ class LocalBilling
             return;
         }
 
-        $invoice->loadMissing('workspace', 'container');
+        $invoice->loadMissing('workspace');
         Notification::send($this->billingContacts($invoice), new PaymentReceived($invoice));
         PlatformEvents::fire('transaction.completed', [
             'workspace' => $invoice->workspace->name, 'invoice' => $invoice->number, 'gateway' => $attempt->gateway,
@@ -441,9 +449,9 @@ class LocalBilling
         }
     }
 
-    private function voidPending(Container $container): void
+    private function voidPending(Workspace $workspace): void
     {
-        $pending = $container->gatewaySubscriptions()->where('status', 'pending')->get();
+        $pending = $workspace->gatewaySubscriptions()->where('status', 'pending')->get();
         foreach ($pending as $sub) {
             $sub->update(['status' => 'canceled', 'ended_at' => now()]);
             $sub->invoices()->where('status', 'open')->update(['status' => 'void']);
@@ -455,7 +463,7 @@ class LocalBilling
         $start = Carbon::instance($start);
 
         return GatewayInvoice::create([
-            'gateway_subscription_id' => $sub->id, 'workspace_id' => $sub->workspace_id, 'container_id' => $sub->container_id,
+            'gateway_subscription_id' => $sub->id, 'workspace_id' => $sub->workspace_id,
             'plan_id' => $plan->id, 'interval' => $interval, 'currency' => $sub->currency, 'amount_minor' => $amount, 'status' => 'open',
             'period_start' => $start, 'period_end' => $start->copy()->addMonthsNoOverflow(BillingPeriods::months($interval)),
             'due_at' => $due,

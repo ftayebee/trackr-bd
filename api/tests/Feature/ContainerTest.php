@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\Container;
+use App\Models\Plan;
 use Tests\TestCase;
 
 class ContainerTest extends TestCase
@@ -29,6 +30,7 @@ class ContainerTest extends TestCase
     public function test_create_with_config_records_config_set(): void
     {
         [$user, $workspace] = $this->userWithWorkspace();
+        $workspace->forceFill(['plan_id' => Plan::where('code', 'pro')->value('id')])->save();
 
         $this->actingAs($user)->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'Shop', 'gtm_config' => self::CONFIG])
             ->assertCreated();

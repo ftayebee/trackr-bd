@@ -8,7 +8,7 @@ const toast = useToast()
 const plan = ref<AdminPlan | null>(null)
 const error = ref('')
 const busy = ref(false)
-const form = reactive({ name: '', request_limit: 0, domain_limit: 0, log_retention_days: 0, replicas: 1, public: true, sort: 0, features: [] as string[] })
+const form = reactive({ name: '', request_limit: 0, domain_limit: 0, container_limit: '' as number | string, log_retention_days: 0, replicas: 1, public: true, sort: 0, features: [] as string[] })
 const errors = ref<Record<string, string[]>>({})
 const price = reactive({ month: '' as string, year: '' as string })
 const priceErrors = ref<Record<string, string[]>>({})
@@ -28,7 +28,7 @@ useSeoMeta({ title: () => `${plan.value?.name ?? 'Plan'} · Admin · Trackr` })
 
 function set(p: AdminPlan) {
   plan.value = p
-  Object.assign(form, { name: p.name, request_limit: p.request_limit, domain_limit: p.domain_limit, log_retention_days: p.log_retention_days, replicas: p.replicas, public: p.public, sort: p.sort, features: [...p.features] })
+  Object.assign(form, { name: p.name, request_limit: p.request_limit, domain_limit: p.domain_limit, container_limit: p.container_limit ?? '', log_retention_days: p.log_retention_days, replicas: p.replicas, public: p.public, sort: p.sort, features: [...p.features] })
   price.month = p.prices.month ? String(p.prices.month.amount_cents / 100) : ''
   price.year = p.prices.year ? String(p.prices.year.amount_cents / 100) : ''
   bdt.month = p.price_bdt_month !== null ? String(p.price_bdt_month / 100) : ''
@@ -116,7 +116,7 @@ async function remove() {
       </AdminPageHeader>
 
       <p v-if="plan.paddle_active && plan.paddle_sync_error" class="mt-6 rounded-lg bg-bad/10 px-4 py-3 text-sm text-bad">Paddle sync failed: {{ plan.paddle_sync_error }}</p>
-      <p v-if="plan.retired" class="mt-6 rounded-lg bg-surface-2 px-4 py-3 text-sm text-muted">Retired {{ fmtDate(plan.retired_at) }}. Existing containers keep it; nobody new can choose it.</p>
+      <p v-if="plan.retired" class="mt-6 rounded-lg bg-surface-2 px-4 py-3 text-sm text-muted">Retired {{ fmtDate(plan.retired_at) }}. Existing accounts keep it; nobody new can choose it.</p>
 
       <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
         <section class="card p-6">
@@ -126,6 +126,7 @@ async function remove() {
             <UiField id="p-sort" label="Order on pricing" :error="errors.sort"><input id="p-sort" v-model.number="form.sort" type="number" class="input mt-1.5 w-full"></UiField>
             <UiField id="p-req" label="Requests per month" :error="errors.request_limit"><input id="p-req" v-model.number="form.request_limit" type="number" class="input mt-1.5 w-full"></UiField>
             <UiField id="p-dom" label="Custom domains" :error="errors.domain_limit"><input id="p-dom" v-model.number="form.domain_limit" type="number" class="input mt-1.5 w-full"></UiField>
+            <UiField id="p-cont" label="Containers" hint="Per account. Empty: unlimited." :error="errors.container_limit"><input id="p-cont" v-model="form.container_limit" type="number" min="1" class="input mt-1.5 w-full"></UiField>
             <UiField id="p-logs" label="Log retention (days)" :error="errors.log_retention_days"><input id="p-logs" v-model.number="form.log_retention_days" type="number" class="input mt-1.5 w-full"></UiField>
             <UiField id="p-rep" label="Replicas" :error="errors.replicas"><input id="p-rep" v-model.number="form.replicas" type="number" class="input mt-1.5 w-full"></UiField>
             <fieldset class="sm:col-span-2">

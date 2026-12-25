@@ -2,7 +2,7 @@
 import { normalizeSite } from '~/utils/landing/site'
 import { catalogFromApi, type ApiPlan, type CatalogPrices } from '~/data/landing/plans'
 import type { Container } from '~/utils/types'
-import { afterSignupPath, firstContainerName, intentFromQuery, intentSummary, offeredIntent, payFirstPath } from '~/utils/plan-intent'
+import { afterSignupPath, firstContainerName, intentFromQuery, intentSummary, offeredIntent, payPath } from '~/utils/plan-intent'
 
 definePageMeta({ layout: 'auth', middleware: 'guest' })
 useSeoMeta({ title: 'Create account · Trackr' })
@@ -40,13 +40,13 @@ async function submit() {
   try {
     await auth.register({ ...form, ...(intent ?? {}) })
     const redirect = route.query.redirect as string | undefined
-    // Chose a paid plan: pay first, verify the email after. Make the container to pay for and open payment.
+    // Chose a paid plan: pay first, verify the email after. Make their first container, then open payment on Billing.
     const stored = auth.user?.intended_plan
     if (!redirect && stored && auth.workspace) {
       try {
-        const res = await api<{ data: Container }>(`/api/v1/workspaces/${auth.workspace.id}/containers`, { method: 'POST', body: { name: firstContainerName(site) } })
+        await api<{ data: Container }>(`/api/v1/workspaces/${auth.workspace.id}/containers`, { method: 'POST', body: { name: firstContainerName(site) } })
         await auth.fetchMe()
-        return await navigateTo(payFirstPath(res.data.id, stored))
+        return await navigateTo(payPath(stored))
       } catch { /* fall back to the container form */ }
     }
     await navigateTo(afterSignupPath({ redirect, site, intent }))

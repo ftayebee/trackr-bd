@@ -58,7 +58,7 @@ class WebhookTest extends TestCase
     {
         $c ??= $this->container;
 
-        return ['workspace_id' => ($w ?? $c->workspace)->id, 'container_id' => $c->id, 'plan_id' => Plan::where('code', 'pro')->value('id'), 'subscription_type' => "container:{$c->id}"];
+        return ['workspace_id' => ($w ?? $c->workspace)->id, 'container_id' => $c->id, 'plan_id' => Plan::where('code', 'pro')->value('id'), 'subscription_type' => "workspace:{$c->workspace_id}"];
     }
 
     private function subscribe(string $price = 'pri_pro_m', ?string $at = null): void
@@ -87,7 +87,7 @@ class WebhookTest extends TestCase
 
         $created = DB::table('notification_deliveries')->where('event', 'subscription.created')->get();
         $this->assertCount(1, $created);
-        $this->assertStringContainsString($this->container->name.': Pro (paddle)', json_decode($created[0]->payload, true)['summary']);
+        $this->assertStringContainsString($this->ws->name.': Pro (paddle)', json_decode($created[0]->payload, true)['summary']);
     }
 
     public function test_subscription_created_sets_container_plan(): void
@@ -96,7 +96,7 @@ class WebhookTest extends TestCase
 
         $this->assertSame('pro', $this->container->fresh()->plan->code);
         $sub = Subscription::where('paddle_id', 'sub_1')->sole();
-        $this->assertSame("container:{$this->container->id}", $sub->type);
+        $this->assertSame("workspace:{$this->container->workspace_id}", $sub->type);
         $this->assertTrue($sub->billable->is($this->account));
         $this->assertSame(1, DB::table('webhook_events')->count());
     }
@@ -123,7 +123,7 @@ class WebhookTest extends TestCase
         $this->paddleWebhook('subscription.updated', $this->paddleSubscription('sub_1', 'past_due', 'ctm_1', 'pri_pro_m', $this->custom()), occurredAt: now()->subMinutes(5)->toIso8601ZuluString())->assertOk();
 
         $this->assertSame('business', $this->container->fresh()->plan->code);
-        $this->assertNull($this->container->fresh()->billing_state);
+        $this->assertNull($this->container->workspace->fresh()->billing_state);
         $this->assertSame('active', Subscription::where('paddle_id', 'sub_1')->value('status'));
     }
 
@@ -160,11 +160,11 @@ class WebhookTest extends TestCase
 
         $c = $this->container->fresh();
         $this->assertSame('pro', $c->plan->code);
-        $this->assertSame('past_due', $c->billing_state);
+        $this->assertSame('past_due', $c->workspace->billing_state);
         $this->assertContains('subscription.past_due', $this->events());
 
         $this->paddleWebhook('subscription.updated', $this->paddleSubscription('sub_1', 'active', 'ctm_1', 'pri_pro_m', $this->custom()))->assertOk();
-        $this->assertNull($this->container->fresh()->billing_state);
+        $this->assertNull($this->container->workspace->fresh()->billing_state);
     }
 
     public function test_canceled_drops_to_free(): void
@@ -269,7 +269,7 @@ class WebhookTest extends TestCase
         $this->subscribe();
         $this->actingAs($this->platformAdmin());
 
-        $this->postJson("/api/v1/admin/containers/{$this->container->id}/comp", [
+        $this->postJson("/api/v1/admin/customers/{$this->container->workspace_id}/comp", [
             'plan' => 'business', 'until' => now()->addMonth()->toDateString(), 'reason' => 'Partner',
         ])->assertUnprocessable();
     }
@@ -364,14 +364,14 @@ class WebhookTest extends TestCase
         $this->paddleWebhook('subscription.canceled', $canceled, occurredAt: now()->subMinutes(5)->toIso8601ZuluString('microsecond'))->assertOk();
         $this->assertSame(['subscription.canceled'], $this->events());
 
-        $this->actingAs($this->platformAdmin())->postJson("/api/v1/admin/containers/{$this->container->id}/comp", ['plan' => 'business'])->assertOk();
+        $this->actingAs($this->platformAdmin())->postJson("/api/v1/admin/customers/{$this->container->workspace_id}/comp", ['plan' => 'business'])->assertOk();
         $this->paddle->on('GET /subscriptions*', fn () => ['data' => [$canceled], 'meta' => ['pagination' => ['next' => null, 'has_more' => false]]]);
 
         $this->artisan('billing:sync')->assertSuccessful();
 
         $c = $this->container->fresh();
         $this->assertSame('business', $c->plan->code);
-        $this->assertNotNull($c->comped_plan_id);
+        $this->assertNotNull($c->workspace->comped_plan_id);
         $this->assertSame(['subscription.canceled'], $this->events());
     }
 
@@ -383,9 +383,9 @@ class WebhookTest extends TestCase
         // The attacker pays with their own customer but claims the victim's container.
         $this->paddleWebhook('subscription.created', $this->paddleSubscription('sub_x', 'active', 'ctm_1', 'pri_pro_m', $this->custom($victim)))->assertOk();
 
-        $this->assertNull($victim->fresh()->liveSubscription());
-        $this->assertNotSame($victim->subscriptionType(), Subscription::where('paddle_id', 'sub_x')->value('type'));
-        $this->actingAs($victimOwner)->getJson("/api/v1/containers/{$victim->id}/billing")->assertOk()->assertJsonPath('status', null);
+        $this->assertNull($victim->workspace->fresh()->liveSubscription());
+        $this->assertNotSame($victim->workspace->subscriptionType(), Subscription::where('paddle_id', 'sub_x')->value('type'));
+        $this->actingAs($victimOwner)->getJson("/api/v1/workspaces/{$victim->workspace_id}/plan")->assertOk()->assertJsonPath('status', null);
     }
 
     public function test_bad_signatures_alert_admins_once_per_window(): void

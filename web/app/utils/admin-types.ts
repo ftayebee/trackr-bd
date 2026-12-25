@@ -1,6 +1,6 @@
 import type { BillingPeriod } from '~/utils/billing-periods'
 
-import type { AuditEntry, Container, ContainerStatus, Domain, Invoice, Plan, Region, Role, Usage } from './types'
+import type { AuditEntry, Container, ContainerStatus, Domain, Invoice, LimitState, Plan, Region, Role, Usage } from './types'
 
 export interface AdminUser {
   id: number
@@ -63,6 +63,18 @@ export interface AdminCustomer {
   mrr_cents?: number
   paid_containers?: number
   subscriptions?: AdminSubscription[]
+  plan?: AdminAccountPlan
+}
+
+/** The account's plan: it covers every container, with one shared monthly request pool. */
+export interface AdminAccountPlan {
+  code: string
+  name: string
+  comp: { plan: string, until: string | null } | null
+  past_due: boolean
+  limits: { requests: number, plan_requests: number, containers: number | null, domains_per_container: number }
+  request_limit_override: number | null
+  usage: { requests: number, state: LimitState, window_ends_at: string | null }
 }
 
 export interface AdminSubscription {
@@ -80,7 +92,6 @@ export interface AdminSubscription {
   scheduled: { plan: { code: string, name: string }, interval: string, at: string } | null
   billing_email: string | null
   customer: { id: string, name: string } | null
-  container: { id: string, name: string, deleted: boolean } | null
   paddle_url: string
   created_at: string
 }
@@ -88,13 +99,11 @@ export interface AdminSubscription {
 export type { AuditEntry }
 
 export interface AdminContainer extends Container {
-  workspace?: { id: string, name: string, suspended: boolean }
-  comp: { plan: string, until: string | null } | null
-  /** Custom limits set by an admin; null means the plan's. */
-  limit_overrides: { requests: number | null, domains: number | null }
-  subscription?: AdminSubscription | null
+  /** The customer account: it holds the plan and any complimentary plan. */
+  workspace?: { id: string, name: string, suspended: boolean, plan: { code: string, name: string } | null, comp: { plan: string, until: string | null } | null }
+  /** A custom domain limit set by an admin; null means the plan's. */
+  limit_overrides: { domains: number | null }
   period_requests: number
-  subscription: Record<string, any> | null
 }
 
 export interface AdminDomain extends Domain {

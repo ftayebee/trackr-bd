@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\ContainerStatus;
 use App\Observers\ContainerObserver;
-use App\Services\Billing\SubscriptionMapper;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -29,6 +28,8 @@ class Container extends Model
     {
         static::creating(function (Container $container) {
             $container->public_id ??= self::newPublicId();
+            // A container is always on its account's plan.
+            $container->plan_id = Workspace::whereKey($container->workspace_id)->value('plan_id') ?? $container->plan_id;
         });
     }
 
@@ -42,14 +43,10 @@ class Container extends Model
             'setup_progress' => 'array',
             'runtime' => 'array',
             'host_port' => 'integer',
-            'comped_until' => 'datetime',
-            'request_limit_override' => 'integer',
             'domain_limit_override' => 'integer',
-            'plan_ending_notified_for' => 'datetime',
             'period_started_at' => 'datetime',
             'period_ends_at' => 'datetime',
             'period_requests' => 'integer',
-            'grace_started_at' => 'datetime',
             'domains_grace_until' => 'datetime',
         ];
     }
@@ -64,10 +61,10 @@ class Container extends Model
         return $this->belongsTo(Region::class);
     }
 
-    /** Monthly requests allowed: the admin's override, else the plan's. */
+    /** Monthly requests of the account this container shares: requests are pooled across the workspace. */
     public function requestLimit(): int
     {
-        return (int) ($this->request_limit_override ?? $this->plan?->request_limit ?? 0);
+        return $this->workspace?->requestLimit() ?? 0;
     }
 
     /** Custom domains allowed: the admin's override, else the plan's. */
@@ -78,7 +75,7 @@ class Container extends Model
 
     public function hasCustomLimits(): bool
     {
-        return $this->request_limit_override !== null || $this->domain_limit_override !== null;
+        return $this->domain_limit_override !== null || $this->workspace?->request_limit_override !== null;
     }
 
     public function plan(): BelongsTo
@@ -86,39 +83,9 @@ class Container extends Model
         return $this->belongsTo(Plan::class);
     }
 
-    public function compedPlan(): BelongsTo
-    {
-        return $this->belongsTo(Plan::class, 'comped_plan_id');
-    }
-
-    public function billingAccount(): BelongsTo
-    {
-        return $this->belongsTo(BillingAccount::class);
-    }
-
-    /** The Cashier subscription type that bills this container. */
-    public function subscriptionType(): string
-    {
-        return "container:{$this->id}";
-    }
-
-    /** The container's live (active, trialing, past due or paused) subscription, if any. */
-    public function liveSubscription(): ?Subscription
-    {
-        return Subscription::where('type', $this->subscriptionType())
-            ->whereIn('status', SubscriptionMapper::LIVE)
-            ->latest('id')->first();
-    }
-
     public function gatewaySubscriptions(): HasMany
     {
         return $this->hasMany(GatewaySubscription::class);
-    }
-
-    /** The container's live (active or past due) subscription with a gateway other than Paddle. */
-    public function gatewaySubscription(): ?GatewaySubscription
-    {
-        return $this->gatewaySubscriptions()->whereIn('status', GatewaySubscription::LIVE)->latest('id')->first();
     }
 
     public function domains(): HasMany
@@ -154,7 +121,7 @@ class Container extends Model
 
     /** 8 lowercase alphanumerics, like Stape's container ids. */
     /**
-     * A new container in a workspace, on the default plan and awaiting its GTM config, with its built-in
+     * A new container in a workspace, on its account's plan and awaiting its GTM config, with its built-in
      * domain already active. Used by the dashboard and by admin customer invitations.
      */
     public static function openIn(Workspace $workspace, string $name, ?string $regionCode = null): self
@@ -164,7 +131,7 @@ class Container extends Model
             $container = $workspace->containers()->create([
                 'name' => $name,
                 'region_id' => $region->id,
-                'plan_id' => (Plan::where('code', Settings::get('defaults.plan'))->first() ?? Plan::default())->id,
+                'plan_id' => $workspace->plan_id ?? Plan::forNewAccounts()->id,
                 'status' => ContainerStatus::AwaitingConfig,
             ]);
 

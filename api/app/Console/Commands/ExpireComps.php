@@ -3,32 +3,30 @@
 namespace App\Console\Commands;
 
 use App\Models\AuditLog;
-use App\Models\Container;
 use App\Models\Plan;
+use App\Models\Workspace;
 use App\Services\Billing\PlanNotices;
-use App\Services\DomainLimits;
-use App\Services\Usage\LimitEvaluator;
+use App\Services\Billing\WorkspacePlans;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('billing:expire-comps')]
-#[Description('Return containers whose complimentary plan has ended to the Free plan')]
+#[Description('Return accounts whose complimentary plan has ended to the Free plan')]
 class ExpireComps extends Command
 {
-    public function handle(): int
+    public function handle(WorkspacePlans $plans): int
     {
         $free = Plan::default();
         $expired = 0;
 
-        Container::query()->whereNotNull('comped_plan_id')->where('comped_until', '<', now())
-            ->with(['workspace', 'compedPlan'])->each(function (Container $container) use ($free, &$expired) {
-                $plan = $container->compedPlan?->code;
-                $container->forceFill(['plan_id' => $free->id, 'comped_plan_id' => null, 'comped_until' => null])->save();
-                app(PlanNotices::class)->movedToFree($container, 'comp_expired');
-                app(LimitEvaluator::class)->evaluate($container->fresh());
-                app(DomainLimits::class)->check($container->fresh());
-                AuditLog::record('container.comp_expired', $container, $container->workspace, ['plan' => $plan]);
+        Workspace::query()->whereNotNull('comped_plan_id')->where('comped_until', '<', now())
+            ->with('compedPlan')->each(function (Workspace $workspace) use ($free, $plans, &$expired) {
+                $plan = $workspace->compedPlan?->code;
+                // Changing the plan re-checks usage and domain limits (WorkspacePlans hooks).
+                $plans->assign($workspace, $free, ['comped_plan_id' => null, 'comped_until' => null]);
+                app(PlanNotices::class)->movedToFree($workspace, 'comp_expired');
+                AuditLog::record('workspace.comp_expired', $workspace, $workspace, ['plan' => $plan]);
                 $expired++;
             });
 

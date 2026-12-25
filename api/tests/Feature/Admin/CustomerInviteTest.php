@@ -61,7 +61,7 @@ class CustomerInviteTest extends TestCase
         $this->assertSame('Nadia Shop', $invite->workspace->name);
         $this->assertTrue($invite->workspace->members()->whereKey($user->id)->exists());
         $this->assertSame($invite->workspace_id, $invite->container->workspace_id);
-        $this->assertSame($invite->container_id, $invite->invoice->container_id);
+        $this->assertSame($invite->workspace_id, $invite->invoice->workspace_id);
         $this->assertSame(Plan::where('code', 'pro')->first()->bdtPrice('month'), (int) $invite->invoice->amount_minor);
         $this->assertNull($user->email_verified_at);
 

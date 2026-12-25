@@ -22,7 +22,6 @@ const form = reactive({
   due_days: 14,
   country_code: '',
   items: [{ description: '', amount: '', quantity: 1 }],
-  container_id: '',
   plan: 'pro',
   interval: 'month' as 'month' | 'year',
 })
@@ -55,7 +54,7 @@ async function submit() {
   errors.value = {}
   const body = form.kind === 'one_off'
     ? { kind: 'one_off', workspace_id: customer.value.id, billing_email: form.billing_email, due_days: form.due_days, country_code: form.country_code || null, items: form.items.map(i => ({ description: i.description, amount_cents: Math.round(Number(i.amount) * 100), quantity: i.quantity })) }
-    : { kind: 'container_plan', workspace_id: customer.value.id, billing_email: form.billing_email, due_days: form.due_days, country_code: form.country_code || null, container_id: form.container_id, plan: form.plan, interval: form.interval }
+    : { kind: 'container_plan', workspace_id: customer.value.id, billing_email: form.billing_email, due_days: form.due_days, country_code: form.country_code || null, plan: form.plan, interval: form.interval }
   try {
     result.value = await api<NonNullable<typeof result.value>>('/api/v1/admin/invoices/manual', { method: 'POST', body })
     toast.ok(result.value.invoice ? `Invoice ${result.value.invoice.number} created and emailed to the customer` : 'Invoice created; Paddle emails it to the client')
@@ -106,7 +105,7 @@ const err = (k: string) => errors.value[k]
           </label>
           <label class="flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm" :class="form.kind === 'container_plan' ? 'border-signal' : 'border-line'">
             <input v-model="form.kind" type="radio" value="container_plan" class="mt-1">
-            <span><span class="font-medium">Invoiced plan for a container</span><br><span class="text-xs text-muted">Once paid, the client is invoiced every period and the container gets the plan.</span></span>
+            <span><span class="font-medium">Invoiced plan</span><br><span class="text-xs text-muted">Once paid, the client is invoiced every period and the plan covers all their containers.</span></span>
           </label>
         </div>
 
@@ -145,12 +144,6 @@ const err = (k: string) => errors.value[k]
         </template>
 
         <div v-else class="grid gap-4 sm:grid-cols-3">
-          <UiField id="inv-container" label="Container" :error="err('container_id')">
-            <select id="inv-container" v-model="form.container_id" class="input mt-1.5 w-full" required>
-              <option value="" disabled>{{ customer ? 'Choose…' : 'Pick a customer first' }}</option>
-              <option v-for="c in customer?.containers ?? []" :key="c.id" :value="c.id">{{ c.name }} ({{ c.public_id }})</option>
-            </select>
-          </UiField>
           <UiField id="inv-plan" label="Plan" :error="err('plan')">
             <select id="inv-plan" v-model="form.plan" class="input mt-1.5 w-full">
               <option v-for="p in plans" :key="p.code" :value="p.code">{{ p.name }}</option>

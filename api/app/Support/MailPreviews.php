@@ -14,15 +14,15 @@ use App\Models\Region;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
-use App\Notifications\MovedToFree;
-use App\Notifications\PlanEndingSoon;
 use App\Notifications\DomainLimitNotification;
 use App\Notifications\DomainStatusChanged;
 use App\Notifications\InvoiceIssued;
 use App\Notifications\InvoiceOverdue;
 use App\Notifications\Messages\TrackrMailMessage;
+use App\Notifications\MovedToFree;
 use App\Notifications\PaymentFailed;
 use App\Notifications\PaymentReceived;
+use App\Notifications\PlanEndingSoon;
 use App\Notifications\ResetPasswordNotification;
 use App\Notifications\SecurityAlert;
 use App\Notifications\UsageLimitNotification;
@@ -30,11 +30,11 @@ use App\Notifications\VerifyEmailNotification;
 use App\Notifications\WelcomeNotification;
 use App\Notifications\WorkspaceInvitationNotification;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Notifications\AnonymousNotifiable;
-use Illuminate\Support\Str;
 use Illuminate\Mail\Mailable;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Every customer email with sample data, for design review: `php artisan mail:preview`
@@ -71,7 +71,7 @@ class MailPreviews
     {
         $s = fn () => self::sample();
         $limit = fn (string $kind) => fn () => (new DomainLimitNotification($s()->container, $kind, 3, 2, now()->addDays(7)))->toMail($s()->user);
-        $usage = fn (string $state) => fn () => (new UsageLimitNotification($s()->container, $state, $state === 'warn_80' ? 82 : 112, now()->addDays(12), now()->addDays(3)))->toMail($s()->user);
+        $usage = fn (string $state) => fn () => (new UsageLimitNotification($s()->workspace, $state, $state === 'warn_80' ? 82 : 112, now()->addDays(12), now()->addDays(3)))->toMail($s()->user);
 
         return [
             'layout-sample' => fn () => (new TrackrMailMessage)
@@ -102,9 +102,9 @@ class MailPreviews
             'usage-warn' => $usage('warn_80'),
             'usage-grace' => $usage('grace'),
             'usage-paused' => $usage('blocked'),
-            'plan-ending-comp' => fn () => (new PlanEndingSoon($s()->container, $s()->container->plan, now()->addDays(3), 'comp'))->toMail($s()->user),
-            'plan-ending-cancelled' => fn () => (new PlanEndingSoon($s()->container, $s()->container->plan, now()->addDays(3), 'cancelled'))->toMail($s()->user),
-            'moved-to-free' => fn () => (new MovedToFree($s()->container, 'unpaid'))->toMail($s()->user),
+            'plan-ending-comp' => fn () => (new PlanEndingSoon($s()->workspace, $s()->container->plan, now()->addDays(3), 'comp'))->toMail($s()->user),
+            'plan-ending-cancelled' => fn () => (new PlanEndingSoon($s()->workspace, $s()->container->plan, now()->addDays(3), 'cancelled'))->toMail($s()->user),
+            'moved-to-free' => fn () => (new MovedToFree($s()->workspace, 'unpaid'))->toMail($s()->user),
             'invoice-issued' => fn () => (new InvoiceIssued($s()->invoice))->toMail($s()->user),
             'invoice-overdue' => fn () => (new InvoiceOverdue($s()->invoice, now()->addDays(3)))->toMail($s()->user),
             'payment-received' => function () use ($s) {
@@ -113,7 +113,7 @@ class MailPreviews
 
                 return (new PaymentReceived($invoice))->toMail($s()->user);
             },
-            'payment-failed' => fn () => (new PaymentFailed($s()->workspace, $s()->container->name))->toMail($s()->user),
+            'payment-failed' => fn () => (new PaymentFailed($s()->workspace))->toMail($s()->user),
             'invitation' => function () use ($s) {
                 $invitation = WorkspaceInvitation::create([
                     'workspace_id' => $s()->workspace->id, 'email' => 'grace@example.test', 'role' => 'developer',
@@ -163,6 +163,6 @@ class MailPreviews
             'period_start' => now()->addDays(5)->startOfDay(), 'period_end' => now()->addDays(5)->addMonth()->startOfDay(), 'due_at' => now()->addDays(5)->startOfDay(),
         ]);
 
-        return $sample = (object) ['user' => $user->fresh(), 'workspace' => $workspace, 'container' => $container->fresh(['plan', 'region']), 'domain' => $domain->fresh(), 'invoice' => $invoice->fresh()];
+        return $sample = (object) ['user' => $user->fresh(), 'workspace' => $workspace->fresh('plan'), 'container' => $container->fresh(['plan', 'region']), 'domain' => $domain->fresh(), 'invoice' => $invoice->fresh()];
     }
 }

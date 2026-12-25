@@ -18,6 +18,7 @@ class PlanResource extends JsonResource
             'name' => $this->name,
             'request_limit' => $this->request_limit,
             'domain_limit' => $this->domain_limit,
+            'container_limit' => $this->container_limit,
             'log_retention_days' => $this->log_retention_days,
             'replicas' => $this->replicas,
             'features' => $this->features ?? [],

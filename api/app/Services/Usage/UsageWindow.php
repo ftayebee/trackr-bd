@@ -2,29 +2,29 @@
 
 namespace App\Services\Usage;
 
-use App\Models\Container;
+use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * Request limits are monthly on every plan. A paying container's month starts on its
+ * Request limits are monthly on every plan. A paying account's month starts on its
  * subscription's day of month (clamped to short months), annual plans included; Free and
- * comped containers use the calendar month in UTC.
+ * comped accounts use the calendar month in UTC.
  */
 class UsageWindow
 {
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} [start, end) */
-    public static function for(Container $container, CarbonInterface $now): array
+    public static function for(Workspace $workspace, CarbonInterface $now): array
     {
         $now = CarbonImmutable::instance($now)->utc();
-        $sub = $container->comped_plan_id ? null : $container->liveSubscription();
-        if (! $sub || ! in_array($sub->status, ['active', 'trialing', 'past_due'], true)) {
+        $anchor = self::anchorOf($workspace);
+        if (! $anchor) {
             $start = $now->startOfMonth();
 
             return [$start, $start->addMonthNoOverflow()];
         }
 
-        $day = (int) $sub->created_at->utc()->day;
+        $day = (int) $anchor->utc()->day;
         $start = self::anchor($now->year, $now->month, $day);
         if ($start->gt($now)) {
             $prev = $now->startOfMonth()->subMonthNoOverflow();
@@ -33,6 +33,14 @@ class UsageWindow
         $next = $start->startOfMonth()->addMonthNoOverflow();
 
         return [$start, self::anchor($next->year, $next->month, $day)];
+    }
+
+    /** When the account's Paddle subscription started; Free, comped and taka-paid accounts use the calendar month. */
+    private static function anchorOf(Workspace $workspace): ?CarbonInterface
+    {
+        $sub = $workspace->comped_plan_id ? null : $workspace->liveSubscription();
+
+        return $sub && in_array($sub->status, ['active', 'trialing', 'past_due'], true) ? $sub->created_at : null;
     }
 
     private static function anchor(int $year, int $month, int $day): CarbonImmutable

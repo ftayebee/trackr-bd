@@ -8,6 +8,8 @@ const route = useRoute()
 const auth = useAuth()
 const toast = useToast()
 const id = route.params.id as string
+// The plan is the account's: old links that opened a container's plan picker go to Billing.
+if (route.query.upgrade) await navigateTo({ path: '/app/billing', query: { upgrade: route.query.upgrade, interval: route.query.interval, currency: route.query.currency, payment: route.query.payment } }, { replace: true })
 const container = ref<Container | null>(null)
 const loadError = ref('')
 
@@ -227,7 +229,21 @@ async function toggleStep(step: ManualStep, done: boolean) {
 
         <!-- Side: config + keys -->
         <aside class="space-y-4">
-          <AppPlanPanel :container-id="id" :usage="container.usage" @changed="load" />
+          <div class="card p-5" data-testid="container-plan">
+            <div class="flex items-baseline justify-between gap-2">
+              <h2 class="font-display font-semibold">Plan</h2>
+              <span class="text-xs text-faint">Your account</span>
+            </div>
+            <p class="mt-2 text-lg font-semibold text-signal">{{ container.plan?.name }}</p>
+            <p class="mt-1 text-xs text-muted">One plan covers all your containers; they share its monthly requests.</p>
+            <AppUsageMeter v-if="container.usage" class="mt-3" :usage="container.usage" />
+            <p v-if="container.usage?.container_requests !== undefined" class="mt-2 text-xs text-muted">
+              This container: <span class="mono text-fg">{{ fmtNumber(container.usage.container_requests) }}</span> requests
+            </p>
+            <NuxtLink v-if="auth.canManageBilling" to="/app/billing" class="btn-ghost mt-4 block w-full text-center">
+              {{ container.plan?.code === 'free' ? 'Upgrade on Billing' : 'Manage plan' }}
+            </NuxtLink>
+          </div>
 
           <div class="card p-5">
             <h2 class="font-display font-semibold">GTM server container</h2>

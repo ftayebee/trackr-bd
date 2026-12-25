@@ -205,23 +205,22 @@ class InvoicingTest extends TestCase
         $this->assertSame([['price_id' => 'pri_pro_m', 'quantity' => 1]], $sent['items']);
         $this->assertSame('manual', $sent['collection_mode']);
         $this->assertSame([
-            'workspace_id' => $this->ws->id, 'container_id' => $this->container->id,
-            'plan_id' => Plan::where('code', 'pro')->value('id'), 'subscription_type' => "container:{$this->container->id}",
+            'workspace_id' => $this->ws->id,
+            'plan_id' => Plan::where('code', 'pro')->value('id'), 'subscription_type' => "workspace:{$this->container->workspace_id}",
         ], $sent['custom_data']);
         $client = BillingAccount::where('email', 'ap@client.example')->sole();
-        $this->assertSame($client->id, $this->container->fresh()->billing_account_id);
+        $this->assertSame($client->id, $this->container->workspace->fresh()->billing_account_id);
     }
 
-    public function test_manual_container_plan_invoice_refused_for_foreign_or_subscribed_container(): void
+    public function test_manual_plan_invoice_refused_for_an_account_that_already_pays(): void
     {
         $this->actingAs($this->platformAdmin());
-        [, $other] = $this->userWithWorkspace();
-        $foreign = $this->makeContainer($other);
+        $this->account->subscriptions()->create(['type' => $this->ws->subscriptionType(), 'paddle_id' => 'sub_live', 'status' => 'active']);
 
         $this->postJson('/api/v1/admin/invoices/manual', [
-            'kind' => 'container_plan', 'workspace_id' => $this->ws->id, 'container_id' => $foreign->id,
+            'kind' => 'container_plan', 'workspace_id' => $this->ws->id,
             'plan' => 'pro', 'interval' => 'month', 'billing_email' => 'ap@client.example', 'due_days' => 30,
-        ])->assertUnprocessable()->assertJsonValidationErrors('container_id');
+        ])->assertUnprocessable()->assertJsonValidationErrors('plan');
         $this->assertCount(0, $this->paddle->sent('POST /transactions'));
     }
 
@@ -259,7 +258,7 @@ class InvoicingTest extends TestCase
         $this->assertSame('completed', Transaction::where('paddle_id', 'txn_new')->value('status'));
     }
 
-    public function test_card_transaction_is_linked_to_workspace_and_container(): void
+    public function test_card_transaction_is_linked_to_its_workspace(): void
     {
         $this->account->customer()->create(['paddle_id' => 'ctm_1', 'name' => 'Acme', 'email' => $this->account->email]);
         [, $victim] = $this->userWithWorkspace();
@@ -279,7 +278,6 @@ class InvoicingTest extends TestCase
 
         $card = Transaction::where('paddle_id', 'txn_card')->sole();
         $this->assertSame($this->ws->id, $card->workspace_id);
-        $this->assertSame($this->container->id, $card->container_id);
         $this->assertNull(Transaction::where('paddle_id', 'txn_forged')->value('workspace_id'));
     }
 

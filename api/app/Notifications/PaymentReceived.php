@@ -27,7 +27,7 @@ class PaymentReceived extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): TrackrMailMessage
     {
-        $invoice = $this->invoice->loadMissing(['plan', 'container', 'workspace']);
+        $invoice = $this->invoice->loadMissing(['plan', 'workspace']);
         $amount = Money::format($invoice->amount_minor, $invoice->currency);
 
         $mail = (new TrackrMailMessage)->greetingFor($notifiable)
@@ -35,7 +35,7 @@ class PaymentReceived extends Notification implements ShouldQueue
             ->line("Thank you. We've received your payment of {$amount}. This email is your receipt.")
             ->summary(array_filter([
                 'Invoice' => $invoice->number,
-                'Container' => $invoice->container?->name,
+                'Account' => $invoice->workspace?->name,
                 'Plan' => $invoice->plan->name,
                 'Period' => $invoice->period_start?->toFormattedDateString().' to '.$invoice->period_end?->toFormattedDateString(),
                 'Amount paid' => $amount,

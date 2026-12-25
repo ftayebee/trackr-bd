@@ -58,10 +58,11 @@ class UsageLimitsTest extends TestCase
     {
         $account = app(BillingAccounts::class)->forWorkspace($this->ws);
         PlanPrice::where('plan_id', Plan::where('code', $plan)->value('id'))->where('interval', 'month')->update(['paddle_price_id' => "pri_{$plan}_m"]);
-        $sub = $account->subscriptions()->create(['type' => $c->subscriptionType(), 'paddle_id' => 'sub_'.$c->public_id, 'status' => 'active']);
+        $sub = $account->subscriptions()->create(['type' => $c->workspace->subscriptionType(), 'paddle_id' => 'sub_'.$c->public_id, 'status' => 'active']);
         $sub->forceFill(['created_at' => $createdAt ?? now()->subMonths(2)])->save();
         $sub->items()->create(['product_id' => 'pro_x', 'price_id' => "pri_{$plan}_m", 'status' => 'active', 'quantity' => 1]);
-        $c->forceFill(['plan_id' => Plan::where('code', $plan)->value('id'), 'billing_account_id' => $account->id])->save();
+        $c->workspace->forceFill(['plan_id' => Plan::where('code', $plan)->value('id'), 'billing_account_id' => $account->id])->save();
+        $c->forceFill(['plan_id' => Plan::where('code', $plan)->value('id')])->save();
     }
 
     private function evaluate(Container $c): Container
@@ -101,7 +102,7 @@ class UsageLimitsTest extends TestCase
     {
         $c = $this->makeContainer($this->ws);
 
-        [$start, $end] = UsageWindow::for($c, now());
+        [$start, $end] = UsageWindow::for($c->workspace, now());
 
         $this->assertSame('2027-03-01 00:00:00', $start->toDateTimeString());
         $this->assertSame('2027-04-01 00:00:00', $end->toDateTimeString());
@@ -112,11 +113,11 @@ class UsageLimitsTest extends TestCase
         $c = $this->makeContainer($this->ws);
         $this->paid($c, 'pro', '2027-01-31 09:00:00');
 
-        [$start, $end] = UsageWindow::for($c->fresh(), CarbonImmutable::parse('2027-02-28 12:00:00'));
+        [$start, $end] = UsageWindow::for($c->workspace->fresh(), CarbonImmutable::parse('2027-02-28 12:00:00'));
         $this->assertSame('2027-02-28', $start->toDateString());
         $this->assertSame('2027-03-31', $end->toDateString());
 
-        [$start, $end] = UsageWindow::for($c->fresh(), CarbonImmutable::parse('2027-02-27 12:00:00'));
+        [$start, $end] = UsageWindow::for($c->workspace->fresh(), CarbonImmutable::parse('2027-02-27 12:00:00'));
         $this->assertSame('2027-01-31', $start->toDateString());
         $this->assertSame('2027-02-28', $end->toDateString());
     }
@@ -154,7 +155,7 @@ class UsageLimitsTest extends TestCase
         $this->usage($c, 1200);
         $c = $this->evaluate($c);
         $this->assertSame('grace', $c->limit_state);
-        $this->assertNotNull($c->grace_started_at);
+        $this->assertNotNull($c->workspace->fresh()->grace_started_at);
 
         $this->travel(2)->days();
         $this->assertSame('grace', $this->evaluate($c)->limit_state);
@@ -166,7 +167,7 @@ class UsageLimitsTest extends TestCase
     {
         $this->limitTo('business', 1000);
         $c = $this->makeContainer($this->ws, 'eu', 'business');
-        $c->forceFill(['comped_plan_id' => $c->plan_id])->save();
+        $c->workspace->forceFill(['comped_plan_id' => $c->plan_id])->save();
 
         $this->usage($c, 5000);
 
@@ -182,14 +183,14 @@ class UsageLimitsTest extends TestCase
 
         // The subscription mapper moves the container to Pro; limits are re-evaluated at once.
         $this->paid($c, 'pro');
-        $sub = Subscription::where('type', $c->subscriptionType())->sole();
-        $c->forceFill(['plan_id' => Plan::default()->id])->save();
-        app(SubscriptionMapper::class)->map($c->fresh(), $sub);
+        $sub = Subscription::where('type', $c->workspace->subscriptionType())->sole();
+        $c->workspace->forceFill(['plan_id' => Plan::default()->id])->save();
+        app(SubscriptionMapper::class)->map($c->workspace->fresh(), $sub);
 
         $c = $c->fresh();
         $this->assertSame('pro', $c->plan->code);
         $this->assertSame('ok', $c->limit_state);
-        $this->assertNull($c->grace_started_at);
+        $this->assertNull($c->workspace->fresh()->grace_started_at);
     }
 
     public function test_plan_limit_raise_by_admin_unblocks(): void
@@ -213,7 +214,7 @@ class UsageLimitsTest extends TestCase
         $this->assertSame('blocked', $this->evaluate($c)->limit_state);
         $this->actingAs($this->platformAdmin());
 
-        $this->postJson("/api/v1/admin/containers/{$c->id}/comp", ['plan' => 'business'])->assertOk();
+        $this->postJson("/api/v1/admin/customers/{$c->workspace_id}/comp", ['plan' => 'business'])->assertOk();
 
         $this->assertSame('ok', $c->fresh()->limit_state);
     }
