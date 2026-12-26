@@ -7,7 +7,7 @@ definePageMeta({ layout: 'marketing' })
     title="Privacy policy"
     description="What Trackr BD collects about you and your website's visitors, why, how long it is kept, and how to ask for it to be deleted."
     path="/privacy"
-    updated="23 December 2026"
+    updated="26 December 2026"
   >
     <p>
       This policy explains what <strong>Trackr BD</strong> ("Trackr", "we", "us"), based in Dhaka, Bangladesh, collects
