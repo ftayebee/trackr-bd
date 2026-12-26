@@ -82,6 +82,6 @@ describe('plan lineup copy', () => {
 
   it('shows Pro in the compare table for about 500k requests', () => {
     const row = COMPARE.rows.find(r => r.id === 'around500k')!
-    expect(row.cells[0]).toEqual({ key: 'planPrice', params: { plan: 'Pro', price: '৳899' } })
+    expect(row.cells[0]).toEqual({ key: 'planPrice', params: { plan: 'Pro', price: '৳389' } })
   })
 })

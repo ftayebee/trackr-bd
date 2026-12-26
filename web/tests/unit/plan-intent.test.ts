@@ -91,9 +91,9 @@ describe('payment method for the chosen currency', () => {
 
 describe('the note naming the chosen plan', () => {
   it('names the plan and its price for the period', () => {
-    expect(intentSummary({ plan: 'pro', interval: 'month', currency: 'BDT' })).toBe('Pro · ৳899/month')
-    expect(intentSummary({ plan: 'pro', interval: 'year', currency: 'BDT' })).toBe('Pro · ৳8,954/year')
-    expect(intentSummary({ plan: 'pro', interval: 'quarter', currency: 'BDT' })).toBe('Pro · ৳2,562/3 months')
+    expect(intentSummary({ plan: 'pro', interval: 'month', currency: 'BDT' })).toBe('Pro · ৳389/month')
+    expect(intentSummary({ plan: 'pro', interval: 'year', currency: 'BDT' })).toBe('Pro · ৳3,874/year')
+    expect(intentSummary({ plan: 'pro', interval: 'quarter', currency: 'BDT' })).toBe('Pro · ৳1,109/3 months')
     expect(intentSummary({ plan: 'plus', interval: 'month', currency: 'USD' })).toBe('Plus · $19/month')
   })
 
@@ -118,6 +118,6 @@ describe('the choice as it can still be bought', () => {
   })
 
   it('prices the summary with the admin\'s discounts', () => {
-    expect(intentSummary({ plan: 'pro', interval: 'quarter', currency: 'BDT' }, undefined, [...periods])).toBe('Pro · ৳2,427/3 months')
+    expect(intentSummary({ plan: 'pro', interval: 'quarter', currency: 'BDT' }, undefined, [...periods])).toBe('Pro · ৳1,050/3 months')
   })
 })

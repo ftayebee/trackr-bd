@@ -53,7 +53,7 @@ export function methodForCurrency(gateways: { key: string, currency: string }[],
   return (gateways.find(g => g.currency === currency) ?? gateways[0])?.key ?? null
 }
 
-/** "Pro · ৳999/month", "Pro · ৳2,847/3 months" or "Pro · ৳9,950/year", live prices first; null for a plan we don't list. */
+/** "Pro · ৳389/month", "Pro · ৳1,109/3 months" or "Pro · ৳3,874/year", live prices first; null for a plan we don't list. */
 export function intentSummary(intent: PlanIntent, catalog?: CatalogPrices, periods?: PeriodInfo[]): string | null {
   const live = catalog?.[intent.plan]
   // A plan the admin added is not in the built-in list: build it from the price list.

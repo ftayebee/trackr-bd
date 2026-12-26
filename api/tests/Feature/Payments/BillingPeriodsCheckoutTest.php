@@ -58,11 +58,11 @@ class BillingPeriodsCheckoutTest extends TestCase
     {
         $plans = collect($this->getJson('/api/v1/plans')->assertOk()->json('data'))->keyBy('code');
 
-        $this->assertSame(['month' => 899, 'quarter' => 2562, 'half' => 4855, 'year' => 8954], $plans['pro']['bdt']);
+        $this->assertSame(['month' => 389, 'quarter' => 1109, 'half' => 2101, 'year' => 3874], $plans['pro']['bdt']);
 
         Settings::put('billing.periods.half.enabled', false);
         $plans = collect($this->getJson('/api/v1/plans')->json('data'))->keyBy('code');
-        $this->assertSame(['month' => 899, 'quarter' => 2562, 'year' => 8954], $plans['pro']['bdt']);
+        $this->assertSame(['month' => 389, 'quarter' => 1109, 'year' => 3874], $plans['pro']['bdt']);
     }
 
     public function test_the_platform_facts_say_whether_usd_is_offered_and_which_periods(): void
@@ -88,7 +88,7 @@ class BillingPeriodsCheckoutTest extends TestCase
 
         $this->assertSame(['bkash'], array_column($res->json('gateways'), 'key'));
         $pro = collect($res->json('available'))->firstWhere('code', 'pro');
-        $this->assertSame(['month' => 89900, 'quarter' => 256200, 'half' => 485500, 'year' => 895400], $pro['bdt']);
+        $this->assertSame(['month' => 38900, 'quarter' => 110900, 'half' => 210100, 'year' => 387400], $pro['bdt']);
     }
 
     public function test_a_three_month_taka_checkout_bills_three_months_less_the_discount(): void
@@ -98,7 +98,7 @@ class BillingPeriodsCheckoutTest extends TestCase
 
         $invoice = GatewayInvoice::sole();
         $this->assertSame('quarter', $invoice->interval);
-        $this->assertSame(256200, $invoice->amount_minor);
+        $this->assertSame(110900, $invoice->amount_minor);
         $this->assertSame(3, (int) round($invoice->period_start->diffInMonths($invoice->period_end)));
     }
 
@@ -147,7 +147,7 @@ class BillingPeriodsCheckoutTest extends TestCase
 
         $this->assertNotNull($invoice);
         $this->assertSame('half', $invoice->interval);
-        $this->assertSame(485500, $invoice->amount_minor);
+        $this->assertSame(210100, $invoice->amount_minor);
         $this->assertSame(6, (int) round($invoice->period_start->diffInMonths($invoice->period_end)));
     }
 
