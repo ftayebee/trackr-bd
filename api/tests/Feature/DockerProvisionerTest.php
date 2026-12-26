@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\ContainerStatus;
+use App\Http\Resources\ContainerResource;
 use App\Jobs\ProvisionContainerJob;
 use App\Models\Container;
+use App\Models\Region;
 use App\Services\Gateway\InMemoryRouteBus;
 use App\Services\Gateway\RouteBus;
 use App\Services\Runtime\ContainerProvisioner;
@@ -14,6 +16,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
+use LogicException;
 use RuntimeException;
 use Tests\Support\FakeDocker;
 use Tests\TestCase;
@@ -187,7 +190,7 @@ class DockerProvisionerTest extends TestCase
         $this->docker->failRunFor = ["trackr-{$container->public_id}-preview"];
         $container = $this->provision($container);
 
-        $data = (new \App\Http\Resources\ContainerResource($container))->resolve();
+        $data = (new ContainerResource($container))->resolve();
 
         $this->assertNotEmpty($data['preview_error']);
         $this->assertStringNotContainsString(self::CONFIG, $data['preview_error']);
@@ -295,6 +298,67 @@ class DockerProvisionerTest extends TestCase
         $this->assertSame(20000, $container->runtime['port'], 'the port is still published for local tools');
         $this->assertSame("trackr-{$container->public_id}:8080", $this->bus()->routes[$container->builtinHost()]['upstream']);
         Http::assertSent(fn ($request) => $request->url() === "http://trackr-{$container->public_id}:8080/healthz");
+    }
+
+    /** @return array{0: Container, 1: Region} a paused container and the region to check it in, on a network-reach server */
+    private function pausedOnNetworkReach(): array
+    {
+        config(['platform.docker.reach' => 'network']);
+        $container = $this->containerWithConfig();
+        $container->forceFill(['status' => ContainerStatus::Paused])->saveQuietly();
+
+        return [$container->fresh(), Region::where('code', 'usw')->first()];
+    }
+
+    private function assertCheckLeftNothing(Container $container): void
+    {
+        $this->assertSame([], $this->docker->containers, 'the check runtime is removed');
+        $this->assertSame($container->getAttributes(), $container->fresh()->getAttributes());
+        $this->assertSame([], $this->bus()->routes);
+    }
+
+    public function test_region_check_on_network_reach_uses_its_own_name_and_publishes_no_port(): void
+    {
+        [$container, $region] = $this->pausedOnNetworkReach();
+        $this->bus()->reset();
+        Http::fake(["trackr-{$container->public_id}-check:8080/healthz" => Http::response('ok')]);
+
+        $this->assertNull(app(ContainerProvisioner::class)->checkDestination($container, $region));
+
+        $run = $this->docker->commandsFor('run')[0];
+        $this->assertContains("trackr-{$container->public_id}-check", $run);
+        $this->assertNotContains('-p', $run);
+        $this->assertContains("PREVIEW_SERVER_URL=https://{$container->public_id}-preview.usw.trk.example.io", $run);
+        Http::assertSent(fn ($request) => $request->url() === "http://trackr-{$container->public_id}-check:8080/healthz");
+        $this->assertCheckLeftNothing($container);
+    }
+
+    public function test_failed_region_check_on_network_reach_is_removed(): void
+    {
+        [$container, $region] = $this->pausedOnNetworkReach();
+        $this->bus()->reset();
+        Http::fake(["trackr-{$container->public_id}-check:8080/healthz" => Http::response('', 503)]);
+        $this->docker->crashAfterRun = true;
+
+        $this->assertSame('The tagging server exited while starting.', app(ContainerProvisioner::class)->checkDestination($container, $region));
+
+        $this->assertCheckLeftNothing($container);
+    }
+
+    public function test_region_check_that_throws_on_network_reach_is_removed(): void
+    {
+        [$container, $region] = $this->pausedOnNetworkReach();
+        $this->bus()->reset();
+        Http::fake(fn () => throw new LogicException('unexpected'));
+
+        try {
+            app(ContainerProvisioner::class)->checkDestination($container, $region);
+            $this->fail('The exception should reach the job.');
+        } catch (LogicException) {
+            $this->assertCount(1, $this->docker->commandsFor('run'));
+        }
+
+        $this->assertCheckLeftNothing($container);
     }
 
     public function test_unready_container_becomes_error_with_scrubbed_logs_and_is_removed(): void

@@ -106,6 +106,11 @@ function wp_remote_get( $url, $args = array() ) {
 	return call_user_func( $GLOBALS['trackr_bd_test_http'], $url, $args );
 }
 
+function wp_remote_post( $url, $args = array() ) {
+	$GLOBALS['trackr_bd_test_requests'][] = array( $url, $args );
+	return call_user_func( $GLOBALS['trackr_bd_test_http'], $url, $args );
+}
+
 function wp_remote_retrieve_response_code( $response ) {
 	return is_array( $response ) ? $response['response']['code'] : '';
 }

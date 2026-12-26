@@ -65,3 +65,61 @@ func TestTraefikHandler(t *testing.T) {
 		t.Fatalf("empty table: got %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+const (
+	staticRule      = "HostSNIRegexp(`^[a-z0-9-]+\\.[a-z0-9-]+\\.trk\\.trackr\\.bd$`)"
+	serviceJSON     = `{"trackr-gateway-tls":{"loadBalancer":{"servers":[{"address":"127.0.0.1:18743"}]}}}`
+	proxyServiceTCP = `"serversTransports":{"trackr-proxy":{"proxyProtocol":{"version":2}}},` +
+		`"services":{"trackr-gateway-tls":{"loadBalancer":{"servers":[{"address":"127.0.0.1:18743"}],"serversTransport":"trackr-proxy"}}}`
+	staticRouter = `"trackr-static":{"entryPoints":["websecure"],"rule":"HostSNIRegexp(` + "`" +
+		`^[a-z0-9-]+\\.[a-z0-9-]+\\.trk\\.trackr\\.bd$` + "`" + `)","service":"trackr-gateway-tls","tls":{"passthrough":true}}`
+)
+
+func configJSON(t *testing.T, hosts []string, change func(*TraefikOptions)) string {
+	t.Helper()
+	o := opt
+	change(&o)
+	raw, err := json.Marshal(TraefikConfig(hosts, o))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
+func TestTraefikConfigForEachOption(t *testing.T) {
+	proxied := func(o *TraefikOptions) { o.ProxyProtocol = true }
+	static := func(o *TraefikOptions) { o.StaticRule = staticRule }
+	for name, tc := range map[string]struct {
+		change func(*TraefikOptions)
+		want   string
+	}{
+		"neither":        {func(*TraefikOptions) {}, `{"tcp":{"services":` + serviceJSON + `}}`},
+		"PROXY protocol": {proxied, `{"tcp":{` + proxyServiceTCP + `}}`},
+		"static rule":    {static, `{"tcp":{"routers":{` + staticRouter + `},"services":` + serviceJSON + `}}`},
+		"both":           {func(o *TraefikOptions) { proxied(o); static(o) }, `{"tcp":{"routers":{` + staticRouter + `},` + proxyServiceTCP + `}}`},
+	} {
+		if got := configJSON(t, nil, tc.change); got != tc.want {
+			t.Errorf("%s:\n got %s\nwant %s", name, got, tc.want)
+		}
+	}
+}
+
+func TestTraefikStaticRouterStandsBesideCustomDomains(t *testing.T) {
+	got := configJSON(t, []string{"track.shop.example", "abc.eu.trk.trackr.bd"}, func(o *TraefikOptions) { o.StaticRule = staticRule })
+	if !strings.Contains(got, staticRouter) || !strings.Contains(got, "HostSNI(`track.shop.example`)") || strings.Contains(got, "abc.eu") {
+		t.Fatalf("got %s", got)
+	}
+}
+
+func TestCheckStaticRule(t *testing.T) {
+	for _, ok := range []string{"", staticRule, "HostSNI(`a.example`)"} {
+		if err := CheckStaticRule(ok); err != nil {
+			t.Errorf("%q: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"Host(`a.example`)", " HostSNI(`a`)", "hostsni(`a`)", "HostSNI(`a`)\n", "HostSNI(`a`)\r|| HostSNI(`b`)"} {
+		if err := CheckStaticRule(bad); err == nil || !strings.Contains(err.Error(), "GW_TRAEFIK_STATIC_RULE") {
+			t.Errorf("%q: error = %v, want one naming the variable", bad, err)
+		}
+	}
+}

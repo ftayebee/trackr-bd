@@ -15,7 +15,7 @@ export interface DnsScenario {
 
 const CF = { name: 'Cloudflare', ip: '1.1.1.1' } as const
 const GOOGLE = { name: 'Google', ip: '8.8.8.8' } as const
-export const DNS_EXPECTED = 'CNAME → eu.trk.example.com'
+export const DNS_EXPECTED = 'CNAME → global.trk.example.com'
 const OLD = 'CNAME → usw.stape.io'
 const OURS = DNS_EXPECTED
 const EDGE = 'A → 104.21.48.17, 172.67.190.4'
@@ -29,7 +29,7 @@ export const DNS_SCENARIOS: DnsScenario[] = [
       { ...CF, sees: OLD, tone: 'bad' },
       { ...GOOGLE, sees: OLD, tone: 'bad' },
     ],
-    check: { tone: 'bad', params: { found: 'usw.stape.io', expected: 'eu.trk.example.com', ttl: 212 } },
+    check: { tone: 'bad', params: { found: 'usw.stape.io', expected: 'global.trk.example.com', ttl: 212 } },
   },
   {
     id: 'proxied',

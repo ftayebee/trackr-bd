@@ -10,10 +10,13 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httputil"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
 
+	"trackr/gateway/internal/geo"
+	"trackr/gateway/internal/ingress"
 	"trackr/gateway/internal/reqlog"
 	"trackr/gateway/internal/routes"
 )
@@ -30,11 +33,30 @@ const requestIDHeader = "X-Gw-Request-Id"
 // Stape send conversion data to the host these name, so they are dropped from requests.
 var containerHeaders = []string{"X-Gtm-Identifier", "X-Gtm-Default-Domain", "X-Gtm-Api-Key"}
 
+// The GEO headers, named as in Stape's GEO Headers. On tagging routes every header that
+// starts with geoPrefix is ours to set: a visitor's own are always dropped. Preview routes
+// keep them, because there the caller is the tagging server relaying a request.
+const (
+	geoPrefix         = "X-GEO-"
+	addressHeader     = geoPrefix + "Ipaddress"
+	countryHeader     = geoPrefix + "Country"
+	countryNameHeader = geoPrefix + "Country-Name"
+)
+
 type ctxKey struct{}
 
 type target struct {
 	upstream  *url.URL
 	requestID string
+	tagging   bool // false for the preview server
+	visitor   visitor
+}
+
+// visitor is what the GEO headers say, on a tagging route with GEO headers on. A field that
+// is "" sends no header. The address goes to the container only, never to a log or Redis.
+type visitor struct {
+	address string
+	geo.Location
 }
 
 // Counter records one request for a container (usage.Counter in production).
@@ -48,22 +70,29 @@ type Recorder interface {
 	Record(publicID string, e reqlog.Entry)
 }
 
+// Locations looks up where an address is (geo.DB in production).
+type Locations interface {
+	Lookup(addr netip.Addr) geo.Location
+}
+
 // Options are the optional per-request side effects. All see only requests that reach
 // a container's tagging upstream: not the gateway's own answers (health, unknown host,
 // blocked, disabled, not ready) and not preview traffic.
 type Options struct {
-	Counter  Counter
-	Events   EventCounter
-	Recorder Recorder
+	Counter   Counter
+	Events    EventCounter
+	Recorder  Recorder
+	Locations Locations
 }
 
 type handler struct {
-	table    Lookuper
-	log      *slog.Logger
-	rp       *httputil.ReverseProxy
-	counter  Counter
-	events   EventCounter
-	recorder Recorder
+	table     Lookuper
+	log       *slog.Logger
+	rp        *httputil.ReverseProxy
+	counter   Counter
+	events    EventCounter
+	recorder  Recorder
+	locations Locations
 }
 
 func New(t Lookuper, log *slog.Logger) http.Handler {
@@ -76,7 +105,7 @@ func NewWithCounter(t Lookuper, log *slog.Logger, c Counter) http.Handler {
 }
 
 func NewWithOptions(t Lookuper, log *slog.Logger, opts Options) http.Handler {
-	h := &handler{table: t, log: log, counter: opts.Counter, events: opts.Events, recorder: opts.Recorder}
+	h := &handler{table: t, log: log, counter: opts.Counter, events: opts.Events, recorder: opts.Recorder, locations: opts.Locations}
 	h.rp = &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			tg := pr.In.Context().Value(ctxKey{}).(target)
@@ -86,11 +115,16 @@ func NewWithOptions(t Lookuper, log *slog.Logger, opts Options) http.Handler {
 			for _, k := range containerHeaders {
 				pr.Out.Header.Del(k)
 			}
+			if tg.tagging {
+				removeGeo(pr.Out.Header)
+				removeGeo(pr.Out.Trailer) // also what the outgoing Trailer header announces
+				setGeoHeaders(pr.Out.Header, tg.visitor)
+			}
 			pr.Out.Header.Set(requestIDHeader, tg.requestID)
 		},
 		FlushInterval: -1,
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
-			log.Warn("upstream error", "host", routes.NormalizeHost(r.Host), "err", err)
+			log.Warn("upstream error", "host", routes.NormalizeHost(r.Host), "err", ingress.ScrubAddresses(err.Error()))
 			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "upstream_unavailable"})
 		},
 	}
@@ -137,11 +171,15 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if metered && h.counter != nil {
 			h.counter.Add(route.Container)
 		}
-		ctx := context.WithValue(r.Context(), ctxKey{}, target{
+		tg := target{
 			upstream:  &url.URL{Scheme: "http", Host: route.Upstream},
 			requestID: reqID,
-		})
-		out := r.WithContext(ctx)
+			tagging:   metered,
+		}
+		if metered && route.GeoHeaders {
+			tg.visitor = h.visitorOf(r)
+		}
+		out := r.WithContext(context.WithValue(r.Context(), ctxKey{}, tg))
 		var batch *batchBody
 		if metered && h.events != nil && r.Method == http.MethodPost && isCollect(r) && r.Body != nil && r.Body != http.NoBody {
 			batch = &batchBody{ReadCloser: r.Body, length: r.ContentLength}
@@ -150,6 +188,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.rp.ServeHTTP(rec, out)
 		if metered && h.events != nil {
 			h.countEvents(route.Container, r, batch)
+			if isServerPurchase(r) && rec.status >= 200 && rec.status < 300 {
+				h.events.Add(route.Container, "purchase")
+			}
 		}
 		if metered && h.recorder != nil {
 			h.recorder.Record(route.Container, reqlog.Entry{
@@ -162,6 +203,42 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				Bytes:  rec.bytes,
 				Event:  ga4Event(r),
 			})
+		}
+	}
+}
+
+// visitorOf describes the request's client address: the visitor's, once the listener has
+// taken it from the edge's PROXY header. An address that is not public says nothing.
+func (h *handler) visitorOf(r *http.Request) visitor {
+	client, err := netip.ParseAddrPort(r.RemoteAddr)
+	if err != nil || !geo.Public(client.Addr()) {
+		return visitor{}
+	}
+	addr := client.Addr().Unmap().WithZone("")
+	v := visitor{address: addr.String()}
+	if h.locations != nil {
+		v.Location = h.locations.Lookup(addr)
+	}
+	return v
+}
+
+// removeGeo deletes whatever GEO headers (or trailers) the caller sent, in any letter case.
+func removeGeo(header http.Header) {
+	for k := range header {
+		if len(k) >= len(geoPrefix) && strings.EqualFold(k[:len(geoPrefix)], geoPrefix) {
+			delete(header, k) // not Del, which only finds the canonical spelling
+		}
+	}
+}
+
+func setGeoHeaders(header http.Header, v visitor) {
+	for k, value := range map[string]string{
+		addressHeader:     v.address,
+		countryHeader:     v.Country,
+		countryNameHeader: v.CountryName,
+	} {
+		if value != "" {
+			header.Set(k, value)
 		}
 	}
 }
@@ -181,6 +258,17 @@ func (h *handler) countEvents(publicID string, r *http.Request, batch *batchBody
 }
 
 func isCollect(r *http.Request) bool { return strings.HasSuffix(r.URL.Path, "/g/collect") }
+
+// serverPurchaseHeader is set by the WordPress plugin on an order webhook when the shop
+// sends Purchase only from its server (on order confirmation), so no GA4 hit reports the
+// same order. The handler counts such a webhook as one `purchase` once the server
+// container accepted it: the plugin sends a refused order again later. Nothing is read
+// from the webhook's body.
+const serverPurchaseHeader = "X-Trackr-Server-Purchase"
+
+func isServerPurchase(r *http.Request) bool {
+	return r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/trackr/wp") && r.Header.Get(serverPurchaseHeader) == "1"
+}
 
 // ga4Event is the query `en` of a /g/collect hit. The event name, from the query or from a
 // batch body (batchBody), is the only value kept of what a visitor sends in either.

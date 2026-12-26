@@ -61,7 +61,7 @@ class AccountPlanTest extends TestCase
         $this->makeContainer($this->ws, 'eu', 'plus');
         $this->makeContainer($this->ws, 'eu', 'plus');
 
-        $this->actingAs($this->owner)->postJson("/api/v1/workspaces/{$this->ws->id}/containers", ['name' => 'Fourth', 'region' => 'eu'])
+        $this->actingAs($this->owner)->postJson("/api/v1/workspaces/{$this->ws->id}/containers", ['name' => 'Fourth', 'region' => 'global'])
             ->assertUnprocessable()
             ->assertJsonPath('code', 'container_limit')
             ->assertJsonPath('message', 'Your Plus plan includes 3 containers. Upgrade your plan to add more.');
@@ -72,7 +72,7 @@ class AccountPlanTest extends TestCase
     {
         $this->makeContainer($this->ws, 'eu', 'plus');
 
-        $id = $this->actingAs($this->owner)->postJson("/api/v1/workspaces/{$this->ws->id}/containers", ['name' => 'Second', 'region' => 'eu'])
+        $id = $this->actingAs($this->owner)->postJson("/api/v1/workspaces/{$this->ws->id}/containers", ['name' => 'Second', 'region' => 'global'])
             ->assertCreated()->json('data.id');
 
         $this->assertSame('plus', $this->ws->containers()->find($id)->plan->code);

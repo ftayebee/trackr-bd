@@ -11,6 +11,7 @@ class ContainerTest extends TestCase
 {
     public function test_create_without_config_waits_for_config(): void
     {
+        $this->activateRegions('usw');
         [$user, $workspace] = $this->userWithWorkspace();
 
         $res = $this->actingAs($user)->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'Ironflue', 'region' => 'usw'])
@@ -108,7 +109,7 @@ class ContainerTest extends TestCase
     public function test_config_string_provisions_the_container(): void
     {
         [$user, $workspace] = $this->userWithWorkspace();
-        $id = $this->actingAs($user)->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'Shop', 'region' => 'eu'])->json('data.id');
+        $id = $this->actingAs($user)->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'Shop', 'region' => 'global'])->json('data.id');
 
         $this->putJson("/api/v1/containers/{$id}/config", ['gtm_config' => 'garbage'])
             ->assertUnprocessable()->assertJsonValidationErrors('gtm_config');

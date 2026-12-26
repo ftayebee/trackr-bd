@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ContainerMoveStatus;
+use App\Enums\ContainerStatus;
 use App\Enums\DomainStatus;
 use App\Jobs\WarmUpCertificateJob;
 use App\Models\Container;
+use App\Models\ContainerMove;
 use App\Models\Domain;
 use App\Notifications\DomainStatusChanged;
 use App\Services\Dns\ResolverPool;
@@ -16,6 +19,7 @@ use App\Services\Gateway\TlsProbe;
 use App\Services\Runtime\CertificateIssuer;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -220,6 +224,61 @@ class AcmeIssuerTest extends TestCase
         $domain->refresh();
         $this->assertSame(DomainStatus::Active, $domain->status);
         $this->assertSame('rateLimited', $domain->observed['certificate']['renewal_error']);
+    }
+
+    /** A paused container's domain, waiting for its new address after a region move, with a certificate from before it. */
+    private function domainWaitingOnMove(array $lastAttempt = ['ok' => true, 'renewal' => false]): Domain
+    {
+        $domain = $this->domain();
+        $domain->container->forceFill(['status' => ContainerStatus::Paused])->saveQuietly();
+        $move = ContainerMove::factory()->for($domain->container)->status(ContainerMoveStatus::AwaitingDns)->create();
+        $domain->forceFill(['container_move_id' => $move->id])->saveQuietly();
+        $this->certs()->entries[self::HOST] = $this->valid(null, $lastAttempt);
+
+        return $domain;
+    }
+
+    /** @return array<string, array{0: array<string, mixed>}> */
+    public static function storedCertificates(): array
+    {
+        return [
+            'healthy' => [['ok' => true, 'renewal' => false]],
+            'last renewal failed' => [['ok' => false, 'renewal' => true, 'error' => 'rateLimited']],
+        ];
+    }
+
+    #[DataProvider('storedCertificates')]
+    public function test_moved_domain_is_retried_while_the_handshake_fails_despite_a_stored_certificate(array $lastAttempt): void
+    {
+        $domain = $this->domainWaitingOnMove($lastAttempt);
+
+        try {
+            $this->warm($domain);
+            $this->fail('handle() must throw so the queue retries');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString(self::HOST, $e->getMessage());
+        }
+
+        $this->assertSame(DomainStatus::Issuing, $domain->fresh()->status);
+        $this->assertSame(ContainerMoveStatus::AwaitingDns, ContainerMove::sole()->status);
+        $this->actingAs($domain->container->workspace->owner)->getJson("/api/v1/containers/{$domain->container_id}")
+            ->assertJsonPath('data.resume_blocked', 'dns_pending')->assertJsonPath('data.can_resume', false);
+
+        (new WarmUpCertificateJob($domain->id))->failed(new RuntimeException('not yet'));
+        $this->assertSame(DomainStatus::AcmeFailed, $domain->fresh()->status);
+        $this->assertSame('dns_pending', $domain->container->fresh()->resumeBlocked());
+    }
+
+    public function test_moved_domain_becomes_active_and_completes_the_move_after_a_handshake(): void
+    {
+        $domain = $this->domainWaitingOnMove();
+        $this->probe->presents = ['issuer' => 'Pebble Intermediate CA 45556f', 'not_after' => $this->inHours(1)];
+
+        $this->warm($domain);
+
+        $this->assertSame(DomainStatus::Active, $domain->fresh()->status);
+        $this->assertSame(ContainerMoveStatus::Completed, ContainerMove::sole()->status);
+        $this->assertNull($domain->container->fresh()->resumeBlocked());
     }
 
     public function test_check_updates_expiry_after_renewal(): void

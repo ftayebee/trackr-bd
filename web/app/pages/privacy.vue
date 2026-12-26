@@ -7,7 +7,7 @@ definePageMeta({ layout: 'marketing' })
     title="Privacy policy"
     description="What Trackr BD collects about you and your website's visitors, why, how long it is kept, and how to ask for it to be deleted."
     path="/privacy"
-    updated="26 December 2026"
+    updated="27 December 2026"
   >
     <p>
       This policy explains what <strong>Trackr BD</strong> ("Trackr", "we", "us"), based in Dhaka, Bangladesh, collects
@@ -26,7 +26,12 @@ definePageMeta({ layout: 'marketing' })
         <strong>Your visitors' data.</strong> This is the tracking data your website sends through the server container
         we host for you, such as page views, purchases and the identifiers your tags attach. We process it only on your
         behalf and on your instructions, to deliver it to the destinations you configure (for example Google Analytics,
-        Google Ads, Meta or TikTok). You decide what is collected and where it goes.
+        Google Ads, Meta or TikTok). You decide what is collected and where it goes. The requests we pass to your
+        container carry the visitor's IP address and browser details, as web requests do. If you turn on GEO headers for a
+        container, we add the visitor's IP address and approximate location (country) to the requests we pass to that
+        container. We work out the country on our own server from a database
+        (<a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>), and we do not store the
+        IP address.
       </li>
     </ul>
 
@@ -35,7 +40,7 @@ definePageMeta({ layout: 'marketing' })
       <li><strong>Account details:</strong> your name, email address, password (stored only as a secure hash), two-factor settings, and the workspaces and team members you add.</li>
       <li><strong>Service settings:</strong> your containers, the domains and DNS records you connect, your GTM container configuration, and the plan you are on.</li>
       <li><strong>Billing records:</strong> invoices, the amounts paid, the payment's status and the reference the payment provider gives us. We never receive or store your card, bank or mobile-wallet details: you enter those with the payment provider, not with us.</li>
-      <li><strong>Usage and logs:</strong> how many requests each container handles each month, and, on plans that include it, a request log you can view in your dashboard. Logs are kept for your plan's log period (1 to 30 days) and then deleted. For each container we also count, per hour, how many hits carried each GA4 event name (for example page_view or purchase): these are counts only, with no visitor identifiers or event contents.</li>
+      <li><strong>Usage and logs:</strong> how many requests each container handles each month, and, on plans that include it, a request log you can view in your dashboard. Logs are kept for your plan's log period (1 to 30 days) and then deleted. For each container we also count, per hour, how many hits carried each GA4 event name (for example page_view or purchase): these are counts only, with no visitor identifiers or event contents. An order our WordPress plugin sends from your server when you confirm it adds one to the purchase count; nothing about the order is kept.</li>
       <li><strong>Support messages:</strong> what you write to us by email, chat or the contact forms, and our replies.</li>
       <li><strong>Technical data:</strong> the IP address, browser and time of requests to trackr.bd, kept in server logs for security and troubleshooting.</li>
     </ul>

@@ -566,12 +566,35 @@ class Trackr_BD_Helpers {
 	}
 
 	/**
+	 * Headers of an order webhook. With "when the order is confirmed" the shopper's browser never sends Purchase, so
+	 * Trackr's Purchases chart, which otherwise counts the browser's hits, has only this webhook to count: the extra
+	 * header tells it to. The header carries nothing about the order.
+	 *
+	 * @param  bool $server_only_purchase Whether this is a Purchase that only the server sends.
+	 * @return array
+	 */
+	public static function webhook_headers( $server_only_purchase = false ) {
+		$headers = array(
+			'cache-control'           => 'no-cache',
+			'content-type'            => 'application/json',
+			'x-trackr-plugin-version' => trackr_bd_version(),
+		);
+
+		if ( $server_only_purchase ) {
+			$headers['x-trackr-server-purchase'] = '1';
+		}
+
+		return $headers;
+	}
+
+	/**
 	 * Send request to webhook.
 	 *
-	 * @param  array $body post data.
+	 * @param  array $body                 post data.
+	 * @param  bool  $server_only_purchase Whether this is a Purchase that only the server sends, see webhook_headers().
 	 * @return array|false|WP_Error The response or WP_Error on failure.
 	 */
-	public static function send_webhook_request( $body ) {
+	public static function send_webhook_request( $body, $server_only_purchase = false ) {
 		$server_url = self::get_option( TRACKR_BD_FIELD_WEBHOOKS_CONTAINER_URL );
 		if ( empty( $server_url ) ) {
 			$server_url = self::get_raw_gtm_container_url();
@@ -585,11 +608,7 @@ class Trackr_BD_Helpers {
 		return wp_remote_post(
 			$url,
 			array(
-				'headers' => array(
-					'cache-control'           => 'no-cache',
-					'content-type'            => 'application/json',
-					'x-trackr-plugin-version' => trackr_bd_version(),
-				),
+				'headers' => self::webhook_headers( $server_only_purchase ),
 				'body'    => wp_json_encode( $body ),
 				// Sent inside the shopper's checkout request: a slow server container must not hold it up for long.
 				'timeout' => 3,

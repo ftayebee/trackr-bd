@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Container, Domain } from '~/utils/types'
 import { type ManualStep, setupSteps } from '~/utils/setup-steps'
+import { awaitingDns, moveInFlight, moveMessage, regionRetired } from '~/utils/container-moves'
 import { fmtCount } from '~/utils/usage-charts'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
@@ -16,18 +17,35 @@ const loadError = ref('')
 
 useSeoMeta({ title: () => `${container.value?.name ?? 'Container'} · Trackr` })
 
+// Only the newest load counts, and none that was sent before a save: it would undo what the save changed.
+let latest = 0
 async function load() {
+  const mine = ++latest
   try {
-    container.value = (await api<{ data: Container }>(`/api/v1/containers/${id}`)).data
+    const { data } = await api<{ data: Container }>(`/api/v1/containers/${id}`)
+    if (mine === latest) container.value = data
   } catch (e) {
-    loadError.value = toApiError(e).message
+    if (mine === latest) loadError.value = toApiError(e).message
   }
 }
-onMounted(load)
+/** Takes a save's answer. One that came without the domains knows only the built-in server URL: keep ours. */
+function merge(saved: Container) {
+  latest++
+  const { server_url: _builtin, ...rest } = saved
+  container.value = { ...container.value!, ...(saved.domains ? saved : rest) }
+}
+onMounted(async () => {
+  await load()
+  // A link to a part of this page (#settings): the part exists only now.
+  if (!route.hash) return
+  await nextTick()
+  document.getElementById(route.hash.slice(1))?.scrollIntoView()
+})
 
-// Keep polling while a domain is still being verified or the container is provisioning.
+// Keep polling while a domain is still being verified, or the container is provisioning or moving.
 const pending = computed(() =>
   container.value?.status === 'provisioning'
+  || (container.value?.move && container.value.move.status !== 'failed')
   || container.value?.domains?.some(d => ['pending_dns', 'dns_mismatch', 'proxied_detected', 'caa_blocked', 'issuing'].includes(d.status)))
 let timer: ReturnType<typeof setInterval> | undefined
 watch(pending, (p) => {
@@ -93,7 +111,7 @@ async function saveConfig() {
   savingConfig.value = true
   configErrors.value = {}
   try {
-    container.value = { ...container.value!, ...(await api<{ data: Container }>(`/api/v1/containers/${id}/config`, { method: 'PUT', body: { gtm_config: configValue.value.trim() } })).data }
+    merge((await api<{ data: Container }>(`/api/v1/containers/${id}/config`, { method: 'PUT', body: { gtm_config: configValue.value.trim() } })).data)
     showConfig.value = false
     configValue.value = ''
     toast.ok('Config saved. Deploying…')
@@ -155,7 +173,7 @@ async function toggleStep(step: ManualStep, done: boolean) {
       <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
           <h1 class="truncate page-title">{{ container.name }}</h1>
-          <p class="mono mt-1 text-xs text-faint">{{ container.public_id }} · {{ container.region?.name }} ({{ container.region?.location }}) · {{ container.plan?.name }} plan</p>
+          <p class="mono mt-1 text-xs text-faint">{{ container.public_id }} · <template v-if="regionRetired(container)">{{ container.region?.name }} (retired region) · </template>{{ container.plan?.name }} plan</p>
         </div>
         <UiStatusBadge :status="container.status" class="mt-2" />
       </div>
@@ -164,6 +182,14 @@ async function toggleStep(step: ManualStep, done: boolean) {
         <svg viewBox="0 0 24 24" class="mt-0.5 h-4 w-4 shrink-0 text-server" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M12 8h.01M11 12h1v4h1" /></svg>
         <p v-if="container.runtime_simulated" class="text-muted"><span class="text-fg">Development environment.</span> Containers are marked running and certificates issued without a real tracking gateway. DNS checks are real.</p>
         <p v-else class="text-muted"><span class="text-fg">Real runtime: Docker on this machine.</span> Your tagging server runs Google's image behind the local gateway. Certificates are simulated, so custom domains are not served over HTTPS yet.</p>
+      </div>
+
+      <div v-if="container.move" class="mt-5 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm" :class="container.move.status === 'failed' ? 'border-bad/30 bg-bad/5' : 'border-warn/30 bg-warn/5'" role="status" data-testid="move-notice">
+        <UiSpinner v-if="moveInFlight(container)" class="mt-0.5 shrink-0 text-muted" />
+        <p>
+          {{ moveMessage(container.move) }}
+          <template v-if="awaitingDns(container)">The record to change is under <a href="#domains-h" class="font-medium text-signal underline underline-offset-2">Domains</a> below.</template>
+        </p>
       </div>
 
       <!-- Setup checklist -->
@@ -190,11 +216,13 @@ async function toggleStep(step: ManualStep, done: boolean) {
         </ol>
       </section>
 
+      <AppEventCharts :workspace-id="container.workspace_id" :container-id="id" class="mt-8" />
+
       <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <!-- Domains -->
         <section aria-labelledby="domains-h" class="min-w-0">
           <div class="flex items-center justify-between">
-            <h2 id="domains-h" class="font-display text-xl font-semibold">Domains</h2>
+            <h2 id="domains-h" class="scroll-mt-24 font-display text-xl font-semibold">Domains</h2>
             <span class="text-xs text-faint">{{ customDomains.length }} / {{ domainLimit }} custom on {{ limitSource }}</span>
           </div>
           <div class="mt-4 space-y-3">
@@ -223,13 +251,13 @@ async function toggleStep(step: ManualStep, done: boolean) {
             <AppDomainPanel v-if="builtin" :domain="builtin" :can-manage="false" />
           </div>
 
-          <AppGtmSnippet v-if="serverUrl" :container="container" :server-url="serverUrl" :can-manage="auth.canManageInfra" class="mt-10" @saved="v => Object.assign(container!, v)" />
+          <AppGtmSnippet v-if="serverUrl" :container="container" :server-url="serverUrl" :can-manage="auth.canManageInfra" class="mt-10" @saved="merge" />
 
           <AppRequestsPanel :container-id="id" class="mt-10" />
         </section>
 
         <!-- Side: config + keys -->
-        <aside class="space-y-4">
+        <aside id="settings" class="scroll-mt-24 space-y-4" aria-label="Settings">
           <div class="card p-5" data-testid="container-plan">
             <div class="flex items-baseline justify-between gap-2">
               <h2 class="font-display font-semibold">Plan</h2>
@@ -268,6 +296,7 @@ async function toggleStep(step: ManualStep, done: boolean) {
             <p v-if="!customDomains.some(d => d.status === 'active')" class="mt-2 text-xs text-faint">This is the built-in URL. Once your own subdomain is active, this changes to it: update GTM then.</p>
           </div>
 
+          <AppGeoHeaders :container="container" :can-manage="auth.canManageInfra" @saved="merge" />
 
           <div class="card p-5">
             <h2 class="font-display font-semibold">Container API key</h2>

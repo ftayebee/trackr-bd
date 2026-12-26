@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\OverviewAdminController;
 use App\Http\Controllers\Admin\PaymentGatewayAdminController;
 use App\Http\Controllers\Admin\PlanAdminController;
 use App\Http\Controllers\Admin\PlanRequestAdminController;
+use App\Http\Controllers\Admin\RegionAdminController;
 use App\Http\Controllers\Admin\SettingsAdminController;
 use App\Http\Controllers\Admin\SubscriptionAdminController;
 use App\Http\Controllers\Admin\UserAdminController;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('ping', fn () => ['ok' => true]);
 Route::get('overview', OverviewAdminController::class);
 Route::get('audit', AuditLogAdminController::class);
+Route::get('regions', RegionAdminController::class);
 
 Route::controller(UserAdminController::class)->prefix('users')->group(function () {
     Route::get('/', 'index');

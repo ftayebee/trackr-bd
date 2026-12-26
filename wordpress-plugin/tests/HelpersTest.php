@@ -52,6 +52,28 @@ class HelpersTest extends TestCase {
 		$this->assertSame( 'https://d.x.com/trackr/wp', Trackr_BD_Helpers::webhook_url( 'https://d.x.com' ) );
 	}
 
+	public function test_only_a_server_only_purchase_is_marked_for_trackrs_purchase_count(): void {
+		$this->assertArrayNotHasKey( 'x-trackr-server-purchase', Trackr_BD_Helpers::webhook_headers() );
+		$this->assertSame( '1', Trackr_BD_Helpers::webhook_headers( true )['x-trackr-server-purchase'] );
+		$this->assertSame( 'application/json', Trackr_BD_Helpers::webhook_headers( true )['content-type'] );
+	}
+
+	public function test_a_webhook_request_carries_the_mark_it_was_given(): void {
+		update_option( 'trackr_bd_webhooks_container_url', 'https://d.x.com' );
+		$GLOBALS['trackr_bd_test_requests'] = array();
+		$GLOBALS['trackr_bd_test_http']     = function () {
+			return array( 'response' => array( 'code' => 200 ), 'body' => '' );
+		};
+
+		Trackr_BD_Helpers::send_webhook_request( array( 'event' => 'purchase' ), true );
+		Trackr_BD_Helpers::send_webhook_request( array( 'event' => 'purchase' ) );
+
+		list( $marked, $plain ) = $GLOBALS['trackr_bd_test_requests'];
+		$this->assertSame( 'https://d.x.com/trackr/wp', $marked[0] );
+		$this->assertSame( '1', $marked[1]['headers']['x-trackr-server-purchase'] );
+		$this->assertArrayNotHasKey( 'x-trackr-server-purchase', $plain[1]['headers'] );
+	}
+
 	public function test_purchase_timing_defaults_to_checkout(): void {
 		$this->assertSame( 'checkout', Trackr_BD_Helpers::purchase_timing() );
 		update_option( 'trackr_bd_purchase_timing', 'confirmed' );

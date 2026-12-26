@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Enums\ContainerStatus;
+use App\Enums\DomainStatus;
 use App\Observers\ContainerObserver;
-use App\Support\Settings;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -42,6 +43,7 @@ class Container extends Model
             'first_request_at' => 'datetime',
             'first_event_at' => 'datetime',
             'setup_progress' => 'array',
+            'geo_headers' => 'boolean',
             'runtime' => 'array',
             'host_port' => 'integer',
             'domain_limit_override' => 'integer',
@@ -94,15 +96,45 @@ class Container extends Model
         return $this->hasMany(Domain::class);
     }
 
-    public function builtinHost(): string
+    /** This row re-read and locked, so of two requests the second sees what the first did. Only inside a transaction. */
+    public function lockFresh(): self
     {
-        return sprintf('%s.%s', $this->public_id, $this->region->ingress_host);
+        return self::query()->lockForUpdate()->findOrFail($this->id);
+    }
+
+    /** The latest region move that is not closed: running, waiting for DNS, or failed. */
+    public function openMove(): HasOne
+    {
+        return $this->hasOne(ContainerMove::class)->ofMany(['id' => 'max'], fn ($query) => $query->whereNull('closed_at'));
+    }
+
+    /** Custom domains that need a new DNS record after a region move and are not active again yet. */
+    public function waitingDomains(): HasMany
+    {
+        return $this->domains()->whereNotNull('container_move_id')
+            ->whereNotIn('status', [DomainStatus::Active, DomainStatus::OverLimit])->orderBy('host');
+    }
+
+    /** Why a paused container may not be resumed yet, or null. */
+    public function resumeBlocked(): ?string
+    {
+        return match (true) {
+            (bool) $this->openMove?->isInFlight() => 'move_in_progress',
+            $this->waitingDomains->isNotEmpty() => 'dns_pending',
+            default => null,
+        };
+    }
+
+    /** Its built-in host, in its own region or in another one. */
+    public function builtinHost(?Region $region = null): string
+    {
+        return sprintf('%s.%s', $this->public_id, ($region ?? $this->region)->ingress_host);
     }
 
     /** The host of this container's GTM preview server (PREVIEW_SERVER_URL), served by the gateway. */
-    public function previewHost(): string
+    public function previewHost(?Region $region = null): string
     {
-        return sprintf('%s-preview.%s', $this->public_id, $this->region->ingress_host);
+        return sprintf('%s-preview.%s', $this->public_id, ($region ?? $this->region)->ingress_host);
     }
 
     /** Every gateway host of this container, for cleanup on delete: its domains and its preview host. */
@@ -128,7 +160,7 @@ class Container extends Model
     public static function openIn(Workspace $workspace, string $name, ?string $regionCode = null): self
     {
         return DB::transaction(function () use ($workspace, $name, $regionCode) {
-            $region = Region::where('code', $regionCode ?? Settings::get('defaults.region'))->firstOrFail();
+            $region = $regionCode === null ? Region::forNewContainers() : Region::where('code', $regionCode)->firstOrFail();
             $container = $workspace->containers()->create([
                 'name' => $name,
                 'region_id' => $region->id,

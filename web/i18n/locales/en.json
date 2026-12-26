@@ -10,7 +10,6 @@
     "exampleData": "example data",
     "comingSoon": "coming soon",
     "opensInNewTab": "(opens in a new tab)",
-    "listOr": "{head} or {last}",
     "anyHttpApi": "Any HTTP API",
     "startFree": "Start free",
     "signIn": "Sign in",
@@ -61,7 +60,7 @@
     }
   },
   "footer": {
-    "blurb": "Managed server-side Google Tag Manager hosting on your own first-party domain, run from Bangladesh.",
+    "blurb": "Managed server-side Google Tag Manager hosting on your own first-party domain, by a company based in Dhaka, Bangladesh.",
     "product": "Product",
     "compare": "Compare",
     "resources": "Resources",
@@ -199,7 +198,7 @@
       "create": {
         "time": "about 1 min",
         "title": "Create a container",
-        "body": "Pick a region and name it. It gets a working built-in URL straight away, before you touch DNS."
+        "body": "Give it a name. It gets a working built-in URL straight away, before you touch DNS."
       },
       "cname": {
         "time": "about 2 min + DNS propagation",
@@ -212,7 +211,7 @@
         "body": "Copy the container config string from your server container in Google Tag Manager. We run the tagging server for you."
       }
     },
-    "shotAlt": "Container page for Example Store (web): the setup checklist with 4 of 7 steps done, the first-party domain data.example.com and the built-in URL both active, the Pro plan with its requests this month, and the GTM server container GTM-WEB12345.",
+    "shotAlt": "Container page for Example Store (web): the setup checklist with 4 of 7 steps done, and below it the container's top events and its purchases per day over 30 days.",
     "shotCaption": "The container page shows which setup steps are done and which are left."
   },
   "dns": {
@@ -315,12 +314,12 @@
     },
     "shots": {
       "overview": {
-        "alt": "Trackr dashboard main page for Example Store: 2 containers, both running, how much of the monthly quota is used, a chart of requests per day over 30 days, and below it the top events and purchases cards, counted from GA4-format hits.",
-        "caption": "Usage against the plan, requests per day, top events and purchases on one page."
+        "alt": "Trackr dashboard main page for Example Store: 2 containers, both running, how much of the monthly quota is used, a chart of requests per day over 30 days, and the list of containers with their requests this month.",
+        "caption": "Usage against the plan, requests per day and every container on one page."
       },
       "containers": {
-        "alt": "Trackr dashboard with the container list: Example Store (web) and Example Store (landing), both running, with their region, GTM container, custom domains and requests this month. Above the list are the top events and the number of purchases per day, from GA4-format hits.",
-        "caption": "Every container, its state and its requests this month, in one list."
+        "alt": "Container page for Example Store (web): its top events over 30 days, led by page_view, and a chart of purchases per day. Below are its domain data.example.com, active, and the Pro plan with its requests this month.",
+        "caption": "Each container's top events and purchases per day, with its domains below."
       },
       "domains": {
         "alt": "Container page for Example Store (landing). The domain track.example.org is flagged Cloudflare proxy on, with the message to set the record to DNS only, the CNAME record to add, and what the Cloudflare and Google DNS resolvers return.",
@@ -587,16 +586,8 @@
         "viewer": "read-only"
       }
     },
-    "regionsTitle": "Region chosen per container",
-    "regionsNote": "All regions run from the same data centre today. The region sets your container's address.",
-    "mapLabel": "Map of the hosting regions: {regions}."
-  },
-  "regions": {
-    "global": "Global",
-    "eu": "Europe",
-    "usw": "US West",
-    "use": "US East",
-    "recommended": "Default"
+    "regionTitle": "One region: Asia",
+    "regionNote": "Built for Bangladesh. Your containers run on our server in Asia."
   },
   "faq": {
     "eyebrow": "FAQ",
@@ -628,7 +619,7 @@
       },
       "region": {
         "q": "Where is my data processed?",
-        "a": "You pick a region per container: {regions}. All of them run from the same data centre today, so the choice sets your container's address and does not change speed. Global is the default."
+        "a": "Your tagging server runs in Asia. Trackr has one region, Asia, built for Bangladesh. Existing containers at a Europe or US address keep working, and you can move one to Asia from the Containers page while it is paused."
       },
       "zaraz": {
         "q": "Why not Cloudflare Zaraz or Meta's one-click Conversions API?",
@@ -707,8 +698,8 @@
       },
       "container": {
         "title": "Create your Trackr container",
-        "summary": "Create the container in Trackr BD, choose Global and save the API key.",
-        "body": "## In Trackr BD\n1. Sign in and click New container.\n2. Give it a name, usually your website.\n3. Choose a region; **Global** is the default. The region can't be changed later.\n4. Paste the Container Config from step 1. You can also add it later on the container page.\n5. Click Create container.\n\nThe page shows **starting** while your tagging server boots, usually within a minute, then **running**.\n\n## Save the API key\nThe container's API key is shown **only once**. Copy it or download it as a text file, then tick **I've saved this key**. The WordPress plugin uses it to connect. If you lose it, make a new key on the container page; the old one stops working."
+        "summary": "Create the container in Trackr BD and save the API key.",
+        "body": "## In Trackr BD\n1. Sign in and click New container.\n2. Give it a name, usually your website.\n3. Paste the Container Config from step 1. You can also add it later on the container page.\n4. Click Create container.\n\nThe page shows **starting** while your tagging server boots, usually within a minute, then **running**.\n\n## Save the API key\nThe container's API key is shown **only once**. Copy it or download it as a text file, then tick **I've saved this key**. The WordPress plugin uses it to connect. If you lose it, make a new key on the container page; the old one stops working."
       },
       "domain": {
         "title": "Connect your own subdomain",

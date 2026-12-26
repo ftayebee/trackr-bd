@@ -190,6 +190,23 @@ func TestDeadUpstreamIs502JSON(t *testing.T) {
 	}
 }
 
+func TestUpstreamErrorIsLoggedWithoutAddresses(t *testing.T) {
+	h, buf := setup(t, routes.Route{Container: "c", State: "running", Upstream: "127.0.0.1:1"})
+
+	rec := do(h, "GET", "/g/collect?en=page_view", host)
+
+	if rec.Code != http.StatusBadGateway {
+		t.Fatalf("code = %d", rec.Code)
+	}
+	line := buf.String()
+	if !strings.Contains(line, "upstream error") {
+		t.Fatalf("no upstream error line: %s", line)
+	}
+	if strings.Contains(line, "127.0.0.1") {
+		t.Errorf("upstream error line holds an address: %s", line)
+	}
+}
+
 func TestLogLineHasNoIPOrQuery(t *testing.T) {
 	up := newUpstream(t)
 	h, buf := setup(t, routes.Route{Container: "qqmc59sw", State: "running", Upstream: up.Listener.Addr().String()})
@@ -554,4 +571,53 @@ func TestUnfinishedLastLineIsIgnored(t *testing.T) {
 	if got := b.events(); !slices.Equal(got, []string{"page_view"}) {
 		t.Fatalf("events = %q", got)
 	}
+}
+
+// pluginOrder sends one order webhook, as the WordPress plugin does, through the handler
+// to an upstream that answers with status, and reports the events counted for it.
+func pluginOrder(t *testing.T, role, method, path, header string, status int) []string {
+	t.Helper()
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.WriteHeader(status)
+	}))
+	t.Cleanup(up.Close)
+	seen := &fakeEvents{}
+	tb := &fakeTable{loaded: true, m: map[string]routes.Route{
+		host: {Container: "qqmc59sw", State: "running", LimitState: "ok", Upstream: strings.TrimPrefix(up.URL, "http://"), Role: role},
+	}}
+	req := httptest.NewRequest(method, path, strings.NewReader(`{"event":"purchase","event_id":"purchase_358"}`))
+	req.Host = host
+	if header != "" {
+		req.Header.Set("X-Trackr-Server-Purchase", header)
+	}
+	rec := httptest.NewRecorder()
+	NewWithOptions(tb, logx.New(io.Discard), Options{Events: seen}).ServeHTTP(rec, req)
+	if rec.Code != status {
+		t.Fatalf("status = %d, want %d", rec.Code, status)
+	}
+	return seen.got
+}
+
+func TestServerOnlyPluginPurchaseIsCounted(t *testing.T) {
+	wantEvents(t, pluginOrder(t, "", "POST", "/trackr/wp", "1", 200), "purchase")
+}
+
+// Without the header the shopper's browser reports the same order as a GA4 hit, which is
+// the one counted.
+func TestPluginOrderTheBrowserAlsoReportsIsNotCounted(t *testing.T) {
+	wantEvents(t, pluginOrder(t, "", "POST", "/trackr/wp", "", 200))
+	wantEvents(t, pluginOrder(t, "", "POST", "/trackr/wp", "0", 200))
+}
+
+// The plugin sends an order again later when the server container did not accept it.
+func TestRefusedPluginPurchaseIsNotCounted(t *testing.T) {
+	wantEvents(t, pluginOrder(t, "", "POST", "/trackr/wp", "1", 500))
+	wantEvents(t, pluginOrder(t, "", "POST", "/trackr/wp", "1", 404))
+}
+
+func TestServerPurchaseHeaderCountsOnlyOnThePluginsWebhook(t *testing.T) {
+	wantEvents(t, pluginOrder(t, "", "POST", "/data", "1", 200))
+	wantEvents(t, pluginOrder(t, "", "GET", "/trackr/wp", "1", 200))
+	wantEvents(t, pluginOrder(t, "preview", "POST", "/trackr/wp", "1", 200))
 }

@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { REGIONS, regionLabel } from '../../app/data/landing/regions'
 import { LOCALES, makeT, PATHS } from '../messages'
 
 test('how-it-works screenshot is lazy, sized and described', async ({ page }) => {
@@ -20,7 +19,7 @@ test('hero dashboard preview is lazy, sized, described and labelled as example d
   await expect(img).toHaveCount(1)
   await expect(img).toHaveAttribute('loading', 'lazy')
   await expect(img).toHaveAttribute('width', '1440')
-  await expect(img).toHaveAttribute('height', '1118')
+  await expect(img).toHaveAttribute('height', '1000')
   expect((await img.getAttribute('alt'))?.length ?? 0).toBeGreaterThan(40)
   await expect(shot).toContainText('example data')
 })
@@ -48,20 +47,27 @@ test('migration diagram has an accessible name with both CNAME targets', async (
   await page.goto('/')
   const diagram = page.locator('#migrate').getByRole('img')
   await expect(diagram).toHaveCount(1)
-  await expect(diagram).toHaveAccessibleName(/data\.example\.com.*usw\.stape\.io.*eu\.trk\.example\.com/)
+  await expect(diagram).toHaveAccessibleName(/data\.example\.com.*usw\.stape\.io.*global\.trk\.example\.com/)
 })
 
 for (const locale of LOCALES) {
-  test(`security region map names every hosting region (${locale})`, async ({ page }) => {
+  test(`the security section states the one region, without a map (${locale})`, async ({ page }) => {
     await page.goto(PATHS[locale])
-    const map = page.locator('#security').getByRole('img')
-    await expect(map).toHaveCount(1)
-    const t = makeT(locale)
-    for (const r of REGIONS) await expect(map).toHaveAccessibleName(new RegExp(regionLabel(t, r).replace(/[()]/g, '\\$&')))
+    const security = page.locator('#security')
+    await expect(security.getByRole('heading', { name: makeT(locale)('security.regionTitle') })).toBeVisible()
+    await expect(security).toContainText(makeT(locale)('security.regionNote'))
+    await expect(security.getByRole('img')).toHaveCount(0)
+  })
+
+  test(`no example address is in a retired region (${locale})`, async ({ page }) => {
+    await page.goto(PATHS[locale])
+    const html = await page.content()
+    expect(html).toContain('global.trk.example.com')
+    expect(html).not.toMatch(/\b(eu|usw|use)\.trk\.example\.com/)
   })
 
   test(`migration diagram names both CNAME targets in order (${locale})`, async ({ page }) => {
     await page.goto(PATHS[locale])
-    await expect(page.locator('#migrate').getByRole('img')).toHaveAccessibleName(/data\.example\.com.*usw\.stape\.io.*eu\.trk\.example\.com/)
+    await expect(page.locator('#migrate').getByRole('img')).toHaveAccessibleName(/data\.example\.com.*usw\.stape\.io.*global\.trk\.example\.com/)
   })
 }

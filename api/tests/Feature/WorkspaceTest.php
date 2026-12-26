@@ -75,11 +75,11 @@ class WorkspaceTest extends TestCase
 
         // Viewer: read only.
         $this->actingAs($viewer)->getJson("/api/v1/workspaces/{$workspace->id}/containers")->assertOk();
-        $this->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'x', 'region' => 'eu'])->assertForbidden();
+        $this->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'x', 'region' => 'global'])->assertForbidden();
         $this->postJson("/api/v1/workspaces/{$workspace->id}/invitations", ['email' => 'a@b.co', 'role' => 'viewer'])->assertForbidden();
 
         // Developer: infrastructure yes, members no.
-        $this->actingAs($developer)->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'x', 'region' => 'eu'])->assertCreated();
+        $this->actingAs($developer)->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'x', 'region' => 'global'])->assertCreated();
         $this->patchJson("/api/v1/workspaces/{$workspace->id}/members/{$viewer->id}", ['role' => 'admin'])->assertForbidden();
 
         // Owner manages members, but cannot be removed.
@@ -104,7 +104,7 @@ class WorkspaceTest extends TestCase
     public function test_audit_log_records_actions(): void
     {
         [$owner, $workspace] = $this->userWithWorkspace();
-        $this->actingAs($owner)->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'Shop', 'region' => 'eu']);
+        $this->actingAs($owner)->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'Shop', 'region' => 'global']);
 
         $this->getJson("/api/v1/workspaces/{$workspace->id}/audit-logs")
             ->assertOk()->assertJsonPath('data.0.action', 'container.created')->assertJsonPath('data.0.actor.id', $owner->id);

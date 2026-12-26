@@ -17,6 +17,8 @@ class RegionResource extends JsonResource
             'name' => $this->name,
             'location' => $this->location,
             'ingress_host' => $this->ingress_host,
+            // False for a retired region: its containers keep running, and nothing new opens there.
+            'active' => $this->active,
         ];
     }
 }

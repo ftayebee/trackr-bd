@@ -45,6 +45,7 @@ class GatewayRoutesTest extends TestCase
             'limit_state' => 'ok',
             'upstream' => '127.0.0.1:49153',
             'role' => 'tagging',
+            'geo_headers' => false,
         ], app(GatewayRoutes::class)->routeFor($container));
     }
 
@@ -173,7 +174,7 @@ class GatewayRoutesTest extends TestCase
         [$user, $workspace] = $this->userWithWorkspace();
         $this->actingAs($user);
 
-        $this->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'Shop', 'region' => 'eu'])->assertCreated();
+        $this->postJson("/api/v1/workspaces/{$workspace->id}/containers", ['name' => 'Shop', 'region' => 'global'])->assertCreated();
     }
 
     public function test_builtin_url_uses_public_scheme_and_port(): void

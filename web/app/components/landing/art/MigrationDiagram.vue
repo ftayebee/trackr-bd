@@ -3,7 +3,7 @@
 // Hosts match the "wrong target" scenario in data/landing/dns-scenarios.ts.
 const HOST = 'data.example.com'
 const OLD = 'usw.stape.io'
-const NEW = 'eu.trk.example.com'
+const NEW = 'global.trk.example.com'
 const WILDCARD = '*.trk.example.com'
 const { t } = useI18n()
 const label = t('migrate.diagram.aria', { host: HOST, old: OLD, new: NEW, wildcard: WILDCARD })

@@ -50,6 +50,12 @@ abstract class TestCase extends BaseTestCase
         return $user->fresh();
     }
 
+    /** Open regions the catalog seeds as retired, for a test about more than one active region. */
+    protected function activateRegions(string ...$codes): void
+    {
+        Region::whereIn('code', $codes)->update(['active' => true]);
+    }
+
     protected function makeContainer(Workspace $workspace, string $region = 'eu', string $plan = 'free'): Container
     {
         $region = Region::where('code', $region)->first();

@@ -59,7 +59,9 @@ test('the reset date reads the same everywhere on the page', async ({ page }) =>
   await expect(page.locator('main')).not.toContainText('Sept')
 })
 
-test('an empty purchases chart says which purchases are not counted', async ({ page }) => {
+test('top events and purchases are not on this page: each container page has its own', async ({ page }) => {
   await openDashboard(page)
-  await expect(page.getByTestId('chart-purchases')).toContainText('No purchases in the last 7 days. Purchases the WordPress plugin sends from your server (its "When the order is confirmed" setting) are not counted here yet.')
+  await expect(page.getByTestId('chart-requests')).toContainText("Top events and purchases are on each container's page.")
+  await expect(page.getByTestId('chart-events')).toHaveCount(0)
+  await expect(page.getByTestId('chart-purchases')).toHaveCount(0)
 })

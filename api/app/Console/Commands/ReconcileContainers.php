@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\ContainerStatus;
 use App\Models\Container;
+use App\Models\ContainerMove;
 use App\Services\Gateway\GatewayRoutes;
 use App\Services\Runtime\ContainerProvisioner;
 use App\Services\Runtime\Docker\DockerCli;
@@ -18,6 +19,7 @@ use Illuminate\Console\Command;
  *  - running containers whose runtime is gone become `error`;
  *  - `error` containers that Docker brought back and that answer /healthz become `running`;
  *  - Docker containers with no live owner (deleted, paused, disabled) are removed;
+ *  - runtimes that tried a region move's destination and were left behind are removed;
  *  - if Redis lost the route map, it is rebuilt from the database.
  *
  * Each change is a guarded UPDATE on the status that was read, so a dashboard action
@@ -45,6 +47,7 @@ class ReconcileContainers extends Command
 
         $changes = $this->repairStatuses($actual, $docker, $provisioner, $routes);
         $changes += $this->removeOrphans($actual, $provisioner);
+        $changes += $this->removeLeftoverChecks($actual, $provisioner);
 
         if (! $routes->busInitialized()) {
             $hosts = $routes->syncAll();
@@ -125,6 +128,24 @@ class ReconcileContainers extends Command
         }
 
         return $removed;
+    }
+
+    /** Check runtimes whose move is no longer in flight (e.g. a worker that was killed mid-check). */
+    private function removeLeftoverChecks(array $actual, DockerProvisioner $provisioner): int
+    {
+        $ids = collect($actual)->where('role', 'check')->pluck('container')->filter()->unique();
+        if ($ids->isEmpty()) {
+            return 0;
+        }
+        $moving = ContainerMove::query()->with('container')->whereNull('closed_at')
+            ->whereHas('container', fn ($query) => $query->whereIn('public_id', $ids))->get()
+            ->filter(fn (ContainerMove $move) => $move->isInFlight())
+            ->pluck('container.public_id');
+
+        return $ids->diff($moving)->each(function (string $id) use ($provisioner) {
+            $provisioner->removeCheck($id);
+            $this->warn("{$id}: removed a leftover region check");
+        })->count();
     }
 
     /** UPDATE only if the status is still the one we read. */

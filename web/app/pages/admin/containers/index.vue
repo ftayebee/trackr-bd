@@ -13,10 +13,11 @@ watch(search, (v) => {
   timer = setTimeout(() => list.setQuery({ q: v.trim() || null }), 300)
 })
 
+/** All of them: old containers are still in retired regions. */
 const regions = ref<Region[]>([])
 const plans = ref<Plan[]>([])
 onMounted(async () => {
-  const [r, p] = await Promise.all([api<{ data: Region[] }>('/api/v1/regions'), api<{ data: Plan[] }>('/api/v1/plans')])
+  const [r, p] = await Promise.all([api<{ data: Region[] }>('/api/v1/admin/regions'), api<{ data: Plan[] }>('/api/v1/plans')])
   regions.value = r.data
   plans.value = p.data
 })
@@ -42,7 +43,7 @@ const columns = [
       </select>
       <select class="input w-auto min-w-40" aria-label="Region" :value="list.query.value.region ?? ''" @change="list.setQuery({ region: ($event.target as HTMLSelectElement).value })">
         <option value="">Any region</option>
-        <option v-for="r in regions" :key="r.code" :value="r.code">{{ r.name }}</option>
+        <option v-for="r in regions" :key="r.code" :value="r.code">{{ r.name }}{{ r.active === false ? ' (retired)' : '' }}</option>
       </select>
       <label class="flex items-center gap-2 text-xs text-muted"><input type="checkbox" :checked="list.query.value.limit === 'over'" @change="list.setQuery({ limit: ($event.target as HTMLInputElement).checked ? 'over' : null })"> At or over limit</label>
       <select class="input w-auto min-w-40" aria-label="Plan" :value="list.query.value.plan ?? ''" @change="list.setQuery({ plan: ($event.target as HTMLSelectElement).value })">

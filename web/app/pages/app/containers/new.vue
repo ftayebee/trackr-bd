@@ -10,6 +10,7 @@ useSeoMeta({ title: 'New container · Trackr' })
 const auth = useAuth()
 const route = useRoute()
 const toast = useToast()
+/** The picker shows only when there is more than one. */
 const regions = ref<Region[]>([])
 const form = reactive({ name: '', region: '', gtm_config: '' })
 const errors = ref<Record<string, string[]>>({})
@@ -61,8 +62,10 @@ onMounted(async () => {
       .then(r => { catalog.value = catalogFromApi(r.data) })
       .catch(() => {}) // keep the list price
   }
-  regions.value = (await api<{ data: Region[] }>('/api/v1/regions')).data
-  form.region = regions.value[0]?.code ?? ''
+  try {
+    regions.value = (await api<{ data: Region[] }>('/api/v1/regions')).data
+    form.region = regions.value[0]?.code ?? ''
+  } catch { /* the API then uses its default region */ }
 })
 
 async function submit() {
@@ -73,7 +76,7 @@ async function submit() {
   try {
     const res = await api<{ data: Container, api_key: string }>(`/api/v1/workspaces/${auth.workspace.id}/containers`, {
       method: 'POST',
-      body: { name: form.name, region: form.region, gtm_config: payFirst.value ? null : form.gtm_config.trim() || null },
+      body: { name: form.name, region: form.region || undefined, gtm_config: payFirst.value ? null : form.gtm_config.trim() || null },
     })
     created.value = res.data
     apiKey.value = res.api_key
@@ -83,7 +86,9 @@ async function submit() {
     const err = toApiError(e)
     errors.value = err.errors
     atLimit.value = (e as { data?: { code?: string } })?.data?.code === 'container_limit'
-    if (!Object.keys(err.errors).length) toast.bad(err.message)
+    // Without the picker, a refused region has no field to be shown at.
+    if (err.errors.region && regions.value.length < 2) toast.bad(err.errors.region[0]!)
+    else if (!Object.keys(err.errors).length) toast.bad(err.message)
   } finally {
     busy.value = false
   }
@@ -137,7 +142,7 @@ async function submit() {
         </UiField>
         <NuxtLink v-if="atLimit && auth.canManageBilling" :to="{ path: '/app/billing', query: { upgrade: '1' } }" class="btn-primary inline-block text-sm" data-testid="container-limit-upgrade">See plans</NuxtLink>
 
-        <fieldset>
+        <fieldset v-if="regions.length > 1">
           <legend class="label">Region</legend>
           <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <label
@@ -147,12 +152,9 @@ async function submit() {
             >
               <input v-model="form.region" type="radio" name="region" :value="r.code" class="sr-only">
               <span class="block text-sm font-medium">{{ r.name }}</span>
-              <span class="block text-xs text-faint">{{ r.location }}</span>
-              <span v-if="r.code === 'global'" class="mt-1 block text-xs font-medium text-signal">Recommended for Bangladesh &amp; Asia</span>
             </label>
           </div>
           <p v-if="errors.region" class="mt-1.5 text-xs text-bad">{{ errors.region[0] }}</p>
-          <p v-else class="mt-1.5 text-xs text-faint">Pick the region closest to most visitors. It can't be changed later.</p>
         </fieldset>
       </div>
 
@@ -166,7 +168,7 @@ async function submit() {
       <p v-if="blocked" class="text-right text-xs text-muted">Verify your email address to create containers.</p>
       <div class="flex justify-end gap-2">
         <NuxtLink to="/app" class="btn-ghost">Cancel</NuxtLink>
-        <button class="btn-primary" :disabled="busy || !form.region || blocked"><UiSpinner v-if="busy" /> Create container</button>
+        <button class="btn-primary" :disabled="busy || blocked"><UiSpinner v-if="busy" /> Create container</button>
       </div>
     </form>
   </div>

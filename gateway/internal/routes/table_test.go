@@ -1,6 +1,9 @@
 package routes
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestLookupNormalizesHost(t *testing.T) {
 	tb := NewTable()
@@ -63,5 +66,20 @@ func TestTLSHostsListsOnlyApprovedHostsSorted(t *testing.T) {
 	got := tb.TLSHosts()
 	if len(got) != 2 || got[0] != "a.example" || got[1] != "b.example" {
 		t.Fatalf("TLSHosts() = %v, want [a.example b.example]", got)
+	}
+}
+
+func TestGeoHeadersDecodesAndDefaultsToOff(t *testing.T) {
+	for raw, want := range map[string]bool{
+		`{"container":"a"}`:                          false,
+		`{"container":"a","geo_headers":false}`:      false,
+		`{"container":"a","geo_headers":true}`:       true,
+		`{"container":"a","geo_headers":true,"v":1}`: true,
+		`{"container":"a","geo_country":true}`:       false, // the name before release
+	} {
+		var r Route
+		if err := json.Unmarshal([]byte(raw), &r); err != nil || r.GeoHeaders != want {
+			t.Errorf("%s: GeoHeaders = %v (%v), want %v", raw, r.GeoHeaders, err, want)
+		}
 	}
 }

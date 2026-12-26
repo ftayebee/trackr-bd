@@ -31,7 +31,8 @@ export interface Workspace {
   suspended_reason?: string | null
 }
 
-export interface Region { id: number, code: string, name: string, location: string, ingress_host: string }
+/** `active: false`: a retired region, which only old containers are still in. Missing means active. */
+export interface Region { id: number, code: string, name: string, location: string, ingress_host: string, active?: boolean }
 export interface PlanPrice { amount_cents: number, price_id: string | null }
 export interface Plan { id: number, code: string, name: string, request_limit: number, domain_limit: number, container_limit?: number | null, log_retention_days: number, replicas: number, features: string[], prices: { month: PlanPrice | null, year: PlanPrice | null }, bdt?: TakaPrices }
 
@@ -59,6 +60,30 @@ export interface Domain {
   warnings: string[]
   /** Local dev only: the API answers DNS from its own table, so the panel can play the DNS provider. */
   dns_simulated: boolean
+}
+
+/** A region change that is not finished. A completed one is not returned. */
+export interface ContainerMove {
+  id: string
+  status: 'queued' | 'checking' | 'switching' | 'awaiting_dns' | 'failed'
+  from: { code: string, name: string }
+  to: { code: string, name: string }
+  error: string | null
+  /** Custom domains still waiting on the DNS change this move needs. */
+  pending_domains: { id: string, host: string, status: string, record: MoveRecord }[]
+  created_at: string
+  updated_at: string
+}
+export interface MoveRecord { type: 'CNAME' | 'A', name: string, value: string }
+/** A region a paused container can move to, and what that changes. */
+export interface RegionOption {
+  code: string
+  name: string
+  location: string
+  /** false: the retired region a move came from, offered while that move waits for DNS. Missing means active. */
+  active?: boolean
+  builtin_host: string
+  domains: { id: string, host: string, dns_change: boolean, record: MoveRecord | null }[]
 }
 
 export interface Container {
@@ -92,6 +117,12 @@ export interface Container {
   first_request_at: string | null
   /** Manual checklist ticks: server_url, meta, test. */
   setup_progress: Partial<Record<'server_url' | 'meta' | 'test', boolean>>
+  /** Adds the X-GEO-* headers (country, country name, IP address) to requests for the tagging server; available: the gateway can add them. */
+  geo_headers?: boolean
+  geo_headers_available?: boolean
+  can_resume?: boolean
+  resume_blocked?: 'move_in_progress' | 'dns_pending' | null
+  move?: ContainerMove | null
   created_at: string
 }
 

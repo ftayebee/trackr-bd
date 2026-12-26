@@ -60,44 +60,41 @@ try {
   await page.getByRole('button', { name: /sign in|log in/i }).click()
   await page.waitForURL('**/app**')
 
-  // /app is two pictures: its top with the usage charts, and further down with the container list.
-  const openMain = async () => {
+  const openContainer = async (name: string, host: string) => {
+    await page.goto(`${WEB_URL}/app`)
+    await page.locator('a[href^="/app/containers/"]', { hasText: name }).click()
+    await page.getByText(host).first().waitFor()
+    await page.locator('[data-testid="chart-purchases"] svg[role="img"]').waitFor()
+  }
+  // Starts the picture at a part further down the page, just under the header.
+  const startAt = (selector: string) => page.locator(selector).evaluate((part) => {
+    const header = document.querySelector('header')!.getBoundingClientRect().bottom
+    window.scrollTo({ top: window.scrollY + part.getBoundingClientRect().top - header - 24, behavior: 'instant' })
+  })
+
+  // Taller than the others, so the container list under the charts is whole. Hero.vue and Tour.vue give
+  // this picture the same height.
+  await shoot('dashboard', async () => {
+    await page.setViewportSize({ width: 1440, height: 1000 })
     await page.goto(`${WEB_URL}/app`)
     await page.getByTestId('row-requests').first().waitFor()
     await page.locator('[data-testid="chart-requests"] svg[role="img"]').waitFor()
-  }
-
-  // Taller than the others, so all four charts are whole. Tour.vue gives this picture the same height.
-  await shoot('dashboard', async () => {
-    await page.setViewportSize({ width: 1440, height: 1118 })
-    await openMain()
   })
   await page.setViewportSize({ width: 1440, height: 900 })
 
+  // The web container has finished setup: config, an active custom domain and its built-in URL.
+  // Its page is two pictures: the top with the setup steps, and from its events down to its domains.
+  await shoot('container', () => openContainer('Example Store (web)', 'data.example.com'))
+
   await shoot('containers', async () => {
-    await openMain()
-    await page.waitForLoadState('networkidle')
-    // Start at the events and purchases row, under the header. The page ends too soon to scroll that far,
-    // so it gets some room below the table first.
-    await page.addStyleTag({ content: 'main { padding-bottom: 320px !important }' })
-    await page.getByTestId('chart-events').evaluate((card) => {
-      const header = document.querySelector('header')!.getBoundingClientRect().bottom
-      window.scrollTo({ top: window.scrollY + card.getBoundingClientRect().top - header - 12, behavior: 'instant' })
-    })
+    await openContainer('Example Store (web)', 'data.example.com')
+    await startAt('[data-testid="event-charts"]')
   })
 
   await shoot('domains', async () => {
-    await page.goto(`${WEB_URL}/app`)
     // The landing container shows the proxied_detected domain with its DNS fix.
-    await page.locator('a[href^="/app/containers/"]', { hasText: 'Example Store (landing)' }).click()
-    await page.getByText('track.example.org').first().waitFor()
-  })
-
-  await shoot('container', async () => {
-    await page.goto(`${WEB_URL}/app`)
-    // The web container has finished setup: config, an active custom domain and its built-in URL.
-    await page.locator('a[href^="/app/containers/"]', { hasText: 'Example Store (web)' }).click()
-    await page.getByText('data.example.com').first().waitFor()
+    await openContainer('Example Store (landing)', 'track.example.org')
+    await startAt('#domains-h')
   })
 
   await shoot('team', async () => {

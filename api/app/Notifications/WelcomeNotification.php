@@ -25,7 +25,7 @@ class WelcomeNotification extends Notification implements ShouldQueue
         $mail = (new TrackrMailMessage)->greetingFor($notifiable)
             ->subject('Welcome to Trackr')
             ->line('Your account is ready. Getting server-side tracking running takes three steps:')
-            ->line('1. Create a container and pick its region.')
+            ->line('1. Create a container.')
             ->line('2. Paste the config string from your GTM server container.')
             ->line('3. Connect your own domain, like data.yoursite.com, with one DNS record.')
             ->action('Open Trackr', rtrim(config('platform.frontend_url'), '/').'/app')

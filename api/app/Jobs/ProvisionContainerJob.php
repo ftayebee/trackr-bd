@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\ContainerStatus;
 use App\Models\Container;
+use App\Observers\ContainerObserver;
 use App\Services\Gateway\GatewayRoutes;
 use App\Services\Runtime\ContainerProvisioner;
 use App\Services\Runtime\DockerProvisioner;
@@ -64,15 +65,21 @@ class ProvisionContainerJob implements ShouldBeUniqueUntilProcessing, ShouldQueu
 
     public function failed(Throwable $e): void
     {
-        $container = Container::withTrashed()->find($this->containerId);
+        $container = Container::find($this->containerId);
         if (! $container || ($container->status === ContainerStatus::Error && $container->status_reason)) {
             return;
         }
-        $container->forceFill([
-            'status' => ContainerStatus::Error,
-            'status_reason' => 'Provisioning failed: '.str(DockerProvisioner::scrub($e->getMessage(), (string) $container->gtm_config))->limit(200),
-        ])->save();
-        app(GatewayRoutes::class)->publishContainer($container);
+        // Guarded like the provisioner's own writes: a container paused or disabled meanwhile stays so.
+        $failed = Container::query()->whereKey($container->id)
+            ->whereNotIn('status', [ContainerStatus::Paused, ContainerStatus::Disabled])
+            ->update([
+                'status' => ContainerStatus::Error,
+                'status_reason' => 'Provisioning failed: '.str(DockerProvisioner::scrub($e->getMessage(), (string) $container->gtm_config))->limit(200),
+            ]);
+        if ($failed) {
+            ContainerObserver::reportError($container->refresh());
+            app(GatewayRoutes::class)->publishContainer($container);
+        }
     }
 
     private function tearDown(Container $container, ContainerProvisioner $provisioner): void

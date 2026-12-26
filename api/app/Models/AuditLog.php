@@ -26,13 +26,14 @@ class AuditLog extends Model
         return $this->belongsTo(Workspace::class);
     }
 
-    public static function record(string $action, ?Model $subject = null, ?Workspace $workspace = null, array $properties = []): self
+    /** $actorId names who asked for it when a queued job records the action. */
+    public static function record(string $action, ?Model $subject = null, ?Workspace $workspace = null, array $properties = [], ?int $actorId = null): self
     {
         $request = request();
 
         return self::create([
             'workspace_id' => $workspace?->id,
-            'actor_id' => $request?->user()?->id ?? auth()->id(),
+            'actor_id' => $actorId ?? $request?->user()?->id ?? auth()->id(),
             'action' => $action,
             'subject_type' => $subject ? $subject->getMorphClass() : null,
             'subject_id' => $subject?->getKey(),

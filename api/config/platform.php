@@ -19,6 +19,9 @@ return [
     'provisioner' => env('PLATFORM_PROVISIONER', 'simulated'),
     'cert_issuer' => env('PLATFORM_CERT_ISSUER', 'simulated'),
 
+    // Whether this installation's gateway has a country database (GW_GEOIP_DB). Off: customers cannot turn GEO headers on.
+    'geo_headers' => (bool) env('PLATFORM_GEO_HEADERS', false),
+
     /*
     | Real certificates (cert_issuer=acme): the API warms each new host up with an HTTPS
     | request to the gateway, which obtains the certificate on demand.

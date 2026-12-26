@@ -115,8 +115,8 @@ class FakeDocker
         if (in_array($name, $this->failRunFor, true)) {
             return Process::result(errorOutput: "docker: Error response from daemon: failed to start {$name}: CONTAINER_CONFIG=".($this->envFileContents ?? ''), exitCode: 125);
         }
-        $publish = $args[array_search('-p', $args, true) + 1]; // 127.0.0.1:20000:8080
-        $port = (int) explode(':', $publish)[1];
+        $p = array_search('-p', $args, true); // 127.0.0.1:20000:8080, or nothing published
+        $port = $p === false ? null : ((int) explode(':', $args[$p + 1])[1] ?: 49999); // "127.0.0.1::8080": Docker picks a free port
         if (in_array($port, $this->takenPorts, true)) {
             return Process::result(errorOutput: "docker: Error response from daemon: driver failed programming external connectivity on endpoint {$name}: Bind for 127.0.0.1:{$port} failed: port is already allocated.", exitCode: 125);
         }

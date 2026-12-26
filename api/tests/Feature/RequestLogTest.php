@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Container;
 use App\Services\Usage\InMemoryRequestLogSource;
 use App\Services\Usage\RequestLogSource;
 use App\Services\Usage\UsageRollup;
@@ -31,6 +30,7 @@ class RequestLogTest extends TestCase
 
     public function test_pro_container_sees_entries_within_three_days(): void
     {
+        $this->freezeSecond();
         [$user, $c] = $this->containerOn('pro');
         $this->source()->entries[$c->public_id] = [
             $this->entry(now()->subDay()),

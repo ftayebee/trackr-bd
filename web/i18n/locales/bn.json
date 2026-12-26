@@ -10,7 +10,6 @@
     "exampleData": "উদাহরণ ডেটা",
     "comingSoon": "শীঘ্রই আসছে",
     "opensInNewTab": "(নতুন ট্যাবে খুলবে)",
-    "listOr": "{head} অথবা {last}",
     "anyHttpApi": "যেকোনো HTTP API",
     "startFree": "ফ্রিতে শুরু করুন",
     "signIn": "সাইন ইন",
@@ -61,7 +60,7 @@
     }
   },
   "footer": {
-    "blurb": "নিজের first-party ডোমেইনে managed server-side Google Tag Manager হোস্টিং, বাংলাদেশ থেকে পরিচালিত।",
+    "blurb": "নিজের first-party ডোমেইনে managed server-side Google Tag Manager হোস্টিং। সেবাটি দেয় বাংলাদেশের ঢাকাভিত্তিক একটি কোম্পানি।",
     "product": "প্রোডাক্ট",
     "compare": "তুলনা",
     "resources": "রিসোর্স",
@@ -199,7 +198,7 @@
       "create": {
         "time": "প্রায় 1 মিনিট",
         "title": "একটি container তৈরি করুন",
-        "body": "একটি রিজিয়ন বেছে নিয়ে নাম দিন। DNS-এ হাত দেওয়ার আগেই এটি সঙ্গে সঙ্গে একটি সচল built-in URL পেয়ে যায়।"
+        "body": "একটি নাম দিন। DNS-এ হাত দেওয়ার আগেই এটি সঙ্গে সঙ্গে একটি সচল built-in URL পেয়ে যায়।"
       },
       "cname": {
         "time": "প্রায় 2 মিনিট + DNS propagation",
@@ -212,7 +211,7 @@
         "body": "Google Tag Manager-এ আপনার server container থেকে container config string কপি করুন। Tagging server চালানোর দায়িত্ব আমাদের।"
       }
     },
-    "shotAlt": "Example Store (web)-এর container পেজ: সেটআপ চেকলিস্টের 7টি ধাপের 4টি শেষ, first-party ডোমেইন data.example.com আর built-in URL দুটিই চালু, এই মাসের request সহ Pro প্ল্যান, আর GTM server container GTM-WEB12345।",
+    "shotAlt": "Example Store (web)-এর container পেজ: সেটআপ চেকলিস্টের 7টি ধাপের 4টি শেষ, আর তার নিচে এই container-এর top events ও 30 দিনের দৈনিক purchase।",
     "shotCaption": "কোন সেটআপ ধাপ শেষ আর কোনটি বাকি, container পেজেই দেখা যায়।"
   },
   "dns": {
@@ -315,12 +314,12 @@
     },
     "shots": {
       "overview": {
-        "alt": "Example Store-এর Trackr ড্যাশবোর্ডের মূল পেজ: 2টি container, দুটিই চলছে, মাসিক কোটার কতটা ব্যবহার হয়েছে, 30 দিনের দৈনিক request-এর চার্ট, আর তার নিচে top events ও purchases কার্ড, GA4-ফরম্যাটের hit থেকে গোনা।",
-        "caption": "প্ল্যানের তুলনায় ব্যবহার, দৈনিক request, top events আর purchases, এক পেজে।"
+        "alt": "Example Store-এর Trackr ড্যাশবোর্ডের মূল পেজ: 2টি container, দুটিই চলছে, মাসিক কোটার কতটা ব্যবহার হয়েছে, 30 দিনের দৈনিক request-এর চার্ট, আর container-এর তালিকা, সঙ্গে প্রতিটির এই মাসের request।",
+        "caption": "প্ল্যানের তুলনায় ব্যবহার, দৈনিক request আর সব container, এক পেজে।"
       },
       "containers": {
-        "alt": "Trackr ড্যাশবোর্ডে container-এর তালিকা: Example Store (web) ও Example Store (landing), দুটিই চলছে, সঙ্গে রিজিয়ন, GTM container, custom ডোমেইন আর এই মাসের request। তালিকার ওপরে top events আর দৈনিক purchase-এর সংখ্যা, GA4-ফরম্যাটের hit থেকে।",
-        "caption": "সব container, তাদের অবস্থা আর এই মাসের request, এক তালিকায়।"
+        "alt": "Example Store (web)-এর container পেজ: 30 দিনের top events, সবার ওপরে page_view, আর দৈনিক purchase-এর চার্ট। নিচে এর ডোমেইন data.example.com, চালু, আর এই মাসের request সহ Pro প্ল্যান।",
+        "caption": "প্রতিটি container-এর top events আর দৈনিক purchase, নিচে তার ডোমেইন।"
       },
       "domains": {
         "alt": "Example Store (landing)-এর container পেজ। track.example.org ডোমেইনে Cloudflare proxy চালু বলে চিহ্নিত, সঙ্গে রেকর্ডটি DNS only করার বার্তা, যোগ করার CNAME রেকর্ড, আর Cloudflare ও Google DNS resolver কী ফেরত দিচ্ছে।",
@@ -587,16 +586,8 @@
         "viewer": "শুধু দেখা"
       }
     },
-    "regionsTitle": "প্রতি container-এ পছন্দের রিজিয়ন",
-    "regionsNote": "এখন সব রিজিয়ন একই ডেটা সেন্টার থেকে চলে। রিজিয়ন আপনার container-এর ঠিকানা ঠিক করে।",
-    "mapLabel": "হোস্টিং রিজিয়নের মানচিত্র: {regions}।"
-  },
-  "regions": {
-    "global": "গ্লোবাল",
-    "eu": "ইউরোপ",
-    "usw": "পশ্চিম যুক্তরাষ্ট্র",
-    "use": "পূর্ব যুক্তরাষ্ট্র",
-    "recommended": "ডিফল্ট"
+    "regionTitle": "একটিই রিজিয়ন: Asia",
+    "regionNote": "বাংলাদেশের জন্য তৈরি। আপনার container চলে এশিয়ায় থাকা আমাদের সার্ভারে।"
   },
   "faq": {
     "eyebrow": "প্রশ্নোত্তর",
@@ -628,7 +619,7 @@
       },
       "region": {
         "q": "আমার ডেটা কোথায় প্রসেস হয়?",
-        "a": "প্রতিটি container-এর রিজিয়ন আপনি নিজেই বেছে নেবেন: {regions}। এখন সব রিজিয়ন একই ডেটা সেন্টার থেকে চলে, তাই রিজিয়ন শুধু container-এর ঠিকানা ঠিক করে, গতি বদলায় না। Global ডিফল্ট।"
+        "a": "আপনার tagging server চলে এশিয়ায়। Trackr-এর একটিই রিজিয়ন, Asia, বাংলাদেশের জন্য তৈরি। Europe বা US ঠিকানায় থাকা আগের container-গুলো চালু থাকবে, আর container pause করা থাকলে Containers পেজ থেকে সেটি Asia-তে সরিয়ে নিতে পারবেন।"
       },
       "zaraz": {
         "q": "Cloudflare Zaraz বা Meta-র one-click Conversions API কেন নয়?",
@@ -707,8 +698,8 @@
       },
       "container": {
         "title": "আপনার Trackr কন্টেইনার তৈরি করুন",
-        "summary": "Trackr BD-তে কন্টেইনার তৈরি করুন, Global বেছে নিন আর API key সংরক্ষণ করুন।",
-        "body": "## Trackr BD-তে\n1. সাইন ইন করে New container-এ ক্লিক করুন।\n2. একটি নাম দিন, সাধারণত আপনার ওয়েবসাইটের নাম।\n3. একটি রিজিয়ন বেছে নিন; **Global** ডিফল্ট। রিজিয়ন পরে বদলানো যায় না।\n4. ধাপ 1-এর Container Config পেস্ট করুন। চাইলে পরে কন্টেইনার পেজেও যোগ করতে পারেন।\n5. Create container-এ ক্লিক করুন।\n\nআপনার ট্যাগিং সার্ভার চালু হওয়ার সময় পেজে **starting** দেখাবে, সাধারণত এক মিনিটের মধ্যে, তারপর **running**।\n\n## API key সংরক্ষণ করুন\nকন্টেইনারের API key **শুধু একবার** দেখানো হয়। এটি কপি করুন বা টেক্সট ফাইল হিসেবে ডাউনলোড করুন, তারপর **I've saved this key** টিক দিন। WordPress প্লাগইন এটি দিয়েই কানেক্ট হয়। হারিয়ে গেলে কন্টেইনার পেজ থেকে নতুন key বানান; পুরনোটি তখনই বন্ধ হয়ে যাবে।"
+        "summary": "Trackr BD-তে কন্টেইনার তৈরি করুন আর API key সংরক্ষণ করুন।",
+        "body": "## Trackr BD-তে\n1. সাইন ইন করে New container-এ ক্লিক করুন।\n2. একটি নাম দিন, সাধারণত আপনার ওয়েবসাইটের নাম।\n3. ধাপ 1-এর Container Config পেস্ট করুন। চাইলে পরে কন্টেইনার পেজেও যোগ করতে পারেন।\n4. Create container-এ ক্লিক করুন।\n\nআপনার ট্যাগিং সার্ভার চালু হওয়ার সময় পেজে **starting** দেখাবে, সাধারণত এক মিনিটের মধ্যে, তারপর **running**।\n\n## API key সংরক্ষণ করুন\nকন্টেইনারের API key **শুধু একবার** দেখানো হয়। এটি কপি করুন বা টেক্সট ফাইল হিসেবে ডাউনলোড করুন, তারপর **I've saved this key** টিক দিন। WordPress প্লাগইন এটি দিয়েই কানেক্ট হয়। হারিয়ে গেলে কন্টেইনার পেজ থেকে নতুন key বানান; পুরনোটি তখনই বন্ধ হয়ে যাবে।"
       },
       "domain": {
         "title": "নিজের সাবডোমেইন যুক্ত করুন",

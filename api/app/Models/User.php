@@ -115,6 +115,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return Settings::get('signup.require_verification') && ! $this->hasVerifiedEmail();
     }
 
+    /** An unverified account goes live only once it is paid for. */
+    public function mayPutLive(Container $container): bool
+    {
+        return ! $this->needsVerification() || $container->plan?->code !== 'free';
+    }
+
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new ResetPasswordNotification($token));

@@ -10,6 +10,7 @@ use App\Services\Gateway\GatewayRoutes;
 use App\Services\Gateway\InMemoryRouteBus;
 use App\Services\Gateway\RouteBus;
 use App\Services\Runtime\ContainerProvisioner;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\Support\FakeDocker;
@@ -100,7 +101,7 @@ class ReconcileTest extends TestCase
 
     public function test_preview_repair_is_scheduled(): void
     {
-        $commands = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->map(fn ($e) => $e->command)->implode("\n");
+        $commands = collect(app(Schedule::class)->events())->map(fn ($e) => $e->command)->implode("\n");
 
         $this->assertStringContainsString('containers:ensure-preview', $commands);
     }
@@ -270,6 +271,7 @@ class ReconcileTest extends TestCase
         $c = $this->container(ContainerStatus::Running);
         $this->dockerHas($c, running: true);
         $this->assertArrayHasKey($c->builtinHost(), $this->bus()->routes);
+        $c->delete();
 
         (new DeprovisionContainerJob($c->public_id, [$c->builtinHost()]))->handle(app(ContainerProvisioner::class), app(GatewayRoutes::class));
 

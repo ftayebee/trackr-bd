@@ -4,7 +4,7 @@ Tags: google tag manager, server-side tracking, woocommerce, conversions api, da
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPL-2.0+
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
@@ -133,6 +133,9 @@ Google's privacy policy: https://policies.google.com/privacy.
 3. Webhooks: send orders and refunds from your server, and choose when Meta counts a Purchase.
 
 == Changelog ==
+
+= 1.1.1 =
+* With Purchase set to "When the order is confirmed", confirmed orders now show in the Purchases chart of your Trackr dashboard.
 
 = 1.1.0 =
 * Contact Form 7: pushes generate_lead when a message is sent, with the form name and an event ID. Turn it on under Data Layer when updating.

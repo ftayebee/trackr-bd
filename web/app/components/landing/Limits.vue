@@ -86,7 +86,7 @@ const used = 84 // example data
             {{ t('limits.builtIn.body') }}
           </p>
           <p class="mono mt-6 break-all text-[12.5px]">
-            <span class="text-muted">https://</span><span class="text-server">{id}</span><span class="text-fg">.eu.trk.example.com</span>
+            <span class="text-muted">https://</span><span class="text-server">{id}</span><span class="text-fg">.global.trk.example.com</span>
           </p>
         </article>
       </div>

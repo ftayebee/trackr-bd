@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\ContainerStatus;
 use App\Enums\DomainStatus;
 use App\Models\Container;
 use App\Services\Runtime\CertificateIssuer;
@@ -13,6 +14,25 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /** @mixin Container */
 class ContainerResource extends JsonResource
 {
+    /** What every response with a container loads. The list stops here; one container uses pageRelations(). */
+    public const RELATIONS = [
+        'region', 'plan', 'workspace.plan', 'openMove.from', 'openMove.to', 'waitingDomains',
+    ];
+
+    /**
+     * What the container page needs from any answer: the domains too, or server_url falls back to the built-in URL.
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function pageRelations(): array
+    {
+        return [
+            ...self::RELATIONS,
+            'domains' => fn ($query) => $query->orderBy('kind')->orderBy('created_at'),
+            'domains.container.region',
+        ];
+    }
+
     public function toArray(Request $request): array
     {
         return [
@@ -35,6 +55,11 @@ class ContainerResource extends JsonResource
             'gtm_container_id' => $this->gtm_container_id,
             'web_gtm_id' => $this->web_gtm_id,
             'gtm_serving_path' => $this->gtm_serving_path,
+            'geo_headers' => (bool) $this->geo_headers,
+            'geo_headers_available' => (bool) config('platform.geo_headers'),
+            'can_resume' => $this->status === ContainerStatus::Paused && $this->resource->resumeBlocked() === null,
+            'resume_blocked' => $this->resource->resumeBlocked(),
+            'move' => $this->openMove ? new ContainerMoveResource($this->openMove->setRelation('container', $this->resource->withoutRelation('openMove'))) : null,
             'builtin_url' => self::publicUrl($this->builtinHost()),
             // What to enter in GTM as the server container URL: an active custom domain, else the built-in URL.
             'server_url' => self::publicUrl(

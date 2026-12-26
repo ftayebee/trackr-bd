@@ -189,6 +189,7 @@ class SettingsTest extends TestCase
 
     public function test_new_container_uses_default_plan_and_region_settings(): void
     {
+        $this->activateRegions('usw');
         Settings::set(['defaults.plan' => 'pro', 'defaults.region' => 'usw'], $this->platformAdmin());
         [$ada, $ws] = $this->userWithWorkspace();
 

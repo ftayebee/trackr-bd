@@ -143,7 +143,7 @@ class CustomersAdminTest extends TestCase
         $ws->forceFill(['suspended_at' => now(), 'suspended_reason' => 'Unpaid'])->save();
 
         $this->actingAs($ada);
-        $this->postJson("/api/v1/workspaces/{$ws->id}/containers", ['name' => 'x', 'region' => 'eu'])
+        $this->postJson("/api/v1/workspaces/{$ws->id}/containers", ['name' => 'x', 'region' => 'global'])
             ->assertForbidden()->assertJsonPath('error', 'workspace_suspended')
             ->assertJsonPath('message', 'This workspace is suspended: Unpaid');
         $this->patchJson("/api/v1/containers/{$container->id}", ['name' => 'Renamed'])->assertForbidden();

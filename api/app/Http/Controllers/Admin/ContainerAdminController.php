@@ -5,19 +5,23 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\ContainerStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\AdminContainerResource;
+use App\Http\Resources\ContainerResource;
 use App\Jobs\DeprovisionContainerJob;
 use App\Models\Container;
+use App\Models\ContainerMove;
+use App\Services\ContainerMover;
 use App\Services\DomainLimits;
 use App\Services\Gateway\GatewayRoutes;
 use App\Support\AdminAudit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ContainerAdminController extends Controller
 {
     public function index(Request $request)
     {
         $containers = Container::query()
-            ->with(['workspace.plan', 'region', 'plan'])
+            ->with(ContainerResource::RELATIONS)
             ->withCount('domains')
             ->when($request->string('q')->trim()->value(), fn ($query, string $q) => $query->where(
                 fn ($w) => $w->where('public_id', $q)->orWhere('name', 'like', "%{$q}%")->orWhere('gtm_container_id', $q)
@@ -41,25 +45,31 @@ class ContainerAdminController extends Controller
     {
         $this->transition($container, [ContainerStatus::Running, ContainerStatus::Error, ContainerStatus::Provisioning]);
         $container->forceFill(['status' => ContainerStatus::Paused])->save();
-        AdminAudit::record('container.paused', $container, $container->workspace);
+        AdminAudit::record('container.paused', $container, $container->workspace, ['name' => $container->name]);
 
         return $this->resource($container);
     }
 
-    public function resume(Container $container)
+    /** Unlike a customer, an admin may resume while a region move still waits for DNS. */
+    public function resume(Container $container, ContainerMover $mover)
     {
-        $this->transition($container, [ContainerStatus::Paused, ContainerStatus::Disabled]);
-        if ($container->workspace->suspended_at) {
-            return response()->json([
-                'error' => 'workspace_suspended',
-                'message' => 'This customer is suspended. Unsuspend the customer to bring its containers back.',
-            ], 409);
-        }
-        $container->forceFill([
-            'status' => $container->gtm_config ? ContainerStatus::Provisioning : ContainerStatus::AwaitingConfig,
-            'status_reason' => null,
-        ])->save();
-        AdminAudit::record('container.resumed', $container, $container->workspace);
+        DB::transaction(function () use ($container, $mover) {
+            $locked = $container->lockFresh();
+            $this->transition($locked, [ContainerStatus::Paused, ContainerStatus::Disabled]);
+            if ($locked->workspace->suspended_at) {
+                $this->conflict('workspace_suspended', 'This customer is suspended. Unsuspend the customer to bring its containers back.');
+            }
+            $mover->settle($locked->id);
+            if ($locked->openMove?->isInFlight()) {
+                $this->conflict('move_in_progress', ContainerMove::IN_PROGRESS);
+            }
+            // The observer closes a failed move and starts the deploy.
+            $locked->forceFill([
+                'status' => $locked->gtm_config ? ContainerStatus::Provisioning : ContainerStatus::AwaitingConfig,
+                'status_reason' => null,
+            ])->save();
+            AdminAudit::record('container.resumed', $locked, $locked->workspace, ['name' => $locked->name]);
+        });
 
         return $this->resource($container);
     }
@@ -116,15 +126,17 @@ class ContainerAdminController extends Controller
     private function transition(Container $container, array $from): void
     {
         if (! in_array($container->status, $from, true)) {
-            abort(response()->json([
-                'error' => 'invalid_transition',
-                'message' => "This can't be done while the container is {$container->status->value}.",
-            ], 409));
+            $this->conflict('invalid_transition', "This can't be done while the container is {$container->status->value}.");
         }
+    }
+
+    private function conflict(string $error, string $message): never
+    {
+        abort(response()->json(['error' => $error, 'message' => $message], 409));
     }
 
     private function resource(Container $container): AdminContainerResource
     {
-        return new AdminContainerResource($container->refresh()->load(['workspace.plan', 'workspace.compedPlan', 'region', 'plan', 'domains']));
+        return new AdminContainerResource($container->refresh()->load([...ContainerResource::RELATIONS, 'workspace.compedPlan', 'domains']));
     }
 }

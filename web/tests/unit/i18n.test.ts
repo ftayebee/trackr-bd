@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { faqItems, FAQ_IDS } from '~/data/landing/faq'
 import { COMPARE, compareCellText } from '~/data/landing/compare'
 import { NAV } from '~/data/landing/nav'
-import { flatten, LOCALES, makeT, MESSAGES } from '../messages'
+import { flatten, LOCALES, type Locale, makeT, MESSAGES } from '../messages'
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort()
 
@@ -44,6 +44,31 @@ describe('locale messages', () => {
     const t = makeT(locale)
     expect(faqItems(t).map(f => f.id)).toEqual([...FAQ_IDS])
     for (const row of COMPARE.rows) for (const cell of row.cells) expect(compareCellText(t, cell)).toBeTruthy()
+  })
+})
+
+describe('one region, Asia', () => {
+  const matches = (locale: Locale, phrase: RegExp) => flatten(MESSAGES[locale]).filter(([, v]) => phrase.test(v)).map(([k]) => k)
+
+  it.each(LOCALES)('%s offers no choice of region', (locale) => {
+    expect(matches(locale, /\bGlobal\b|গ্লোবাল|(pick|choose|select) (a|your|the) region|region per container|all (of them|regions) run|রিজিয়ন.{0,20}(বেছে|বাছাই)|সব রিজিয়ন/i)).toEqual([])
+  })
+
+  it.each(LOCALES)('%s names a retired region only in the FAQ on old addresses', (locale) => {
+    expect(matches(locale, /Europe|\bUS (West|East|address)|Falkenstein|Hillsboro|Ashburn|ইউরোপ|যুক্তরাষ্ট্র|US ঠিকানা/i)).toEqual(['faq.items.region.a'])
+  })
+
+  it.each(LOCALES)('%s does not say that hosting is in Bangladesh', (locale) => {
+    expect(matches(locale, /\b(run|runs|running|host|hosted|hosting|servers?|data cent(er|re)s?|located) (from|in) (Dhaka|Bangladesh)|(বাংলাদেশ|ঢাকা) থেকে (পরিচালিত|চলে|হোস্ট)|(বাংলাদেশে|ঢাকায়) (হোস্ট|থাকা|চলে|অবস্থিত)/i)).toEqual([])
+  })
+
+  it.each(LOCALES)('%s names Asia and Bangladesh in the Security section and the FAQ', (locale) => {
+    const t = makeT(locale)
+    const faq = faqItems(t).find(f => f.id === 'region')!.a
+    for (const text of [`${t('security.regionTitle')} ${t('security.regionNote')}`, faq]) {
+      expect(text).toContain('Asia')
+      expect(text).toMatch(/Bangladesh|বাংলাদেশ/)
+    }
   })
 })
 

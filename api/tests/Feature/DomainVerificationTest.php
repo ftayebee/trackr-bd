@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ContainerStatus;
 use App\Enums\DomainStatus;
 use App\Models\AuditLog;
 use App\Models\Domain;
 use App\Notifications\DomainStatusChanged;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DomainVerificationTest extends TestCase
@@ -39,6 +41,34 @@ class DomainVerificationTest extends TestCase
 
         $this->assertDatabaseCount('domain_checks', 2);
         Notification::assertSentTo($user, DomainStatusChanged::class);
+    }
+
+    /** @return array<string, array{0: ContainerStatus, 1: string}> */
+    public static function activeMailWording(): array
+    {
+        $soon = 'It will receive tracking requests once Main site is running.';
+
+        return [
+            'running' => [ContainerStatus::Running, 'Tracking requests sent to it now reach Main site.'],
+            'paused' => [ContainerStatus::Paused, 'Main site is paused, so tracking is off. It starts once you resume Main site from the Containers page.'],
+            'provisioning' => [ContainerStatus::Provisioning, $soon],
+            'awaiting config' => [ContainerStatus::AwaitingConfig, $soon],
+            'error' => [ContainerStatus::Error, $soon],
+            'disabled' => [ContainerStatus::Disabled, $soon],
+        ];
+    }
+
+    #[DataProvider('activeMailWording')]
+    public function test_the_active_mail_says_whether_tracking_reaches_the_container(ContainerStatus $status, string $sentence): void
+    {
+        [$user, $container] = $this->setUpContainer();
+        $container->forceFill(['status' => $status])->saveQuietly();
+        $domain = $container->domains()->create(['host' => 'sst.shop.com', 'kind' => 'custom', 'expected_target' => self::TARGET, 'status' => 'active']);
+
+        $mail = (new DomainStatusChanged($domain->fresh()))->toMail($user);
+
+        $this->assertSame('sst.shop.com is active', $mail->subject);
+        $this->assertSame(["Good news: sst.shop.com is verified and serving HTTPS. {$sentence}"], $mail->introLines);
     }
 
     public function test_activation_records_domain_active(): void

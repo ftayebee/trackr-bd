@@ -3,14 +3,16 @@
 #
 #   cd /opt/trackr/deploy
 #   docker compose -f docker-compose.yml -f docker-compose.runtime.yml up -d --build
+#     (NOT on a server that still runs the gateway with Traefik labels: follow
+#     "GEO headers rollout" in docs/HANDOVER.md first, or built-in hosts lose their router.)
 #   docker compose logs -f trackr-api
 #   docker compose exec trackr-api php artisan <command>
 #
 # - trackr.bd, www.trackr.bd and api.trackr.bd: Traefik terminates TLS (labels below).
 # - *.trk.trackr.bd: Traefik passes TLS through untouched to the gateway, which gets its
 #   own certificates on demand (TLS-ALPN-01) for hosts the control plane approved.
-# - Customer domains: the same, through routers Traefik reads from the gateway. Traefik
-#   needs, once, in its static configuration:
+# - Customer domains: the same. Traefik reads both kinds of router from the gateway, so the
+#   gateway has no labels. Traefik needs, once, in its static configuration:
 #     --providers.http.endpoint=http://127.0.0.1:18781/traefik
 #     --providers.http.pollInterval=5s
 #
@@ -132,6 +134,14 @@ services:
       GW_ASK_LISTEN: ":8781"
       GW_TRAEFIK_TLS_ADDRESS: 127.0.0.1:18743
       GW_TRAEFIK_SKIP_SUFFIXES: .trk.trackr.bd
+      # One router for every built-in host, which the suffix above leaves out ($$ is a
+      # literal $). It replaced this service's Docker labels: a server that still routes by
+      # those labels must follow "GEO headers rollout" in docs/HANDOVER.md first.
+      GW_TRAEFIK_STATIC_RULE: HostSNIRegexp(`^[a-z0-9-]+\.[a-z0-9-]+\.trk\.trackr\.bd$$`)
+      # GW_TRUSTED_PROXIES, GW_TRAEFIK_PROXY_PROTOCOL and GW_GEOIP_DB depend on the server:
+      # see .env.gateway.example.
+    volumes:
+      - trackr-geoip:/geoip:ro
     ports:
       - 127.0.0.1:18781:8781
       - 127.0.0.1:18743:8743
@@ -139,14 +149,6 @@ services:
       - trackr-edge
       - trackr-private
       - trackr-runtime
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=trackr-edge
-      - traefik.tcp.routers.trackr-tracking.rule=HostSNIRegexp(`^[a-z0-9-]+\.[a-z0-9-]+\.trk\.trackr\.bd$`)
-      - traefik.tcp.routers.trackr-tracking.entrypoints=websecure
-      - traefik.tcp.routers.trackr-tracking.tls.passthrough=true
-      - traefik.tcp.routers.trackr-tracking.service=trackr-gateway-tls
-      - traefik.tcp.services.trackr-gateway-tls.loadbalancer.server.port=8743
     depends_on:
       - trackr-redis
 
@@ -193,3 +195,5 @@ volumes:
   trackr-db:
   trackr-redis:
   trackr-storage:
+  # The country database (country.mmdb) for the GEO headers setting.
+  trackr-geoip:

@@ -4,8 +4,8 @@ const tabs = computed(() => (['overview', 'containers', 'domains', 'team', 'acti
 
 // The screenshots are of the English-only dashboard; their alt text and captions are per language.
 const shots = computed(() => [
-  { id: 'overview', url: 'trackr.bd/app', image: 'dashboard', height: 1118 },
-  { id: 'containers', url: 'trackr.bd/app' },
+  { id: 'overview', url: 'trackr.bd/app', image: 'dashboard', height: 1000 },
+  { id: 'containers', url: 'trackr.bd/app/containers/…' },
   { id: 'domains', url: 'trackr.bd/app/containers/…' },
   { id: 'team', url: 'trackr.bd/app/team' },
   { id: 'activity', url: 'trackr.bd/app/activity' },

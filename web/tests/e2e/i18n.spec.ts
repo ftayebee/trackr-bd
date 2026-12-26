@@ -91,7 +91,7 @@ for (const locale of LOCALES) {
     })
     const keys = flatten(MESSAGES.en).map(([k]) => k)
     expect(keys.filter(k => text.includes(k))).toEqual([])
-    // {id} is the literal placeholder in the example built-in URL (https://{id}.eu.trk.example.com).
+    // {id} is the literal placeholder in the example built-in URL (https://{id}.global.trk.example.com).
     expect(text.match(/\{(?!id\})\w+\}/g) ?? []).toEqual([])
   })
 }

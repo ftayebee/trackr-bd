@@ -5,6 +5,7 @@ namespace App\Services\Runtime;
 use App\Enums\ContainerStatus;
 use App\Jobs\WarmPreviewCertificateJob;
 use App\Models\Container;
+use App\Models\Region;
 use App\Services\Gateway\GatewayRoutes;
 use App\Services\Runtime\Docker\DockerCli;
 use App\Services\Runtime\Docker\DockerUnavailable;
@@ -49,6 +50,12 @@ class DockerProvisioner implements ContainerProvisioner
     public static function previewName(string $publicId): string
     {
         return "trackr-{$publicId}-preview";
+    }
+
+    /** The short-lived runtime that tries a container's config in another region (checkDestination). */
+    public static function checkName(string $publicId): string
+    {
+        return "trackr-{$publicId}-check";
     }
 
     public function provision(Container $container): void
@@ -145,6 +152,43 @@ class DockerProvisioner implements ContainerProvisioner
         $this->docker->removeIfExists(self::previewName($publicId));
     }
 
+    /**
+     * Boots a temporary tagging server beside the container: its own name and role, a port Docker picks (only
+     * where the API needs one), no route. The container's status, runtime and host_port are never touched.
+     */
+    public function checkDestination(Container $container, Region $destination): ?string
+    {
+        $container->loadMissing('plan');
+        $trial = (clone $container)->setRelation('region', $destination);
+        $name = self::checkName($container->public_id);
+        try {
+            $this->sweepStaleEnvFiles();
+            $this->docker->ensureNetwork(config('platform.docker.network'));
+            $this->docker->removeIfExists($name);
+            $this->start($trial, $name, config('platform.docker.image'), null, role: 'check');
+            $failure = $this->waitUntilHealthy($name, self::reach($name, (int) $this->docker->publishedPort($name)));
+
+            return $failure === null ? null : $this->explainFailure($name, $failure, (string) $container->gtm_config);
+        } catch (DockerUnavailable $e) {
+            Log::warning('Docker unavailable during a region check', ['container' => $container->public_id, 'error' => $e->getMessage()]);
+
+            return 'Docker is not reachable on this machine.';
+        } catch (RuntimeException $e) {
+            $reason = Str::limit(self::scrub($e->getMessage(), (string) $container->gtm_config), 300);
+            Log::warning('A region check did not start', ['container' => $container->public_id, 'reason' => $reason]);
+
+            return $reason ?: 'The tagging server did not start.';
+        } finally {
+            $this->safely(fn () => $this->removeCheck($container->public_id));
+        }
+    }
+
+    /** Remove a container's temporary check runtime, if there is one. */
+    public function removeCheck(string $publicId): void
+    {
+        $this->docker->removeIfExists(self::checkName($publicId));
+    }
+
     public function isSimulated(): bool
     {
         return false;
@@ -200,7 +244,7 @@ class DockerProvisioner implements ContainerProvisioner
         $port = self::previewPort($taggingPort);
         try {
             $this->docker->removeIfExists($name);
-            $this->start($container, $name, $image, $port, preview: true);
+            $this->start($container, $name, $image, $port, role: 'preview');
             $failure = $this->waitUntilHealthy($name, self::previewAddress($container->public_id, $port));
         } catch (Throwable $e) {
             $failure = $e->getMessage();
@@ -290,8 +334,13 @@ class DockerProvisioner implements ContainerProvisioner
         }
     }
 
-    private function start(Container $container, string $name, string $image, int $port, bool $preview = false): void
+    /** @param  'tagging'|'preview'|'check'  $role */
+    private function start(Container $container, string $name, string $image, ?int $port, string $role = 'tagging'): void
     {
+        // Without a fixed port Docker picks one, and none is needed where containers are reached by name.
+        $publish = $port === null && config('platform.docker.reach') === 'network'
+            ? []
+            : ['-p', config('platform.docker.bind_host').":{$port}:8080"];
         $limits = array_merge(
             config('platform.docker.limits.'.($container->plan?->code ?? 'free')) ?? config('platform.docker.limits.free'),
             config('platform.docker.resource_overrides', []),
@@ -310,13 +359,13 @@ class DockerProvisioner implements ContainerProvisioner
                 '--network', config('platform.docker.network'),
                 '--env-file', $envFile,
                 '-e', 'PORT=8080',
-                ...($preview ? ['-e', 'RUN_AS_PREVIEW_SERVER=true'] : ['-e', 'PREVIEW_SERVER_URL='.$this->previewUrl($container)]),
+                ...($role === 'preview' ? ['-e', 'RUN_AS_PREVIEW_SERVER=true'] : ['-e', 'PREVIEW_SERVER_URL='.$this->previewUrl($container)]),
                 '--memory', $limits['memory'],
                 '--cpus', $limits['cpus'],
-                '--restart', 'unless-stopped',
+                '--restart', $role === 'check' ? 'no' : 'unless-stopped',
                 '--label', "trackr.container={$container->public_id}",
-                '--label', 'trackr.role='.($preview ? 'preview' : 'tagging'),
-                '-p', config('platform.docker.bind_host').":{$port}:8080",
+                '--label', "trackr.role={$role}",
+                ...$publish,
                 $image,
             ], timeout: self::DOCKER_RUN_TIMEOUT);
         } catch (RuntimeException $e) {

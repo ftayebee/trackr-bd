@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\ContainerMoveStatus;
 use App\Enums\ContainerStatus;
 use App\Jobs\DeprovisionContainerJob;
 use App\Jobs\ProvisionContainerJob;
 use App\Models\AuditLog;
 use App\Models\Container;
+use App\Models\ContainerMove;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\DomainLimits;
@@ -44,7 +46,7 @@ class ContainersAdminTest extends TestCase
         $this->postJson("/api/v1/admin/containers/{$c->id}/pause")->assertOk()->assertJsonPath('data.status', 'paused');
 
         Queue::assertPushed(DeprovisionContainerJob::class);
-        $this->assertSame('admin', AuditLog::where('action', 'container.paused')->sole()->properties['via']);
+        $this->assertSame(['name' => 'Main site', 'via' => 'admin'], AuditLog::where('action', 'container.paused')->sole()->properties);
     }
 
     public function test_pause_from_awaiting_config_is_409(): void
@@ -66,6 +68,38 @@ class ContainersAdminTest extends TestCase
 
         Queue::assertPushed(ProvisionContainerJob::class, 1);
         $this->assertNull($c->fresh()->status_reason);
+    }
+
+    public function test_resume_is_refused_while_a_region_move_is_in_flight(): void
+    {
+        Queue::fake();
+        $c = $this->container(ContainerStatus::Paused);
+        $move = ContainerMove::factory()->for($c)->create();
+
+        foreach ([ContainerMoveStatus::Queued, ContainerMoveStatus::Checking, ContainerMoveStatus::Switching] as $status) {
+            $move->forceFill(['status' => $status])->save();
+            $this->postJson("/api/v1/admin/containers/{$c->id}/resume")->assertStatus(409)->assertJsonPath('error', 'move_in_progress');
+        }
+        $this->assertSame(ContainerStatus::Paused, $c->fresh()->status);
+
+        $move->forceFill(['status' => ContainerMoveStatus::Failed])->save();
+        $this->postJson("/api/v1/admin/containers/{$c->id}/resume")->assertOk()->assertJsonPath('data.move', null);
+        $this->assertNotNull($move->fresh()->closed_at);
+        $this->assertSame(['name' => 'Main site', 'via' => 'admin'], AuditLog::where('action', 'container.resumed')->sole()->properties);
+    }
+
+    public function test_resume_is_allowed_while_a_move_waits_for_dns(): void
+    {
+        Queue::fake();
+        $c = $this->container(ContainerStatus::Paused);
+        $move = ContainerMove::factory()->for($c)->status(ContainerMoveStatus::AwaitingDns)->create();
+        $domain = $c->domains()->create(['host' => 'sst.shop.com', 'kind' => 'custom', 'expected_target' => 'x', 'status' => 'pending_dns']);
+        $domain->forceFill(['container_move_id' => $move->id])->saveQuietly();
+
+        $this->postJson("/api/v1/admin/containers/{$c->id}/resume")->assertOk()->assertJsonPath('data.status', 'provisioning');
+
+        $this->assertSame(ContainerMoveStatus::AwaitingDns, $move->fresh()->status);
+        Queue::assertPushed(ProvisionContainerJob::class, 1);
     }
 
     public function test_resume_refused_while_customer_suspended(): void

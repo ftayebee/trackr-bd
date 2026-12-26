@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\DomainStatus;
+use App\Models\Container;
 use App\Models\Domain;
 use App\Notifications\DomainStatusChanged;
 use App\Services\Dns\DnsAnswer;
@@ -69,7 +70,11 @@ class DomainVerifier
             }
         }
 
-        DB::transaction(function () use ($domain, $checks, $status, $reason, $perResolver, $caa) {
+        $current = DB::transaction(function () use ($domain, $region, $checks, $status, $reason, $perResolver, $caa): bool {
+            // A region move changed the record this check looked for; its own checks have been restarted.
+            if (Container::withTrashed()->whereKey($domain->container_id)->lockForUpdate()->value('region_id') !== $region->id) {
+                return false;
+            }
             if ($checks) {
                 $domain->checks()->insert($checks);
             }
@@ -84,7 +89,12 @@ class DomainVerifier
                 'next_check_at' => $this->nextCheckAt($domain, $status, $attempts),
                 'verified_at' => $status === DomainStatus::DnsOk ? now() : $domain->verified_at,
             ])->save();
+
+            return true;
         });
+        if (! $current) {
+            return $domain->refresh();
+        }
 
         if ($domain->status === DomainStatus::DnsOk) {
             $domain->forceFill(['status' => DomainStatus::Issuing])->save();

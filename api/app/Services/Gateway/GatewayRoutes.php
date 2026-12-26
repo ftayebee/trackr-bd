@@ -33,6 +33,8 @@ class GatewayRoutes
                 ? DockerProvisioner::address($container->public_id, (int) $port)
                 : '',
             'role' => 'tagging',
+            // The platform switch turns the headers off everywhere without changing any container's own setting.
+            'geo_headers' => $container->geo_headers && config('platform.geo_headers'),
         ];
     }
 
@@ -47,6 +49,7 @@ class GatewayRoutes
         if ($route['upstream'] === '' || ! $previewPort) {
             return null;
         }
+        unset($route['geo_headers']); // the tagging server calls the preview host, not a visitor
 
         return [
             ...$route,

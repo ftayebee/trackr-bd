@@ -210,3 +210,12 @@ test('the register page names the plan picked on the pricing table', async ({ pa
   await page.goto('/register')
   await expect(page.getByText('Free plan, no card.')).toBeVisible()
 })
+
+test('the privacy policy says what GEO headers adds and credits the country database', async ({ page }) => {
+  await page.goto('/privacy')
+  const visitors = page.locator('li', { hasText: "Your visitors' data." })
+  await expect(visitors).toContainText("carry the visitor's IP address and browser details")
+  await expect(visitors).toContainText("we add the visitor's IP address and approximate location (country)")
+  await expect(visitors).toContainText('we do not store the IP address')
+  await expect(visitors.getByRole('link', { name: 'IP Geolocation by DB-IP' })).toHaveAttribute('href', 'https://db-ip.com')
+})

@@ -26,6 +26,10 @@ type Route struct {
 	// Role is "tagging" or "preview" (the container's GTM preview server). Preview
 	// traffic is proxied but neither counted for usage nor recorded in the request log.
 	Role string `json:"role"`
+
+	// GeoHeaders is the container's GEO headers setting: tell the tagging server the
+	// visitor's address and country (X-GEO-*). Never set on preview routes.
+	GeoHeaders bool `json:"geo_headers"`
 }
 
 // TLSAllowed reports whether the control plane approved certificates for this host.

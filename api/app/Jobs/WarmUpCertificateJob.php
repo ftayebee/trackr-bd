@@ -47,6 +47,12 @@ class WarmUpCertificateJob implements ShouldQueue
         $presented = $probe->handshake($domain->host);
         $result = $certs->get($domain->host);
 
+        // After a region move a stored certificate may date from the old address, and an active domain lets the
+        // customer resume: only a handshake now shows that HTTPS works. A failed first order is still reported below.
+        if ($domain->container_move_id !== null && ! $presented && self::servedCertificate($result)) {
+            throw new RuntimeException("{$domain->host} does not answer HTTPS yet."); // retried with backoff
+        }
+
         // gw:certs has the details when the gateway recorded an issuance; the verified
         // handshake covers a certificate served from storage with no new event.
         if ($current = self::servedCertificate($result) ?? self::servedCertificate(['current' => $presented])) {

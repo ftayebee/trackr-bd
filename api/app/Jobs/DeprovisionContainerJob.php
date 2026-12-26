@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Container;
 use App\Services\Gateway\GatewayRoutes;
 use App\Services\Runtime\ContainerProvisioner;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,6 +25,11 @@ class DeprovisionContainerJob implements ShouldQueue
 
     public function handle(ContainerProvisioner $provisioner, GatewayRoutes $routes): void
     {
+        $status = Container::query()->where('public_id', $this->publicId)->value('status');
+        if ($status !== null && ! $status->isStopped()) {
+            return; // resumed since: what runs now belongs to the new deploy
+        }
+
         $provisioner->deprovision($this->publicId);
         foreach ($this->hosts as $host) {
             $routes->forgetHost($host);

@@ -381,7 +381,9 @@ class Trackr_BD_WC_Helpers {
 		$request = apply_filters( $filter, $request, $order );
 
 		// Marked sent only when the server container accepted it: a later Processing or Completed retries otherwise.
-		if ( ! Trackr_BD_Helpers::is_webhook_delivered( Trackr_BD_Helpers::send_webhook_request( $request ) ) ) {
+		// On confirmation the browser sends no Purchase, so this webhook is the order's only one (see webhook_headers()).
+		$server_only = 'purchase' === $event && Trackr_BD_Helpers::is_purchase_on_confirmation();
+		if ( ! Trackr_BD_Helpers::is_webhook_delivered( Trackr_BD_Helpers::send_webhook_request( $request, $server_only ) ) ) {
 			return false;
 		}
 

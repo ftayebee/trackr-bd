@@ -208,7 +208,7 @@ const err = (k: string) => errors.value[k]
           Show the banner on every customer's dashboard
         </label>
         <UiField id="s-maint" class="mt-4" label="Message" :error="err('maintenance.message')">
-          <textarea id="s-maint" v-model="data.maintenance.message" rows="2" class="input mt-1.5 w-full" placeholder="Planned maintenance on the EU region, 02:00–02:30 UTC." />
+          <textarea id="s-maint" v-model="data.maintenance.message" rows="2" class="input mt-1.5 w-full" placeholder="Planned maintenance, 02:00–02:30 UTC." />
         </UiField>
         <button class="btn-ghost mt-4" :disabled="saving === 'maintenance'" @click="save('maintenance', { maintenance: data.maintenance })">Save banner</button>
       </section>

@@ -9,6 +9,7 @@ package edge
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"net/http"
@@ -26,9 +27,34 @@ type TraefikOptions struct {
 	EntryPoint string   // e.g. "websecure"
 	Address    string   // the gateway's TLS listener as Traefik reaches it, e.g. "127.0.0.1:18743"
 	Skip       []string // host suffixes routed by a static rule already (e.g. ".trk.trackr.bd")
+
+	// ProxyProtocol makes Traefik send the visitor's address in a PROXY v2 header. The
+	// gateway must already trust Traefik as a peer, or it refuses every connection.
+	ProxyProtocol bool
+	// StaticRule, when set, is the rule of one more router, for the built-in hosts that
+	// Skip leaves out. See CheckStaticRule.
+	StaticRule string
 }
 
-const serviceName = "trackr-gateway-tls"
+const (
+	serviceName      = "trackr-gateway-tls"
+	transportName    = "trackr-proxy"
+	staticRouterName = "trackr-static"
+)
+
+// CheckStaticRule validates GW_TRAEFIK_STATIC_RULE. Empty means no static router.
+func CheckStaticRule(rule string) error {
+	if rule == "" {
+		return nil
+	}
+	if !strings.HasPrefix(rule, "HostSNI") {
+		return errors.New("GW_TRAEFIK_STATIC_RULE must start with HostSNI (a Traefik TCP rule)")
+	}
+	if strings.ContainsAny(rule, "\r\n") {
+		return errors.New("GW_TRAEFIK_STATIC_RULE must be a single line")
+	}
+	return nil
+}
 
 // TraefikHandler serves Traefik's dynamic configuration (JSON). Until the route map is
 // loaded it answers 503, so Traefik keeps its previous configuration instead of
@@ -46,22 +72,34 @@ func TraefikHandler(h Hosts, opt TraefikOptions) http.Handler {
 
 // TraefikConfig builds the configuration for the given hosts.
 func TraefikConfig(hosts []string, opt TraefikOptions) map[string]any {
-	routers := map[string]any{}
-	for _, host := range hosts {
-		if skipped(host, opt.Skip) || !validHost(host) {
-			continue
-		}
-		routers[routerName(host)] = map[string]any{
-			"rule":        fmt.Sprintf("HostSNI(`%s`)", host),
+	router := func(rule string) map[string]any {
+		return map[string]any{
+			"rule":        rule,
 			"entryPoints": []string{opt.EntryPoint},
 			"service":     serviceName,
 			"tls":         map[string]any{"passthrough": true},
 		}
 	}
+	routers := map[string]any{}
+	for _, host := range hosts {
+		if skipped(host, opt.Skip) || !validHost(host) {
+			continue
+		}
+		routers[routerName(host)] = router(fmt.Sprintf("HostSNI(`%s`)", host))
+	}
+	if opt.StaticRule != "" {
+		routers[staticRouterName] = router(opt.StaticRule)
+	}
+
+	balancer := map[string]any{"servers": []map[string]string{{"address": opt.Address}}}
 	tcp := map[string]any{
-		"services": map[string]any{serviceName: map[string]any{
-			"loadBalancer": map[string]any{"servers": []map[string]string{{"address": opt.Address}}},
-		}},
+		"services": map[string]any{serviceName: map[string]any{"loadBalancer": balancer}},
+	}
+	if opt.ProxyProtocol {
+		balancer["serversTransport"] = transportName
+		tcp["serversTransports"] = map[string]any{
+			transportName: map[string]any{"proxyProtocol": map[string]any{"version": 2}},
+		}
 	}
 	// Traefik rejects an empty "routers" object ("cannot be a standalone element").
 	if len(routers) > 0 {

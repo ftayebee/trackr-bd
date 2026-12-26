@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\ContainerController;
+use App\Http\Controllers\Api\ContainerLifecycleController;
 use App\Http\Controllers\Api\CustomerInviteController;
 use App\Http\Controllers\Api\DomainController;
 use App\Http\Controllers\Api\InvitationController;
@@ -66,6 +67,11 @@ Route::prefix('v1')->group(function () {
         Route::delete('containers/{container}', [ContainerController::class, 'destroy'])->middleware('not_suspended');
         Route::put('containers/{container}/config', [ContainerController::class, 'updateConfig'])->middleware('not_suspended');
         Route::put('containers/{container}/web-gtm', [ContainerController::class, 'updateWebGtm'])->middleware('not_suspended');
+        Route::put('containers/{container}/geo-headers', [ContainerController::class, 'updateGeoHeaders'])->middleware('not_suspended');
+        Route::post('containers/{container}/pause', [ContainerLifecycleController::class, 'pause'])->middleware('not_suspended');
+        Route::post('containers/{container}/resume', [ContainerLifecycleController::class, 'resume'])->middleware('not_suspended');
+        Route::get('containers/{container}/region-options', [ContainerLifecycleController::class, 'regionOptions']);
+        Route::post('containers/{container}/region', [ContainerLifecycleController::class, 'changeRegion'])->middleware(['throttle:6,1,region', 'not_suspended']);
         Route::patch('containers/{container}/setup', [ContainerController::class, 'setup']);
         Route::post('containers/{container}/api-key', [ContainerController::class, 'rotateApiKey'])->middleware('not_suspended');
         Route::get('containers/{container}/requests', [RequestLogController::class, 'index'])->middleware('throttle:60,1');

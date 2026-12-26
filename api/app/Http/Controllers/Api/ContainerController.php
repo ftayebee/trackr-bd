@@ -12,8 +12,11 @@ use App\Models\Container;
 use App\Models\Workspace;
 use App\Support\GtmConfig;
 use Closure;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ContainerController extends Controller
 {
@@ -22,7 +25,7 @@ class ContainerController extends Controller
         $this->authorize('view', $workspace);
 
         return ContainerResource::collection(
-            $workspace->containers()->with(['region', 'plan', 'workspace.plan'])->withCount(['domains' => fn ($q) => $q->where('kind', 'custom')])->latest()->get()
+            $workspace->containers()->with(ContainerResource::RELATIONS)->withCount(['domains' => fn ($q) => $q->where('kind', 'custom')])->latest()->get()
         );
     }
 
@@ -60,7 +63,7 @@ class ContainerController extends Controller
             AuditLog::record('container.config_set', $container, $workspace, ['gtm_container_id' => $container->fresh()->gtm_container_id]);
         }
 
-        return (new ContainerResource($container->fresh()->load(['region', 'plan', 'workspace.plan', 'domains.container.region'])))
+        return (new ContainerResource($container->fresh()->load(ContainerResource::pageRelations())))
             ->additional(['api_key' => $apiKey])
             ->response()->setStatusCode(201);
     }
@@ -69,7 +72,7 @@ class ContainerController extends Controller
     {
         $this->authorize('view', $container);
 
-        return new ContainerResource($container->load(['region', 'plan', 'workspace.plan', 'domains' => fn ($q) => $q->orderBy('kind')->orderBy('created_at'), 'domains.container.region']));
+        return new ContainerResource($container->load(ContainerResource::pageRelations()));
     }
 
     public function update(Request $request, Container $container)
@@ -79,7 +82,7 @@ class ContainerController extends Controller
         $container->update($data);
         AuditLog::record('container.renamed', $container, $container->workspace, $data);
 
-        return new ContainerResource($container->load(['region', 'plan', 'workspace.plan']));
+        return new ContainerResource($container->load(ContainerResource::pageRelations()));
     }
 
     /** Setup checklist steps the customer ticks themselves; the others tick from container state. */
@@ -94,7 +97,7 @@ class ContainerController extends Controller
         ]);
         $container->forceFill(['setup_progress' => [...($container->setup_progress ?? []), $data['step'] => (bool) $data['done']]])->save();
 
-        return new ContainerResource($container->load(['region', 'plan', 'workspace.plan']));
+        return new ContainerResource($container->load(ContainerResource::pageRelations()));
     }
 
     /** The web container the install snippet is for. Shown on the dashboard only: the runtime never uses it. */
@@ -112,23 +115,39 @@ class ContainerController extends Controller
         $container->forceFill(['web_gtm_id' => $data['web_gtm_id'], 'gtm_serving_path' => $data['gtm_serving_path'] ?? null])->save();
         AuditLog::record('container.web_gtm_saved', $container, $container->workspace, ['web_gtm_id' => $container->web_gtm_id]);
 
-        return new ContainerResource($container->load(['region', 'plan', 'workspace.plan']));
+        return new ContainerResource($container->load(ContainerResource::pageRelations()));
+    }
+
+    /** Whether the gateway adds the visitor's IP address and country (X-GEO-*) for this container's tagging server. */
+    public function updateGeoHeaders(Request $request, Container $container)
+    {
+        $this->authorize('update', $container);
+        $enabled = (bool) $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
+        if ($enabled && ! config('platform.geo_headers')) {
+            throw ValidationException::withMessages(['enabled' => 'GEO headers are not available yet.']);
+        }
+        $container->forceFill(['geo_headers' => $enabled])->save(); // the observer publishes the routes
+        if ($container->wasChanged('geo_headers')) {
+            AuditLog::record($enabled ? 'container.geo_headers_enabled' : 'container.geo_headers_disabled', $container, $container->workspace, ['name' => $container->name]);
+        }
+
+        return new ContainerResource($container->load(ContainerResource::pageRelations()));
     }
 
     public function updateConfig(Request $request, Container $container)
     {
         $this->authorize('update', $container);
-        abort_if($container->status === ContainerStatus::Disabled, 409, 'This container has been disabled by the platform. Contact support to re-enable it.');
+        $this->refuseDisabled($container);
         // Created before verifying so it could be paid for: it goes live once paid, or once verified.
-        if ($request->user()->needsVerification() && $container->plan?->code === 'free') {
-            return response()->json(['message' => 'Pay for your plan, or verify your email address, to put this container live.', 'code' => 'email_unverified'], 403);
+        if (! $request->user()->mayPutLive($container)) {
+            return self::unverified();
         }
         $data = $request->validate(['gtm_config' => ['required', 'string', 'max:2000', $this->configRule()]]);
 
-        $this->applyConfig($container, $data['gtm_config']);
+        $container = $this->applyConfig($container, $data['gtm_config']);
         AuditLog::record('container.config_updated', $container, $container->workspace, ['gtm_container_id' => $container->gtm_container_id]);
 
-        return new ContainerResource($container->fresh()->load(['region', 'plan', 'workspace.plan']));
+        return new ContainerResource($container->refresh()->load(ContainerResource::pageRelations()));
     }
 
     public function rotateApiKey(Container $container)
@@ -153,20 +172,39 @@ class ContainerController extends Controller
         return response()->noContent();
     }
 
-    private function applyConfig(Container $container, string $raw): void
+    /** The answer when User::mayPutLive() says no. */
+    public static function unverified(): JsonResponse
+    {
+        return response()->json(['message' => 'Pay for your plan, or verify your email address, to put this container live.', 'code' => 'email_unverified'], 403);
+    }
+
+    private function refuseDisabled(Container $container): void
+    {
+        abort_if($container->status === ContainerStatus::Disabled, 409, 'This container has been disabled by the platform. Contact support to re-enable it.');
+    }
+
+    /** Decides on the locked row: a pause or disable that came in after the request read it is not undone. */
+    private function applyConfig(Container $container, string $raw): Container
     {
         $config = GtmConfig::parse($raw);
-        $container->forceFill(['gtm_config' => $config->raw, 'gtm_container_id' => $config->containerId]);
 
-        // A paused container keeps the new config and deploys it when resumed.
-        if ($container->status === ContainerStatus::Paused) {
-            $container->save();
+        return DB::transaction(function () use ($container, $config): Container {
+            $locked = $container->lockFresh();
+            $this->refuseDisabled($locked);
+            $locked->forceFill(['gtm_config' => $config->raw, 'gtm_container_id' => $config->containerId]);
 
-            return;
-        }
+            // A paused container keeps the new config and deploys it when resumed.
+            if ($locked->status === ContainerStatus::Paused) {
+                $locked->save();
 
-        $container->forceFill(['status' => ContainerStatus::Provisioning, 'status_reason' => null])->save();
-        ProvisionContainerJob::dispatch($container);
+                return $locked;
+            }
+
+            $locked->forceFill(['status' => ContainerStatus::Provisioning, 'status_reason' => null])->save();
+            ProvisionContainerJob::dispatch($locked)->afterCommit();
+
+            return $locked;
+        });
     }
 
     private function configRule(): Closure

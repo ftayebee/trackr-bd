@@ -61,6 +61,23 @@ class Domain extends Model
         return $this->kind === 'builtin';
     }
 
+    /**
+     * The one record this domain needs in a region: its own type, or a CNAME where the region has no IPv4.
+     *
+     * @return array{type: string, name: string, value: string}
+     */
+    public function recordIn(Region $region): array
+    {
+        return $this->record_type === 'a' && $region->ipv4
+            ? ['type' => 'A', 'name' => $this->host, 'value' => $region->ipv4]
+            : ['type' => 'CNAME', 'name' => $this->host, 'value' => $region->ingress_host];
+    }
+
+    public function needsDnsChange(Region $from, Region $to): bool
+    {
+        return $this->recordIn($from) !== $this->recordIn($to);
+    }
+
     /** The DNS records the customer must create, CNAME first, A as the alternative. */
     public function requiredRecords(): array
     {

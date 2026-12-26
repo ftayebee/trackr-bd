@@ -20,6 +20,8 @@ import (
 	"trackr/gateway/internal/ask"
 	"trackr/gateway/internal/edge"
 	"trackr/gateway/internal/events"
+	"trackr/gateway/internal/geo"
+	"trackr/gateway/internal/ingress"
 	"trackr/gateway/internal/logx"
 	"trackr/gateway/internal/proxy"
 	"trackr/gateway/internal/reqlog"
@@ -47,6 +49,15 @@ func run(log *slog.Logger) error {
 	resync, err := time.ParseDuration(env("GW_RESYNC_INTERVAL", "60s"))
 	if err != nil || resync <= 0 {
 		return errors.New("GW_RESYNC_INTERVAL must be a positive duration, e.g. 60s")
+	}
+	// Peers allowed to say, in a PROXY protocol header, who the visitor is.
+	trusted, err := ingress.ParseTrusted(os.Getenv("GW_TRUSTED_PROXIES"))
+	if err != nil {
+		return err
+	}
+	traefik, err := traefikOptions(len(trusted) > 0, log)
+	if err != nil {
+		return err
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -103,7 +114,13 @@ func run(log *slog.Logger) error {
 	}()
 	defer func() { reqLogStop(); <-reqLogDone }()
 
-	handler := proxy.NewWithOptions(table, log, proxy.Options{Counter: meter, Events: eventCounts, Recorder: reqLog})
+	opts := proxy.Options{Counter: meter, Events: eventCounts, Recorder: reqLog}
+	if path := os.Getenv("GW_GEOIP_DB"); path != "" {
+		locations := geo.Open(path, log)
+		go locations.Run(ctx, geo.CheckEvery)
+		opts.Locations = locations
+	}
+	handler := proxy.NewWithOptions(table, log, opts)
 	httpHandler := handler
 	var servers []*http.Server
 	errc := make(chan error, 3) // http, tls and ask servers
@@ -123,15 +140,19 @@ func run(log *slog.Logger) error {
 		httpHandler = mgr.HTTPHandler(handler)
 
 		tlsListen := env("GW_TLS_LISTEN", ":8743")
+		tlsLn, err := ingress.Listen(tlsListen, trusted, log)
+		if err != nil {
+			return err
+		}
 		tlsSrv := &http.Server{
-			Addr:              tlsListen,
 			Handler:           handler,
+			ErrorLog:          ingress.ErrorLog(log),
 			TLSConfig:         mgr.TLSConfig(),
 			ReadHeaderTimeout: 10 * time.Second,
 			IdleTimeout:       120 * time.Second,
 		}
 		servers = append(servers, tlsSrv)
-		go func() { errc <- tlsSrv.ListenAndServeTLS("", "") }()
+		go func() { errc <- tlsSrv.ServeTLS(tlsLn, "", "") }()
 		log.Info("gateway listening (tls)", "addr", tlsListen, "acme", dir)
 	}
 	go syncer.Run(ctx)
@@ -144,12 +165,8 @@ func run(log *slog.Logger) error {
 	if askListen := os.Getenv("GW_ASK_LISTEN"); askListen != "" {
 		mux := http.NewServeMux()
 		mux.Handle("/", ask.Handler(table))
-		if addr := os.Getenv("GW_TRAEFIK_TLS_ADDRESS"); addr != "" {
-			mux.Handle("/traefik", edge.TraefikHandler(table, edge.TraefikOptions{
-				EntryPoint: env("GW_TRAEFIK_ENTRYPOINT", "websecure"),
-				Address:    addr,
-				Skip:       strings.Split(os.Getenv("GW_TRAEFIK_SKIP_SUFFIXES"), ","),
-			}))
+		if traefik.Address != "" {
+			mux.Handle("/traefik", edge.TraefikHandler(table, traefik))
 		}
 		askSrv := &http.Server{
 			Addr:              askListen,
@@ -161,14 +178,18 @@ func run(log *slog.Logger) error {
 		log.Info("gateway listening (tls ask)", "addr", askListen)
 	}
 
+	ln, err := ingress.Listen(listen, trusted, log)
+	if err != nil {
+		return err
+	}
 	srv := &http.Server{
-		Addr:              listen,
 		Handler:           httpHandler,
+		ErrorLog:          ingress.ErrorLog(log),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
 	servers = append(servers, srv)
-	go func() { errc <- srv.ListenAndServe() }()
+	go func() { errc <- srv.Serve(ln) }()
 	log.Info("gateway listening", "addr", listen, "hosts", table.Len())
 
 	select {
@@ -184,6 +205,23 @@ func run(log *slog.Logger) error {
 		errs = append(errs, s.Shutdown(shutdownCtx))
 	}
 	return errors.Join(errs...)
+}
+
+// traefikOptions reads the GW_TRAEFIK_* variables.
+func traefikOptions(trustsProxies bool, log *slog.Logger) (edge.TraefikOptions, error) {
+	opt := edge.TraefikOptions{
+		EntryPoint:    env("GW_TRAEFIK_ENTRYPOINT", "websecure"),
+		Address:       os.Getenv("GW_TRAEFIK_TLS_ADDRESS"),
+		Skip:          strings.Split(os.Getenv("GW_TRAEFIK_SKIP_SUFFIXES"), ","),
+		ProxyProtocol: os.Getenv("GW_TRAEFIK_PROXY_PROTOCOL") == "1",
+		StaticRule:    os.Getenv("GW_TRAEFIK_STATIC_RULE"),
+	}
+	if opt.ProxyProtocol && !trustsProxies {
+		// Without PROXY support on the listeners every tracking connection would fail.
+		log.Error("GW_TRAEFIK_PROXY_PROTOCOL ignored: GW_TRUSTED_PROXIES is empty")
+		opt.ProxyProtocol = false
+	}
+	return opt, edge.CheckStaticRule(opt.StaticRule)
 }
 
 func newTLSManager(rdb *redis.Client, table *routes.Table, log *slog.Logger, directory string) (*tlsmgr.Manager, error) {

@@ -5,7 +5,7 @@
 export const HERO_RECORD = {
   host: 'data.example.com',
   type: 'CNAME',
-  target: 'eu.trk.example.com',
+  target: 'global.trk.example.com',
 } as const
 
 /** Vendors in the hero scene. Names stay as they are in every language; null is "Any HTTP API" (hero.scene.otherApi, short enough for the scene's right edge). */

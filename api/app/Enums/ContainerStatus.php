@@ -10,4 +10,10 @@ enum ContainerStatus: string
     case Paused = 'paused';
     case Disabled = 'disabled';
     case Error = 'error';
+
+    /** Taken down on purpose: only a resume may start it again. */
+    public function isStopped(): bool
+    {
+        return in_array($this, [self::Paused, self::Disabled], true);
+    }
 }

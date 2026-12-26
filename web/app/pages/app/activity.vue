@@ -34,6 +34,13 @@ const labels: Record<string, string> = {
   'container.config_updated': 'updated the GTM config',
   'container.api_key_rotated': 'rotated a container API key',
   'container.deleted': 'deleted container',
+  'container.paused': 'paused container',
+  'container.resumed': 'resumed container',
+  'container.region_change_started': 'started moving container',
+  'container.region_changed': 'moved container',
+  'container.region_change_failed': 'could not move container',
+  'container.geo_headers_enabled': 'turned on GEO headers for',
+  'container.geo_headers_disabled': 'turned off GEO headers for',
   'domain.added': 'added domain',
   'domain.removed': 'removed domain',
   // Logged by the system: read as "System confirmed HTTPS for verified domain data.shop.com".
@@ -43,7 +50,10 @@ const labels: Record<string, string> = {
 }
 function detail(e: AuditEntry) {
   const p = e.properties ?? {}
-  return p.host ?? p.email ?? p.name ?? p.gtm_container_id ?? (p.to ? `${p.from} → ${p.to}` : p.role ?? '')
+  const change = p.to ? `${p.from} → ${p.to}` : ''
+  // A region change names its container and both regions: "Main shop (eu → global)".
+  if (p.name && change) return `${p.name} (${change})`
+  return p.host ?? p.email ?? p.name ?? p.gtm_container_id ?? (change || (p.role ?? ''))
 }
 </script>
 

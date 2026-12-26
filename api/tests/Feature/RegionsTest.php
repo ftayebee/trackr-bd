@@ -11,12 +11,14 @@ class RegionsTest extends TestCase
 {
     public function test_global_is_listed_first(): void
     {
+        $this->activateRegions('eu', 'use', 'usw');
+
         $res = $this->getJson('/api/v1/regions')->assertOk();
 
         $res->assertJsonCount(4, 'data')
             ->assertJsonPath('data.0.code', 'global')
-            ->assertJsonPath('data.0.name', 'Global')
-            ->assertJsonPath('data.0.location', 'Worldwide');
+            ->assertJsonPath('data.0.name', 'Asia')
+            ->assertJsonPath('data.0.location', 'Asia');
         $this->assertSame(['global', 'eu', 'use', 'usw'], array_column($res->json('data'), 'code'));
     }
 
@@ -34,6 +36,7 @@ class RegionsTest extends TestCase
 
     public function test_migration_moves_stored_eu_default_to_global(): void
     {
+        $this->activateRegions('eu');
         Settings::set(['defaults.region' => 'eu'], $this->platformAdmin());
 
         $this->runDefaultRegionMigration();
@@ -43,6 +46,7 @@ class RegionsTest extends TestCase
 
     public function test_migration_keeps_a_deliberate_choice(): void
     {
+        $this->activateRegions('usw');
         Settings::set(['defaults.region' => 'usw'], $this->platformAdmin());
 
         $this->runDefaultRegionMigration();
@@ -53,6 +57,7 @@ class RegionsTest extends TestCase
     public function test_migration_adds_global_when_the_catalog_was_not_reseeded(): void
     {
         Region::where('code', 'global')->delete();
+        $this->activateRegions('eu');
         Settings::set(['defaults.region' => 'eu'], $this->platformAdmin());
 
         $this->runDefaultRegionMigration();

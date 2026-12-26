@@ -2,7 +2,7 @@
 
 Read this first if you are picking up Trackr (trackr.bd) in a new session or from another account. For the project as a whole, see the [README](../README.md). Design notes for each feature are in [`docs/superpowers/specs/`](superpowers/specs/).
 
-Last updated: 2026-12-20 (homepage and plugin 1.0.1 deploy).
+Last updated: 2026-12-27 (GEO headers rollout steps added; not deployed).
 
 ## The project in one paragraph
 
@@ -160,6 +160,140 @@ Commits `9340380` (plugin 1.0.1), `5cfb2ff` (WordPress.org listing assets) and `
 **Screenshots in local dev:** `NuxtPicture` images (`/_ipx/...`) return 404 under `nuxi dev`, because the `ipxStatic` provider only serves images prerendered by `nuxi build`. This also affects the existing product-tour screenshots. The images work in production. Check them with a build: `find .output/public/_ipx -name 'wp-plugin*'`.
 
 **Checked:** 150 unit tests pass and `nuxi build` succeeds. On the live site the new sections are in the HTML, the zip is 1.0.1 (`application/zip`), the screenshot loads, the API is healthy, and a 375px phone measures 375 at scale 1. The Playwright e2e suite was not run: its browser isn't installed on the dev machine (`npx playwright install chromium-headless-shell` would fix that). Section order and heading numbers were checked by hand instead.
+
+## One region, Asia (in the ordinary release, 2026-12-27)
+
+The ordinary release (API, dashboard, queue, scheduler; no gateway step needed) carries a data migration, `single_asia_region`: the `global` region is renamed to Asia and `eu`, `usw` and `use` become inactive, with the location `Asia`. Codes, hosts and DNS names do not change, so every live container and custom domain keeps its address. `down()` restores the old names and flags.
+
+- Start `trackr-api` first and wait until it is healthy (it runs the migrations), then `trackr-queue trackr-scheduler`, then `trackr-web`: the workers must not start before `container_moves` exists.
+- Check afterwards: `curl -s https://api.trackr.bd/api/v1/regions` lists only Asia; one container in `eu` and one in `use` still answer on their built-in address (`/healthy`); a custom domain in a retired region still loads `gtm.js`.
+- Containers in the retired regions show "Europe (retired region)" and get "Change region" in their row menu while paused. A move to Asia changes the built-in address and each custom domain's CNAME target; the customer can go back while the DNS change is pending.
+
+## GEO headers rollout (not deployed yet)
+
+The gateway can tell server GTM the visitor's country and IP address (`X-GEO-Country`, `X-GEO-Country-Name` and `X-GEO-Ipaddress`, the names Stape's GEO Headers uses), but only once Traefik passes it the visitor's address with the PROXY protocol. This changes how all tracking traffic arrives, so it goes live in five steps. Design: [`2026-12-26-visitor-country-and-container-actions-design.md`](superpowers/specs/2026-12-26-visitor-country-and-container-actions-design.md).
+
+**Do not apply the new `docker-compose.yml` to the gateway in one go.** It is the end state: it has no Traefik labels on `trackr-gateway`. Steps 1 and 2 change only `.env.gateway` and run the gateway from a copy of the old compose file, with the labels still there. Until step 3 is done, never run `up -d` without service names. The usual deploy of `trackr-api trackr-web trackr-queue trackr-scheduler` is safe.
+
+On the server, before the first step. The old compose file is taken from git by commit, not copied from the working tree: an ordinary deploy may already have pulled the new file, and a copy of that would have no labels (rolling back with it would take every built-in host down).
+
+```sh
+cd /opt/trackr && git pull --ff-only origin deploy-vps && cd deploy
+git show 6da35d2:deploy/docker-compose.yml > docker-compose.old-gateway.yml     # the last version with the gateway's Traefik labels
+grep -c 'traefik.tcp' docker-compose.old-gateway.yml     # must print 5
+cp .env.gateway /opt/trackr/backups/env.gateway.before-country     # holds secrets
+docker tag trackr-gateway trackr-gateway:before-country
+OLD="docker compose -f docker-compose.old-gateway.yml -f docker-compose.runtime.yml"
+NEW="docker compose -f docker-compose.yml -f docker-compose.runtime.yml"
+BUILTIN=<id>.<region>.trk.trackr.bd     # a running container's built-in host
+CUSTOM=<an active customer domain>
+check() { for h in $BUILTIN $CUSTOM; do curl -sS -m 10 https://$h/healthy; done; docker logs --since 2m trackr-trackr-gateway-1 2>&1 | grep -E '"level":"(WARN|ERROR)"'; }
+```
+
+`check` should print `ok` twice and no new warnings about PROXY headers. (`http server` warnings about failed TLS handshakes are ordinary internet noise.)
+
+**Step 1: new API and gateway, which trust Traefik.** Nothing sends a header yet, so nothing changes for customers. Traefik's connections reach the gateway through Docker's published port, so their source is the *gateway address* of one of the gateway container's networks. Print them:
+
+```sh
+docker network inspect trackr-edge trackr-private trackr-runtime -f '{{.Name}} {{range .IPAM.Config}}{{.Gateway}}{{end}}'
+```
+
+Put those exact addresses in `.env.gateway`. Never put a subnet there: customers' own containers are on `trackr-runtime`, and a trusted peer can claim any visitor address.
+
+```sh
+GW_TRUSTED_PROXIES=<edge gateway>,<private gateway>,172.31.250.1
+```
+
+Deploy the API as usual, then the gateway:
+
+```sh
+$OLD build trackr-gateway && $OLD up -d --no-deps trackr-gateway
+check
+# Send a PROXY header the way Traefik will, without touching Traefik. Must print ok:
+curl -sS -m 10 --haproxy-protocol --connect-to ::127.0.0.1:18743 https://$BUILTIN/healthy
+```
+
+If the last command fails, the gateway log says `PROXY header refused` with the `peer` to add. Do not go on until it prints `ok`.
+
+**If tracking ever stops after a Docker network was removed and created again** (it can come back with a different address, which the gateway then no longer trusts): delete the `GW_TRAEFIK_PROXY_PROTOCOL=1` line and restart the gateway. Traefik stops sending the header within 5 seconds and tracking is back, without the visitor's address. Then put the new address in `GW_TRUSTED_PROXIES`, repeat the `curl --haproxy-protocol` check and add the line again.
+
+*Rollback:* `cp /opt/trackr/backups/env.gateway.before-country .env.gateway; docker tag trackr-gateway:before-country trackr-gateway; $OLD up -d --no-deps --no-build trackr-gateway`. If step 2 is already live, undo step 2 first: the old gateway cannot read PROXY headers.
+
+**Before step 2, the privacy page.** From step 2 on, every container's server GTM receives the visitor's real IP address in `X-Forwarded-For`, whether or not GEO headers is on (until now it received a private proxy address, by mistake). With GEO headers on, a container additionally receives that address as `X-GEO-Ipaddress`, and the visitor's country. Both sentences are in `web/app/pages/privacy.vue` since 2026-12-27 ("The requests we pass to your container carry the visitor's IP address…" and "If you turn on GEO headers…", with the DB-IP link): deploy `trackr-web` before step 2 and check `https://trackr.bd/privacy` shows them. The policy also promises an email to account owners before important changes take effect: the owner decides whether this one counts, and if it does, the email goes out before step 2.
+
+**Step 2: Traefik sends the header.** Add to `.env.gateway`, each on a line of its own (check the file ends with a newline first; the single quotes matter):
+
+```sh
+GW_TRAEFIK_STATIC_RULE='HostSNIRegexp(`^[a-z0-9-]+\.[a-z0-9-]+\.trk\.trackr\.bd$`)'
+GW_TRAEFIK_PROXY_PROTOCOL=1
+```
+
+```sh
+$OLD up -d --no-deps trackr-gateway
+curl -s http://127.0.0.1:18781/traefik     # shows trackr-static and trackr-proxy
+sleep 10; check                            # Traefik reads that address every 5 s
+```
+
+The custom domain now uses the PROXY protocol, which proves the service and its `trackr-proxy` transport. The built-in host has two routers with the same rule, the old label router and `trackr-static`, and Traefik may use either; both work, so `check` passing does not prove `trackr-static` was accepted. Before step 3, make sure Traefik took it:
+
+```sh
+docker logs --since 5m traefik 2>&1 | grep -i -E 'trackr-static|trackr-proxy|providers.http'     # must print no error
+```
+
+(`traefik` is the container name from `/docker/traefik/docker-compose.yml`; use `docker ps` if it differs.) An error there naming `trackr-static` means step 3 would leave built-in hosts without a router: stop and roll step 2 back.
+
+*Rollback:* delete the two lines, `$OLD up -d --no-deps trackr-gateway`, wait 10 seconds, `check`. If step 4 is live, undo step 4 first (`PLATFORM_GEO_HEADERS=false`, then `gateway:sync`): without the header the gateway cannot know the visitor, so the dashboard would offer a switch that does nothing.
+
+**Step 3: remove the label router.** Only after step 2 checks out. The new compose file sets the static rule itself.
+
+```sh
+$NEW up -d --no-deps trackr-gateway
+sleep 10; check
+```
+
+Built-in hosts now use only `trackr-static`. Once this has run well for a few days, delete `docker-compose.old-gateway.yml`, the saved `env.gateway.before-country` and the `GW_TRAEFIK_STATIC_RULE` line in `.env.gateway`.
+
+*Rollback:* `$OLD up -d --no-deps trackr-gateway` (back to step 2). If step 4 is live, undo step 4 first: the old compose file has no `/geoip` volume, so the gateway could not read the country database.
+
+**Step 4: the country database.** The owner chose **DB-IP "IP to Country Lite"** (2026-12-27): free, no account, licence CC BY 4.0, updated monthly, MMDB. The gateway reads two fields of it: `country.iso_code` for `X-GEO-Country` and `country.names.en` for `X-GEO-Country-Name`. Its licence asks for the link "IP Geolocation by DB-IP" (to `https://db-ip.com`) on pages that use its results: the dashboard's GEO headers card shows it once the setting is available, and the privacy page sentence below must carry it too.
+
+The owner downloads the file: the download page (`https://db-ip.com/db/download/ip-to-country-lite`) asks to agree with the licensing terms first. Take the MMDB file of the current month (`dbip-country-lite-YYYY-MM.mmdb.gz`), check it against the MD5 or SHA1 shown on that page, unpack it and copy it to the server as `/root/country.mmdb`:
+
+```sh
+sha1sum dbip-country-lite-*.mmdb.gz     # compare with the download page
+gunzip -c dbip-country-lite-*.mmdb.gz > country.mmdb
+LC_ALL=C grep -a -o -E 'iso_code|names|United States' country.mmdb | sort -u     # should print all three
+scp country.mmdb mzsms-vps:/root/country.mmdb
+```
+
+Then, on the server:
+
+```sh
+docker run --rm -v trackr_trackr-geoip:/geoip -v /root/country.mmdb:/in.mmdb:ro redis:7-alpine \
+  sh -c 'cp /in.mmdb /geoip/new && chmod 644 /geoip/new && mv /geoip/new /geoip/country.mmdb'
+printf '\nGW_GEOIP_DB=/geoip/country.mmdb\n' >> .env.gateway     # the leading newline keeps it off the previous line
+$NEW up -d --no-deps trackr-gateway
+docker logs trackr-trackr-gateway-1 2>&1 | grep 'country database'     # "country database loaded"
+```
+
+**The privacy page must be live before the next command**, because `PLATFORM_GEO_HEADERS=true` lets every customer turn GEO headers on. `https://trackr.bd/privacy` must say that a container with GEO headers on receives the visitor's IP address and approximate location (country), with the link "IP Geolocation by DB-IP" to `https://db-ip.com`. The sentence is in the repo since 2026-12-27, so a deployed `trackr-web` shows it: open the page and check.
+
+Then set `PLATFORM_GEO_HEADERS=true` in `.env.api` and run:
+
+```sh
+$NEW up -d trackr-api trackr-queue trackr-scheduler
+$NEW exec trackr-api php artisan gateway:sync
+```
+
+Check the real file at once, before telling customers about the setting: turn GEO headers on for one test container only, and send one request from a public address whose country you know. Server GTM Preview must show `X-GEO-Country-Name` with the right country. If the name is missing, the file has no usable `country.names.en` for that country: `X-GEO-Country` still works and the name is simply not sent.
+
+DB-IP publishes a new file each month. To update, copy the new `country.mmdb` to the server and run only the `docker run` command: the gateway picks up the new file within 10 minutes.
+
+*Rollback:* set `PLATFORM_GEO_HEADERS=false`, run the same two commands (`up -d`, then `gateway:sync`), then remove `GW_GEOIP_DB` and run `$NEW up -d --no-deps trackr-gateway`. The API publishes `geo_headers` to the gateway only while the switch is true, so after `gateway:sync` no container gets any of the three headers, whatever its own setting. Those settings are kept, and apply again if the switch is turned back on.
+
+**Step 5: check it for real.** Turn GEO headers on for a test container, open server GTM Preview and send a hit from a phone or browser. The incoming request must show all three headers: `X-GEO-Country` with your country's two-letter code, `X-GEO-Country-Name` with its English name, and `X-GEO-Ipaddress` with your own public address. It must also show `X-Forwarded-For` with your public address instead of a `172.x` one.
+
+*Rollback:* turn the setting off for that container.
 
 ## Open items
 

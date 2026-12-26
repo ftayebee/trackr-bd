@@ -25,7 +25,7 @@ const STATES = ['pending_dns', 'dns_ok', 'issuing', 'active'] as const
           </p>
           <div class="mono mt-auto pt-6 text-[12.5px]">
             <div class="break-all rounded-lg border border-line bg-ink px-3 py-2.5">
-              <span class="text-muted">https://</span><span class="text-server">k7m2q9</span><span class="text-fg">.eu.trk.example.com</span>
+              <span class="text-muted">https://</span><span class="text-server">k7m2q9</span><span class="text-fg">.global.trk.example.com</span>
             </div>
           </div>
         </li>
