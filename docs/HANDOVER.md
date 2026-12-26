@@ -169,7 +169,10 @@ The ordinary release (API, dashboard, queue, scheduler; no gateway step needed) 
 - Check afterwards: `curl -s https://api.trackr.bd/api/v1/regions` lists only Asia; one container in `eu` and one in `use` still answer on their built-in address (`/healthy`); a custom domain in a retired region still loads `gtm.js`.
 - Containers in the retired regions show "Europe (retired region)" and get "Change region" in their row menu while paused. A move to Asia changes the built-in address and each custom domain's CNAME target; the customer can go back while the DNS change is pending.
 
-## GEO headers rollout (not deployed yet)
+## GEO headers rollout (live since 2026-12-27)
+
+**Status:** all five steps were done on 2026-12-27 with commit `455f808`. The gateway runs from `docker-compose.yml` (no Traefik labels; built-in hosts use the `trackr-static` router), trusts `172.16.2.1,172.16.1.1,172.31.250.1`, reads `/geoip/country.mmdb` (DB-IP Lite, built 2026-12-01) and `PLATFORM_GEO_HEADERS=true`. Checked by capturing one request at the tagging server of `nttk4qzn`: with the setting on it received `X-Geo-Country: BD`, `X-Geo-Country-Name: Bangladesh` and `X-Geo-Ipaddress` equal to the public address in `X-Forwarded-For`, and forged `X-GEO-*` headers were gone; with it off, no GEO header. Not yet done: the same check in server GTM Preview, and a real region move. Rollback material on the server: images `trackr-api|trackr-web|trackr-gateway:pre-geo-headers`, `backups/db-20261226-2200-pre-geo-headers.sql.gz`, `backups/env.gateway.before-country`, `backups/env.api.before-geo`, `deploy/docker-compose.old-gateway.yml`; `backups/check-hosts.sh` checks every live address. An ordinary `up -d` is safe again. The steps below are kept as the record and for a rebuild.
+
 
 The gateway can tell server GTM the visitor's country and IP address (`X-GEO-Country`, `X-GEO-Country-Name` and `X-GEO-Ipaddress`, the names Stape's GEO Headers uses), but only once Traefik passes it the visitor's address with the PROXY protocol. This changes how all tracking traffic arrives, so it goes live in five steps. Design: [`2026-12-26-visitor-country-and-container-actions-design.md`](superpowers/specs/2026-12-26-visitor-country-and-container-actions-design.md).
 
@@ -257,11 +260,11 @@ Built-in hosts now use only `trackr-static`. Once this has run well for a few da
 
 **Step 4: the country database.** The owner chose **DB-IP "IP to Country Lite"** (2026-12-27): free, no account, licence CC BY 4.0, updated monthly, MMDB. The gateway reads two fields of it: `country.iso_code` for `X-GEO-Country` and `country.names.en` for `X-GEO-Country-Name`. Its licence asks for the link "IP Geolocation by DB-IP" (to `https://db-ip.com`) on pages that use its results: the dashboard's GEO headers card shows it once the setting is available, and the privacy page sentence below must carry it too.
 
-The owner downloads the file: the download page (`https://db-ip.com/db/download/ip-to-country-lite`) asks to agree with the licensing terms first. Take the MMDB file of the current month (`dbip-country-lite-YYYY-MM.mmdb.gz`), check it against the MD5 or SHA1 shown on that page, unpack it and copy it to the server as `/root/country.mmdb`:
+The owner downloads the file: the download page (`https://db-ip.com/db/download/ip-to-country-lite`) asks to agree with the licensing terms first. Take the MMDB file of the current month (`dbip-country-lite-YYYY-MM.mmdb.gz`), unpack it, check the unpacked file against the MD5 or SHA1 shown on that page (they are of the `.mmdb`, not of the `.gz`) and copy it to the server as `/root/country.mmdb`:
 
 ```sh
-sha1sum dbip-country-lite-*.mmdb.gz     # compare with the download page
 gunzip -c dbip-country-lite-*.mmdb.gz > country.mmdb
+sha1sum country.mmdb     # compare with the download page
 LC_ALL=C grep -a -o -E 'iso_code|names|United States' country.mmdb | sort -u     # should print all three
 scp country.mmdb mzsms-vps:/root/country.mmdb
 ```
