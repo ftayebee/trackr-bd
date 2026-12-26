@@ -100,7 +100,11 @@ test('/bn has no leftover English copy in its headings', async ({ page }) => {
   await page.goto('/bn')
   const en = new Set(flatten(MESSAGES.en).map(([, v]) => v))
   const bn = new Set(flatten(MESSAGES.bn).map(([, v]) => v))
-  const headings = (await page.locator('main h2, main h3').allTextContents()).map(t => t.trim())
+  // A plan card's heading is the plan's name from the price list, not site copy.
+  const headings = await page.locator('main h2, main h3').evaluateAll(els =>
+    els.filter(el => !el.closest('[data-plan]')).map(el => el.textContent!.trim()),
+  )
+  expect(headings.length).toBeGreaterThan(14) // the filter leaves the page's own headings in
   // A heading that is English-only copy (in en.json but not also in bn.json, like a product name) is untranslated.
   expect(headings.filter(h => en.has(h) && !bn.has(h))).toEqual([])
 })

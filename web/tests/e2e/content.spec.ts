@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { waitForHydration } from './helpers'
+import { docsPath } from '../../app/data/docs/steps'
 import { SOURCES } from '../../app/data/landing/sources'
 import { COMPARE } from '../../app/data/landing/compare'
 import { faqItems } from '../../app/data/landing/faq'
@@ -7,10 +8,15 @@ import { makeT } from '../messages'
 
 const FAQ = faqItems(makeT('en'))
 
-test('problem section links to its three sources', async ({ page }) => {
+test('problem section pairs three problems with their fixes, linking to the source, the Meta guide and the plugin section', async ({ page }) => {
   await page.goto('/')
-  const hrefs = await page.locator('#problem a').evaluateAll(els => els.map(e => (e as HTMLAnchorElement).href))
-  expect(hrefs.sort()).toEqual(Object.values(SOURCES).map(s => s.url).sort())
+  const cards = page.locator('#problem li')
+  await expect(cards).toHaveCount(3)
+  await expect(cards.getByTestId('problem-fix')).toHaveCount(3)
+  await expect(cards.nth(1)).toContainText('Conversions API')
+  await expect(cards.nth(2)).toContainText('only once you confirm the order')
+  const hrefs = await page.locator('#problem a').evaluateAll(els => els.map(e => e.getAttribute('href')))
+  expect(hrefs).toEqual([SOURCES.easyprivacy.url, docsPath('meta'), '#wordpress'])
 })
 
 test('journey has five steps', async ({ page }) => {
@@ -72,7 +78,8 @@ test('compare table has 4 data columns, 5 rows, a dated caption and external sou
   expect(await page.locator('#compare a[href^="http"]').count()).toBeGreaterThanOrEqual(3)
   await expect(page.locator('#compare table tbody tr').nth(3)).toContainText('110%')
   await expect(page.locator('#compare table tbody tr').nth(3)).not.toContainText('at launch')
-  await expect(page.locator('#compare table tbody tr').nth(2)).toContainText('Plus, ৳1,999/mo')
+  // Trackr's plan and price follow the price list (the live one when the API answers), so only their form is fixed.
+  await expect(page.locator('#compare table tbody tr').nth(2).locator('td').first()).toHaveText(/^\s*\S.*, ৳[\d,]+\/mo\s*$/)
 })
 
 test('migration has three steps', async ({ page }) => {
@@ -94,7 +101,7 @@ test('plans sizing slider recommends Free at the minimum and a custom plan at th
   await expect(page.locator('#plans details')).toContainText('counts as one request')
 })
 
-const SECTION_ORDER = ['top', 'proof', 'problem', 'journey', 'how', 'dns', 'limits', 'tour', 'integrations', 'wordpress', 'who', 'compare', 'migrate', 'plans', 'security', 'faq', 'start']
+const SECTION_ORDER = ['top', 'proof', 'problem', 'journey', 'how', 'wordpress', 'dns', 'limits', 'tour', 'integrations', 'who', 'compare', 'migrate', 'plans', 'security', 'faq', 'start']
 
 test('sections appear in the agreed order', async ({ page }) => {
   await page.goto('/')

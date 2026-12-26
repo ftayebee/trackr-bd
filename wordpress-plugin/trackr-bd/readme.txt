@@ -36,7 +36,7 @@ Setup guide: https://trackr.bd/docs
 
 == Installation ==
 
-1. In WordPress, go to Plugins, Add New, search for "Trackr BD", install it and activate it.
+1. Download trackr-bd.zip from https://trackr.bd. In WordPress, go to Plugins, Add New, Upload Plugin, choose the zip, install it and activate it.
 2. Open Settings, Trackr BD. Paste your container API key and click Connect.
 3. Enter your GTM web container ID (GTM-XXXXXXX) and save.
 

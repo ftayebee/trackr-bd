@@ -35,7 +35,7 @@ definePageMeta({ layout: 'marketing' })
       <li><strong>Account details:</strong> your name, email address, password (stored only as a secure hash), two-factor settings, and the workspaces and team members you add.</li>
       <li><strong>Service settings:</strong> your containers, the domains and DNS records you connect, your GTM container configuration, and the plan you are on.</li>
       <li><strong>Billing records:</strong> invoices, the amounts paid, the payment's status and the reference the payment provider gives us. We never receive or store your card, bank or mobile-wallet details: you enter those with the payment provider, not with us.</li>
-      <li><strong>Usage and logs:</strong> how many requests each container handles each month, and, on plans that include it, a request log you can view in your dashboard. Logs are kept for your plan's log period (1 to 30 days) and then deleted.</li>
+      <li><strong>Usage and logs:</strong> how many requests each container handles each month, and, on plans that include it, a request log you can view in your dashboard. Logs are kept for your plan's log period (1 to 30 days) and then deleted. For each container we also count, per hour, how many hits carried each GA4 event name (for example page_view or purchase): these are counts only, with no visitor identifiers or event contents.</li>
       <li><strong>Support messages:</strong> what you write to us by email, chat or the contact forms, and our replies.</li>
       <li><strong>Technical data:</strong> the IP address, browser and time of requests to trackr.bd, kept in server logs for security and troubleshooting.</li>
     </ul>
@@ -80,6 +80,7 @@ definePageMeta({ layout: 'marketing' })
       <li>Account and service data: while your account is open. After you ask us to close it, we delete it within 30 days.</li>
       <li>Billing records: as long as Bangladeshi tax and accounting law requires, even after your account is closed.</li>
       <li>Request logs: for your plan's log period only.</li>
+      <li>Hourly counts of GA4 event names: 100 days.</li>
       <li>Server logs and support messages: up to 12 months.</li>
     </ul>
 

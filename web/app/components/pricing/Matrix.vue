@@ -61,13 +61,6 @@ const listed = computed(() => features.value.filter(k => props.plans.some(p => p
           <th scope="row" class="sticky left-0 z-10 min-w-44 bg-ink px-5 py-3 font-sans font-medium text-fg">{{ t('pricing.matrix.logs') }}</th>
           <td v-for="p in plans" :key="p.code" class="px-4 py-3" :class="[p.logsDays ? 'text-fg' : 'text-muted', p.featured ? 'bg-signal/5' : '']">{{ p.logsDays ? days(p.logsDays) : '—' }}</td>
         </tr>
-        <tr v-if="plans.some(p => p.replicas)" class="border-t border-line">
-          <th scope="row" class="sticky left-0 z-10 min-w-44 bg-ink px-5 py-3 font-sans font-medium text-fg">
-            {{ t('pricing.matrix.instances') }}
-            <span class="block text-[11px] font-normal text-muted">{{ t('pricing.matrix.instancesHint') }}</span>
-          </th>
-          <td v-for="p in plans" :key="p.code" class="px-4 py-3 text-fg" :class="p.featured ? 'bg-signal/5' : ''">{{ p.replicas ?? 1 }}</td>
-        </tr>
         <tr class="border-t border-line">
           <th scope="row" class="sticky left-0 z-10 min-w-44 bg-ink px-5 py-3 font-sans font-medium text-fg">{{ t('pricing.matrix.builtInUrl') }}</th>
           <td v-for="p in plans" :key="p.code" class="px-4 py-3 text-signal" :class="p.featured ? 'bg-signal/5' : ''"><span aria-hidden="true">✓</span><span class="sr-only">{{ t('pricing.yes') }}</span></td>

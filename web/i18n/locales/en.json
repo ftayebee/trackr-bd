@@ -25,14 +25,39 @@
   },
   "header": {
     "home": "Trackr home",
-    "sections": "Sections",
+    "main": "Main menu",
+    "menuTitle": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
     "nav": {
-      "journey": "How a hit travels",
-      "tour": "Product",
-      "compare": "Compare",
-      "plans": "Plans",
-      "docs": "Docs",
       "pricing": "Pricing"
+    },
+    "menu": {
+      "product": {
+        "title": "Product",
+        "items": {
+          "journey": { "label": "How a hit travels", "hint": "From the browser to your container, then on to GA4 and Meta." },
+          "tour": { "label": "Product tour", "hint": "A look inside the dashboard, screen by screen." },
+          "dns": { "label": "DNS diagnostics", "hint": "What each public resolver sees, and which record to change." },
+          "wordpress": { "label": "WordPress plugin", "hint": "WooCommerce events through your own tracking subdomain." }
+        }
+      },
+      "compare": {
+        "title": "Compare",
+        "items": {
+          "vs-stape": { "label": "Trackr vs Stape", "hint": "What the same traffic costs on each, and how the plans differ." },
+          "matrix": { "label": "Compare every plan", "hint": "Limits, prices and what each plan includes, side by side." },
+          "compare": { "label": "How Trackr compares", "hint": "Beside Stape, TAGGRS and PixelFly, with sources." }
+        }
+      },
+      "resources": {
+        "title": "Resources",
+        "items": {
+          "docs": { "label": "Setup guide", "hint": "Server-side tracking on your own subdomain, step by step." },
+          "plugin": { "label": "Download the plugin", "hint": "Trackr BD for WordPress, free, as a zip file." },
+          "faq": { "label": "FAQ", "hint": "Questions people ask first." }
+        }
+      }
     }
   },
   "footer": {
@@ -62,7 +87,7 @@
     "backToTop": "Back to top"
   },
   "hero": {
-    "badge": "Server-side GTM hosting · Global region for Bangladesh & Asia",
+    "badge": "Server-side GTM hosting for Bangladesh & Asia",
     "titleLead": "Your tags, on your domain.",
     "titleTail": "Delivered server-side.",
     "lede": "Hosted server-side Google Tag Manager on your own subdomain. Fewer sales lost to ad blockers and Safari, cleaner signals for Meta, Google and TikTok, and limits that never surprise you.",
@@ -84,7 +109,9 @@
       "otherApi": "Any HTTP API"
     },
     "plugin": "WordPress plugin",
-    "pluginDownload": "Download free"
+    "pluginDownload": "Download free",
+    "shotCaption": "The dashboard: your containers, monthly quota and requests per day.",
+    "shotAlt": "Trackr dashboard preview: four stat cards, a ring showing how much of the monthly quota is used and a bar chart of requests per day."
   },
   "domainForm": {
     "label": "Your website",
@@ -105,18 +132,23 @@
     "eyebrow": "The problem",
     "title": "Why browser tracking misses sales",
     "sourceAria": "Source {n}: {label} (opens in a new tab)",
+    "fixLabel": "The fix",
     "cards": {
       "easyprivacy": {
         "title": "Ad blockers",
-        "body": "Ad blockers can use lists like EasyPrivacy, which remove tracking scripts, web bugs and information collectors. Hits from those can be missing from your analytics."
+        "body": "Ad blockers can use lists like EasyPrivacy, which remove tracking scripts, web bugs and information collectors. Hits from those can be missing from your analytics.",
+        "fix": "GTM loads from your own subdomain, so a filter rule that names a known tracking host does not match it."
       },
-      "itp": {
-        "title": "Safari cookie limits",
-        "body": "Safari caps cookies set by JavaScript at {days} days. A returning buyer can look like a new visitor."
+      "pixel": {
+        "title": "Pixel-only tracking",
+        "body": "If the Meta Pixel script is blocked or does not finish loading, a shop that relies on the browser Pixel alone loses that conversion.",
+        "fix": "Your server container can send the same events to Meta's Conversions API. Keep the browser Pixel with the same event ID, and Meta counts each purchase once.",
+        "link": "Conversions API setup"
       },
-      "thirdPartyJs": {
-        "title": "Page weight",
-        "body": "Every client-side tag adds JavaScript the page has to load. More tags mean a slower page."
+      "cod": {
+        "title": "Cash on delivery orders",
+        "body": "The browser counts a Purchase at checkout, even if the order turns out to be fake or is cancelled.",
+        "fix": "The WooCommerce plugin can send Purchase from your server only once you confirm the order."
       }
     }
   },
@@ -180,8 +212,8 @@
         "body": "Copy the container config string from your server container in Google Tag Manager. We run the tagging server for you."
       }
     },
-    "shotAlt": "Container page for Example Store (web) after all three steps: container created with its built-in URL, the first-party domain data.example.com active, and the GTM config GTM-WEB12345 running, with the server container URL to paste into GTM.",
-    "shotCaption": "All three steps done: the container page ticks each one off."
+    "shotAlt": "Container page for Example Store (web): the setup checklist with 4 of 7 steps done, the first-party domain data.example.com and the built-in URL both active, the Pro plan with its requests this month, and the GTM server container GTM-WEB12345.",
+    "shotCaption": "The container page shows which setup steps are done and which are left."
   },
   "dns": {
     "eyebrow": "DNS diagnostics",
@@ -274,6 +306,7 @@
     "title": "Look inside",
     "tabsLabel": "Dashboard screens",
     "tabs": {
+      "overview": "Overview",
       "containers": "Containers",
       "domains": "Domains and DNS",
       "team": "Team and roles",
@@ -281,12 +314,16 @@
       "logs": "Request logs"
     },
     "shots": {
+      "overview": {
+        "alt": "Trackr dashboard main page for Example Store: 2 containers, both running, how much of the monthly quota is used, a chart of requests per day over 30 days, and below it the top events and purchases cards, counted from GA4-format hits.",
+        "caption": "Usage against the plan, requests per day, top events and purchases on one page."
+      },
       "containers": {
-        "alt": "Trackr dashboard listing two containers, Example Store (web) and Example Store (landing), with their regions and status.",
-        "caption": "Every container, its region and its state in one list."
+        "alt": "Trackr dashboard with the container list: Example Store (web) and Example Store (landing), both running, with their region, GTM container, custom domains and requests this month. Above the list are the top events and the number of purchases per day, from GA4-format hits.",
+        "caption": "Every container, its state and its requests this month, in one list."
       },
       "domains": {
-        "alt": "Container page for Example Store (landing). The domain track.example.org is flagged Cloudflare proxy on, with the message to switch the record to DNS only, the CNAME record to add, and a Check now button.",
+        "alt": "Container page for Example Store (landing). The domain track.example.org is flagged Cloudflare proxy on, with the message to set the record to DNS only, the CNAME record to add, and what the Cloudflare and Google DNS resolvers return.",
         "caption": "When a domain is not ready, it says what is wrong and which record to add."
       },
       "team": {
@@ -300,7 +337,7 @@
     },
     "logs": {
       "title": "Request logs",
-      "body": "A searchable log of the requests your tagging server receives, so you can see what reached it. We will show it here when it ships."
+      "body": "A log of the latest requests your tagging server received, with the time, path, status and GA4 event name, so you can see what reached it. Included on paid plans."
     }
   },
   "integrations": {
@@ -466,12 +503,12 @@
   "plans": {
     "eyebrow": "Plans",
     "title": "Limits first. Simple pricing.",
-    "lede": "Every plan has the same features; you pay for traffic, custom domains and log history. Pay monthly, or pay for 3, 6 or 12 months upfront and save.",
+    "lede": "Every plan runs the same Google server container; you pay for traffic, containers, custom domains and log history. Pay monthly, or pay for 3, 6 or 12 months upfront and save.",
     "blurbs": {
       "free": "One site, getting started.",
       "pro": "One store with production traffic.",
       "plus": "Growing stores: more traffic, three domains.",
-      "business": "High traffic, longest logs, two instances."
+      "business": "High traffic and the longest log history."
     },
     "requestsPerMonth": "requests / month, shared",
     "containers": "containers",
@@ -551,6 +588,7 @@
       }
     },
     "regionsTitle": "Region chosen per container",
+    "regionsNote": "All regions run from the same data centre today. The region sets your container's address.",
     "mapLabel": "Map of the hosting regions: {regions}."
   },
   "regions": {
@@ -558,7 +596,7 @@
     "eu": "Europe",
     "usw": "US West",
     "use": "US East",
-    "recommended": "Recommended for Bangladesh & Asia"
+    "recommended": "Default"
   },
   "faq": {
     "eyebrow": "FAQ",
@@ -590,7 +628,7 @@
       },
       "region": {
         "q": "Where is my data processed?",
-        "a": "You pick a region per container: {regions}. From Bangladesh and the rest of Asia, pick Global: it is the fastest region for you."
+        "a": "You pick a region per container: {regions}. All of them run from the same data centre today, so the choice sets your container's address and does not change speed. Global is the default."
       },
       "zaraz": {
         "q": "Why not Cloudflare Zaraz or Meta's one-click Conversions API?",
@@ -606,16 +644,6 @@
     "body": "Create a container on Free and get a working URL right away. Add your domain whenever you're ready."
   },
   "art": {
-    "adblockHit": "GET /collect",
-    "cookieMaxAge": "max age, set by script",
-    "cookieDays": "{days} days",
-    "weightLoad": "page load",
-    "weightTags": {
-      "ads": "Ads tag",
-      "tiktok": "TikTok pixel",
-      "meta": "Meta pixel",
-      "ga4": "GA4 tag"
-    },
     "store": {
       "checkout": "Checkout",
       "total": "Total",
@@ -646,9 +674,7 @@
     }
   },
   "sources": {
-    "itp": "WebKit, Intelligent Tracking Prevention 2.1",
-    "easyprivacy": "EasyPrivacy filter list",
-    "thirdPartyJs": "web.dev, Loading third-party JavaScript"
+    "easyprivacy": "EasyPrivacy filter list"
   },
   "docs": {
     "title": "Setup guide",
@@ -660,6 +686,19 @@
     "stepOf": "Step {n} of {total}",
     "start": "Start with step 1",
     "help": "Stuck? Use Help in the app's top bar to email or WhatsApp support.",
+    "home": "Docs",
+    "breadcrumb": "Breadcrumb",
+    "search": "Search the steps",
+    "noResults": "No step matches your search.",
+    "onThisPage": "On this page",
+    "updated": "Last updated {date}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "groups": {
+      "start": "Get started",
+      "connect": "Connect your site",
+      "live": "Go live"
+    },
     "steps": {
       "gtm_server": {
         "title": "Create a GTM server container",
@@ -669,12 +708,12 @@
       "container": {
         "title": "Create your Trackr container",
         "summary": "Create the container in Trackr BD, choose Global and save the API key.",
-        "body": "## In Trackr BD\n1. Sign in and click New container.\n2. Give it a name, usually your website.\n3. Choose a region. **Global is recommended for Bangladesh and Asia.** The region can't be changed later.\n4. Paste the Container Config from step 1. You can also add it later on the container page.\n5. Click Create container.\n\nThe page shows **starting** while your tagging server boots, usually within a minute, then **running**.\n\n## Save the API key\nThe container's API key is shown **only once**. Copy it or download it as a text file, then tick **I've saved this key**. The WordPress plugin uses it to connect. If you lose it, make a new key on the container page; the old one stops working."
+        "body": "## In Trackr BD\n1. Sign in and click New container.\n2. Give it a name, usually your website.\n3. Choose a region; **Global** is the default. The region can't be changed later.\n4. Paste the Container Config from step 1. You can also add it later on the container page.\n5. Click Create container.\n\nThe page shows **starting** while your tagging server boots, usually within a minute, then **running**.\n\n## Save the API key\nThe container's API key is shown **only once**. Copy it or download it as a text file, then tick **I've saved this key**. The WordPress plugin uses it to connect. If you lose it, make a new key on the container page; the old one stops working."
       },
       "domain": {
         "title": "Connect your own subdomain",
         "summary": "Point a subdomain like data.yoursite.com at Trackr with one DNS record.",
-        "body": "Tracking from your own subdomain keeps cookies first-party, so Safari and ad blockers drop far fewer events.\n\n## In Trackr BD\n1. On the container page, click **Add custom domain**.\n2. Enter a subdomain of your site, such as data.yoursite.com or sst.yoursite.com. Avoid names ad blockers look for, like tracking or gtm.\n3. Click **Add and check DNS**. Trackr shows the exact record to add: a CNAME from your subdomain to your container's address.\n\n## Add the record where your DNS lives\n- **cPanel:** Zone Editor, then Manage next to your domain, then Add Record. Choose CNAME, enter the name and the target Trackr shows, and save.\n- **Cloudflare:** DNS, then Add record. Choose CNAME, enter the name and target, and set Proxy status to **DNS only** (grey cloud). An orange cloud stops verification.\n- **Other providers:** add a CNAME record with the name and target Trackr shows.\n\nTrackr checks the record by itself. When it is found, Trackr gets an HTTPS certificate for your subdomain and the domain turns **Active**. That usually takes a few minutes; DNS can take up to a few hours to spread.\n\n> Until your domain is active you can test with the container's built-in URL."
+        "body": "Tracking from your own subdomain makes the requests and cookies first-party, so ad blockers that match known tracking hosts drop far fewer events.\n\n## In Trackr BD\n1. On the container page, click **Add custom domain**.\n2. Enter a subdomain of your site, such as data.yoursite.com or sst.yoursite.com. Avoid names ad blockers look for, like tracking or gtm.\n3. Click **Add and check DNS**. Trackr shows the exact record to add: a CNAME from your subdomain to your container's address.\n\n## Add the record where your DNS lives\n- **cPanel:** Zone Editor, then Manage next to your domain, then Add Record. Choose CNAME, enter the name and the target Trackr shows, and save.\n- **Cloudflare:** DNS, then Add record. Choose CNAME, enter the name and target, and set Proxy status to **DNS only** (grey cloud). An orange cloud stops verification.\n- **Other providers:** add a CNAME record with the name and target Trackr shows.\n\nTrackr checks the record by itself. When it is found, Trackr gets an HTTPS certificate for your subdomain and the domain turns **Active**. That usually takes a few minutes; DNS can take up to a few hours to spread.\n\n> Until your domain is active you can test with the container's built-in URL."
       },
       "server_url": {
         "title": "Point GTM at your subdomain",
@@ -712,14 +751,8 @@
       "body": "More than {requests} requests a month, more domains or longer log history: we set up a plan for you."
     },
     "features": {
-      "custom_loader": "Custom loader",
-      "geo_headers": "Geo headers",
       "logs": "Request logs",
-      "cookie_keeper": "Cookie keeper",
-      "bot_detection": "Bot detection",
       "alerts_email": "Email alerts",
-      "alerts_slack": "Slack alerts",
-      "alerts_webhook": "Webhook alerts",
       "multi_domain": "Multiple domains"
     },
     "matrix": {
@@ -733,8 +766,6 @@
       "per1k": "Per 1k requests",
       "domains": "Custom domains",
       "logs": "Request log history",
-      "instances": "Gateway instances",
-      "instancesHint": "more instances, more headroom",
       "builtInUrl": "Built-in URL",
       "choose": "Choose a plan"
     },
@@ -772,7 +803,7 @@
       "currencyTrackr": "Bangladeshi taka (৳)",
       "currencyTrackrUsd": "Bangladeshi taka (৳), or US dollars",
       "currencyStape": "US dollars",
-      "paymentTrackr": "bKash, local cards and mobile banking (SSLCommerz)",
+      "paymentTrackr": "In taka, through the EPS payment gateway",
       "paymentStape": "International card, in US dollars",
       "freeTrackr": "{n} requests/mo, no card needed",
       "freeStape": "10k requests/mo, no card needed",
@@ -785,13 +816,14 @@
       "domainsStape": "Up to 20 on Business, 50 on Enterprise",
       "fromPlan": "From {plan}",
       "notListed": "Not listed",
-      "alertsTrackr": "Email: {email}. Slack and webhook: {slack}",
+      "notYet": "Not yet",
+      "alertsTrackr": "Email alerts: {email}. No Slack or webhook alerts yet",
       "alertsStape": "Monitoring from Business",
       "dnsTrackr": "Yes: what each resolver sees, and what to fix",
       "languageTrackr": "English and Bangla, site and setup guide",
       "languageStape": "English",
       "aheadTitle": "Where Stape is ahead:",
-      "ahead": "Stape offers extra power-ups (such as File Proxy, Request Delay and a Data Store), multi-zone hosting from Business, and SSO, a dedicated IP or a private cluster on custom plans. If you need those today, Stape is a good choice.",
+      "ahead": "Stape has power-ups Trackr does not have yet (such as Custom Loader, Cookie Keeper, Bot Detection, File Proxy and a Data Store), multi-zone hosting from Business, and SSO, a dedicated IP or a private cluster on custom plans. If you need those today, Stape is a good choice.",
       "checked": "Stape prices and limits checked on {date}. They change; check the source:"
     },
     "faq": {
@@ -800,7 +832,7 @@
       "perContainerA": "No. You buy one plan for your account. It covers several containers (the number is on each plan), and they share its monthly requests. Free never needs a card.",
       "overQ": "What happens if I go over my requests?",
       "payQ": "How do I pay?",
-      "payA": "In taka, with bKash or a local card or mobile banking through SSLCommerz. You get an invoice for every payment.",
+      "payA": "In taka, through the EPS payment gateway. You get an invoice for every payment.",
       "changeQ": "Can I change plans later?",
       "changeA": "Yes. Pick a bigger or smaller plan on the Billing page whenever your traffic changes.",
       "stapeQ": "Can I move from Stape?",
@@ -827,7 +859,7 @@
       "steps": {
         "one": "Send the form. We usually reply within one working day.",
         "two": "We agree limits and a price with you, then set the plan up on your account.",
-        "three": "It appears in your plan picker: pay with bKash or card, like any plan."
+        "three": "It appears in your plan picker: pay for it like any plan."
       },
       "orEmail": "Prefer email?",
       "name": "Your name",

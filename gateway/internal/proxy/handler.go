@@ -40,16 +40,20 @@ type target struct {
 // Counter records one request for a container (usage.Counter in production).
 type Counter interface{ Add(publicID string) }
 
+// EventCounter counts one GA4 event name for a container (events.Counter in production).
+type EventCounter interface{ Add(publicID, event string) }
+
 // Recorder keeps a privacy-safe entry per proxied request (reqlog.Log in production).
 type Recorder interface {
 	Record(publicID string, e reqlog.Entry)
 }
 
-// Options are the optional per-request side effects. Both see only requests that reach
+// Options are the optional per-request side effects. All see only requests that reach
 // a container's tagging upstream: not the gateway's own answers (health, unknown host,
 // blocked, disabled, not ready) and not preview traffic.
 type Options struct {
 	Counter  Counter
+	Events   EventCounter
 	Recorder Recorder
 }
 
@@ -58,6 +62,7 @@ type handler struct {
 	log      *slog.Logger
 	rp       *httputil.ReverseProxy
 	counter  Counter
+	events   EventCounter
 	recorder Recorder
 }
 
@@ -71,7 +76,7 @@ func NewWithCounter(t Lookuper, log *slog.Logger, c Counter) http.Handler {
 }
 
 func NewWithOptions(t Lookuper, log *slog.Logger, opts Options) http.Handler {
-	h := &handler{table: t, log: log, counter: opts.Counter, recorder: opts.Recorder}
+	h := &handler{table: t, log: log, counter: opts.Counter, events: opts.Events, recorder: opts.Recorder}
 	h.rp = &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			tg := pr.In.Context().Value(ctxKey{}).(target)
@@ -136,7 +141,16 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			upstream:  &url.URL{Scheme: "http", Host: route.Upstream},
 			requestID: reqID,
 		})
-		h.rp.ServeHTTP(rec, r.WithContext(ctx))
+		out := r.WithContext(ctx)
+		var batch *batchBody
+		if metered && h.events != nil && r.Method == http.MethodPost && isCollect(r) && r.Body != nil && r.Body != http.NoBody {
+			batch = &batchBody{ReadCloser: r.Body, length: r.ContentLength}
+			out.Body = batch
+		}
+		h.rp.ServeHTTP(rec, out)
+		if metered && h.events != nil {
+			h.countEvents(route.Container, r, batch)
+		}
 		if metered && h.recorder != nil {
 			h.recorder.Record(route.Container, reqlog.Entry{
 				T:      start.UnixMilli(),
@@ -152,9 +166,26 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// ga4Event is the GA4 event name (`en`) of a /g/collect hit: the only query value kept.
+// countEvents counts the event names of one hit: the query `en`, or, for a batched POST,
+// the `en` of each body line.
+func (h *handler) countEvents(publicID string, r *http.Request, batch *batchBody) {
+	if en := ga4Event(r); en != "" {
+		h.events.Add(publicID, en)
+		return
+	}
+	if batch != nil {
+		for _, en := range batch.events() {
+			h.events.Add(publicID, en)
+		}
+	}
+}
+
+func isCollect(r *http.Request) bool { return strings.HasSuffix(r.URL.Path, "/g/collect") }
+
+// ga4Event is the query `en` of a /g/collect hit. The event name, from the query or from a
+// batch body (batchBody), is the only value kept of what a visitor sends in either.
 func ga4Event(r *http.Request) string {
-	if !strings.HasSuffix(r.URL.Path, "/g/collect") {
+	if !isCollect(r) {
 		return ""
 	}
 	return r.URL.Query().Get("en")

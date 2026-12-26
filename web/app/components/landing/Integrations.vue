@@ -8,7 +8,7 @@ const label = (item: IntegrationItem) => (item.labelKey ? t(item.labelKey) : ite
 <template>
   <section id="integrations" aria-labelledby="integrations-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="integrations-title" index="07" :eyebrow="t('integrations.eyebrow')" :title="t('integrations.title')" />
+      <LandingSectionHeading id="integrations-title" index="08" :eyebrow="t('integrations.eyebrow')" :title="t('integrations.title')" />
       <p class="mt-4 max-w-2xl text-muted">{{ t('integrations.lede') }}</p>
 
       <ul class="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

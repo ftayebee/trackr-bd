@@ -12,10 +12,10 @@ const api = (code: string, name: string, requests: number, bdt: number, usdCents
 })
 
 const LIST = [
-  api('free', 'Free', 15_000, 0, 0, ['custom_loader']),
+  api('free', 'Free', 15_000, 0, 0),
   api('starter', 'Starter', 100_000, 399, null, ['logs']),
-  api('pro', 'Pro', 500_000, 899, 900, ['logs', 'cookie_keeper']),
-  api('plusplus', 'Plus+', 2_000_000, 2_499, null, ['logs', 'cookie_keeper', 'fancy_new']),
+  api('pro', 'Pro', 500_000, 899, 900, ['logs', 'alerts_email']),
+  api('plusplus', 'Plus+', 2_000_000, 2_499, null, ['logs', 'alerts_email', 'fancy_new']),
 ]
 const plans = LIST.map(planFromApi)
 
@@ -40,8 +40,8 @@ describe('plans from the price list', () => {
 
   it('lists known features first, then new ones, and finds the first plan with each', () => {
     expect(featureKeys(plans).at(-1)).toBe('fancy_new')
-    expect(firstPlanWith(plans, 'cookie_keeper')?.code).toBe('pro')
-    expect(firstPlanWith(plans, 'alerts_slack')).toBeNull()
+    expect(firstPlanWith(plans, 'alerts_email')?.code).toBe('pro')
+    expect(firstPlanWith(plans, 'multi_domain')).toBeNull()
   })
 })
 

@@ -19,19 +19,34 @@ const OUT = process.env.SCREENS_DIR ?? join(dirname(fileURLToPath(import.meta.ur
 mkdirSync(OUT, { recursive: true })
 
 const browser = await chromium.launch()
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: 'dark' })
 const page = await context.newPage()
 
 async function shoot(name: string, ready: () => Promise<unknown>) {
   if (ONLY && !ONLY.has(name)) return
   await ready()
   await page.waitForLoadState('networkidle')
+  await page.waitForFunction(() => !document.querySelector('.skeleton'))
   // Hide dev-only chrome: the Nuxt devtools badge and the local-environment notice.
-  await page.addStyleTag({ content: '#nuxt-devtools-anchor, nuxt-devtools-frame, devframes-onboard { display: none !important }' })
+  await page.addStyleTag({ content: '#nuxt-devtools-anchor, nuxt-devtools-frame, devframes-onboard, #nuxt-devtools-container, vite-error-overlay, nuxt-error-overlay, nuxt-error-overlay-badge { display: none !important }' })
   await page.evaluate(() => {
     document.querySelectorAll('div').forEach((el) => {
       if (/Development environment\.|Real runtime: Docker/.test(el.textContent ?? '') && el.querySelectorAll('div').length < 3) el.remove()
     })
+  })
+  // Local-only dashboard parts: the DNS simulator, the gateway's local port on example domains, and
+  // hostnames seeded under *.localhost (shown as the reserved example domain the site uses).
+  await page.evaluate(() => {
+    document.querySelectorAll('p.label').forEach((el) => {
+      if (el.textContent?.includes('Simulate DNS')) el.parentElement?.remove()
+    })
+    const text = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    while (text.nextNode()) {
+      const node = text.currentNode
+      const before = node.nodeValue ?? ''
+      const after = before.replaceAll('trk.localhost', 'trk.example.com').replace(/(\.example\.(?:com|org)):\d+/g, '$1')
+      if (after !== before) node.nodeValue = after
+    }
   })
   await page.waitForTimeout(400)
   await page.screenshot({ path: join(OUT, `${name}.png`) })
@@ -45,9 +60,30 @@ try {
   await page.getByRole('button', { name: /sign in|log in/i }).click()
   await page.waitForURL('**/app**')
 
-  await shoot('containers', async () => {
+  // /app is two pictures: its top with the usage charts, and further down with the container list.
+  const openMain = async () => {
     await page.goto(`${WEB_URL}/app`)
-    await page.getByText('Example Store (web)').first().waitFor()
+    await page.getByTestId('row-requests').first().waitFor()
+    await page.locator('[data-testid="chart-requests"] svg[role="img"]').waitFor()
+  }
+
+  // Taller than the others, so all four charts are whole. Tour.vue gives this picture the same height.
+  await shoot('dashboard', async () => {
+    await page.setViewportSize({ width: 1440, height: 1118 })
+    await openMain()
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  await shoot('containers', async () => {
+    await openMain()
+    await page.waitForLoadState('networkidle')
+    // Start at the events and purchases row, under the header. The page ends too soon to scroll that far,
+    // so it gets some room below the table first.
+    await page.addStyleTag({ content: 'main { padding-bottom: 320px !important }' })
+    await page.getByTestId('chart-events').evaluate((card) => {
+      const header = document.querySelector('header')!.getBoundingClientRect().bottom
+      window.scrollTo({ top: window.scrollY + card.getBoundingClientRect().top - header - 12, behavior: 'instant' })
+    })
   })
 
   await shoot('domains', async () => {

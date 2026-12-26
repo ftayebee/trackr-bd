@@ -18,7 +18,7 @@ const used = 84 // example data
 <template>
   <section id="limits" aria-labelledby="limits-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="limits-title" index="05" :eyebrow="t('limits.eyebrow')" :title="t('limits.title')">
+      <LandingSectionHeading id="limits-title" index="06" :eyebrow="t('limits.eyebrow')" :title="t('limits.title')">
         {{ limitPolicySentence(t) }}
       </LandingSectionHeading>
 

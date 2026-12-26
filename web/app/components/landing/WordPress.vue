@@ -22,7 +22,7 @@ const features = [
 <template>
   <section id="wordpress" aria-labelledby="wordpress-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
-      <LandingSectionHeading id="wordpress-title" index="08" :eyebrow="t('wordpress.eyebrow')" :title="t('wordpress.title')" />
+      <LandingSectionHeading id="wordpress-title" index="04" :eyebrow="t('wordpress.eyebrow')" :title="t('wordpress.title')" />
 
       <div class="mt-12 grid grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
         <div>
@@ -54,7 +54,7 @@ const features = [
         </div>
 
         <div>
-          <LandingBrowserFrame url="yourshop.com/wp-admin/options-general.php?page=trackr-bd">
+          <LandingBrowserFrame url="shop.example.com/wp-admin/options-general.php?page=trackr-bd">
             <NuxtPicture
               src="/screens/wp-plugin.png"
               format="avif,webp"

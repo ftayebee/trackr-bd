@@ -20,7 +20,7 @@ const toneChip: Record<Tone, string> = {
   <section id="dns" aria-labelledby="dns-title" class="scroll-mt-20 border-t border-line py-20 sm:py-28">
     <div class="mx-auto grid max-w-6xl gap-12 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-14">
       <div class="lg:sticky lg:top-28">
-        <LandingSectionHeading id="dns-title" index="04" :eyebrow="t('dns.eyebrow')" :title="t('dns.title')">
+        <LandingSectionHeading id="dns-title" index="05" :eyebrow="t('dns.eyebrow')" :title="t('dns.title')">
           {{ t('dns.lede') }}
         </LandingSectionHeading>
         <ul class="mt-8 space-y-3 text-sm text-muted">

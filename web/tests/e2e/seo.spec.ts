@@ -79,7 +79,7 @@ test.describe('SEO on the built landing page', () => {
     expect(d?.toLowerCase()).not.toContain('auto-upgrade')
   })
 
-  test('sitemap lists /, /bn and the docs in both languages, and not /app', async ({ request }, info) => {
+  test('sitemap lists /, /bn, the pricing page and the docs in both languages, and not /app', async ({ request }, info) => {
     test.skip(info.project.name !== 'desktop', 'static resource, checked once')
     const res = await request.get('/sitemap.xml')
     expect(res.status()).toBe(200)
@@ -87,8 +87,10 @@ test.describe('SEO on the built landing page', () => {
     const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname)
     expect(paths).toContain('/')
     expect(paths).toContain('/bn')
-    // Only the docs exist in Bangla below /bn.
-    expect(paths.filter(p => p.startsWith('/bn/') && !p.startsWith('/bn/docs'))).toEqual([])
+    expect(paths).toContain('/pricing')
+    expect(paths).toContain('/bn/pricing')
+    // Only the pricing page and the docs exist in Bangla below /bn (see pages:extend in nuxt.config.ts).
+    expect(paths.filter(p => p.startsWith('/bn/') && p !== '/bn/pricing' && !p.startsWith('/bn/docs'))).toEqual([])
     for (const step of DOC_STEPS) {
       expect(paths).toContain(`/docs/${step.slug}`)
       expect(paths).toContain(`/bn/docs/${step.slug}`)

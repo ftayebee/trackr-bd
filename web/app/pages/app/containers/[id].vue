@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Container, Domain } from '~/utils/types'
 import { type ManualStep, setupSteps } from '~/utils/setup-steps'
+import { fmtCount } from '~/utils/usage-charts'
 
 definePageMeta({ layout: 'dashboard', middleware: 'auth' })
 
@@ -238,7 +239,7 @@ async function toggleStep(step: ManualStep, done: boolean) {
             <p class="mt-1 text-xs text-muted">One plan covers all your containers; they share its monthly requests.</p>
             <AppUsageMeter v-if="container.usage" class="mt-3" :usage="container.usage" />
             <p v-if="container.usage?.container_requests !== undefined" class="mt-2 text-xs text-muted">
-              This container: <span class="mono text-fg">{{ fmtNumber(container.usage.container_requests) }}</span> requests
+              This container: <span class="mono text-fg">{{ fmtCount(container.usage.container_requests) }}</span> requests
             </p>
             <NuxtLink v-if="auth.canManageBilling" to="/app/billing" class="btn-ghost mt-4 block w-full text-center">
               {{ container.plan?.code === 'free' ? 'Upgrade on Billing' : 'Manage plan' }}

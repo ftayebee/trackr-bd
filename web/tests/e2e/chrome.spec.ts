@@ -1,14 +1,22 @@
-// The landing page's header (centred section nav with scroll-spy, frosted on scroll), footer, logo and theme.
-import { expect, test } from '@playwright/test'
+// The landing page's header (dropdown menus, the mobile menu, frosted on scroll), footer, logo and theme.
+import { expect, test, type Page } from '@playwright/test'
 import { waitForHydration } from './helpers'
 import { LOCALES, makeT, PATHS } from '../messages'
+import { NAV } from '../../app/data/landing/nav'
 
-const nav = (page: import('@playwright/test').Page) => page.locator('header [data-testid=section-nav]')
+const nav = (page: Page) => page.locator('header [data-testid=main-nav]')
+const menuButton = (page: Page, name: string) => nav(page).getByRole('button', { name, exact: true })
+const en = makeT('en')
 
-test('the section nav is centred on the page, between the logo and the actions', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile', 'the section nav is hidden below lg')
-  await page.goto('/')
+async function open(page: Page, path = '/') {
+  await page.goto(path)
   await page.waitForLoadState('networkidle')
+  await waitForHydration(page)
+}
+
+test('the menus are centred on the page, between the logo and the actions', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'the menus are hidden below lg')
+  await open(page)
   const box = (await nav(page).boundingBox())!
   const mid = await page.evaluate(() => document.documentElement.clientWidth / 2)
   expect(Math.abs(box.x + box.width / 2 - mid)).toBeLessThanOrEqual(2)
@@ -18,43 +26,154 @@ test('the section nav is centred on the page, between the logo and the actions',
   expect(start.x).toBeGreaterThan(box.x + box.width)
 })
 
-test('the active nav link and its indicator follow scrolling', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile', 'the section nav is hidden below lg')
-  await page.goto('/')
-  await page.waitForLoadState('networkidle')
-  await waitForHydration(page)
-  await expect(nav(page).locator('a[aria-current]')).toHaveCount(0)
+test('the header frosts once the page scrolls', async ({ page }) => {
+  await open(page)
   await expect(page.locator('header')).toHaveAttribute('data-scrolled', 'false')
-
-  const indicator = nav(page).getByTestId('nav-indicator')
-  const sitsUnder = async (label: string) => {
-    const link = (await nav(page).getByRole('link', { name: label }).boundingBox())!
-    const pill = (await indicator.boundingBox())!
-    return Math.abs(pill.x - link.x) <= 1 && Math.abs(pill.width - link.width) <= 1
-  }
-
-  for (const [id, label] of [['tour', 'Product'], ['journey', 'How a hit travels'], ['compare', 'Compare']] as const) {
-    await page.evaluate(i => document.getElementById(i)!.scrollIntoView(), id)
-    await expect(nav(page).locator('a[aria-current="location"]')).toHaveText(label)
-    await expect(nav(page).locator('a[aria-current]')).toHaveCount(1)
-    await expect.poll(() => sitsUnder(label), { message: `indicator under ${label}` }).toBe(true)
-    await expect(indicator).toHaveClass(/opacity-100/)
-  }
+  await page.evaluate(() => document.getElementById('journey')!.scrollIntoView())
   await expect(page.locator('header')).toHaveAttribute('data-scrolled', 'true')
-
-  // Between linked sections (DNS diagnostics) nothing is current, and the indicator fades out.
-  await page.evaluate(() => document.getElementById('dns')!.scrollIntoView())
-  await expect(nav(page).locator('a[aria-current]')).toHaveCount(0)
-  await expect(indicator).toHaveClass(/opacity-0/)
 })
 
-test('the header fits narrow phones with the mark, the toggle and Start free', async ({ page }) => {
+for (const locale of LOCALES) {
+  test(`three menus open on click, one at a time, with every item (${locale})`, async ({ page }, info) => {
+    test.skip(info.project.name === 'mobile', 'the menus are hidden below lg')
+    const t = makeT(locale)
+    await open(page, PATHS[locale])
+    await expect(nav(page).getByRole('button')).toHaveCount(NAV.length)
+    for (const group of NAV) {
+      const button = menuButton(page, t(`header.menu.${group.id}.title`))
+      await expect(button).toHaveAttribute('aria-expanded', 'false')
+      await button.click()
+      await expect(button).toHaveAttribute('aria-expanded', 'true')
+      await expect(nav(page).locator('button[aria-expanded=true]')).toHaveCount(1)
+      const panel = page.locator(`#${await button.getAttribute('aria-controls')}`)
+      await expect(panel.getByRole('link')).toHaveCount(group.items.length)
+      for (const item of group.items) {
+        await expect(panel.getByRole('link', { name: t(`header.menu.${group.id}.items.${item.id}.label`) })).toBeVisible()
+      }
+    }
+    await expect(nav(page).getByRole('link', { name: t('header.nav.pricing'), exact: true })).toHaveAttribute('href', locale === 'bn' ? '/bn/pricing' : '/pricing')
+  })
+}
+
+test('a menu closes on a second click, an outside click and when the pointer leaves', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'the menus are hidden below lg')
+  await open(page)
+  const button = menuButton(page, en('header.menu.product.title'))
+  await button.click()
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await button.click()
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+
+  await button.click()
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await page.mouse.click(5, 600)
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+
+  // Hovering opens it; the pointer can travel to the panel, and leaving both closes it.
+  await button.hover()
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await page.locator('#nav-menu-product').getByRole('link').first().hover()
+  await page.waitForTimeout(400)
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await page.mouse.move(5, 600)
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('a menu works by keyboard: Enter opens, Tab walks the items, Escape returns to the button', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'the menus are hidden below lg')
+  await open(page)
+  const product = menuButton(page, en('header.menu.product.title'))
+  const links = page.locator('#nav-menu-product').getByRole('link')
+  await product.focus()
+  await page.keyboard.press('Enter')
+  await expect(product).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Tab')
+  await expect(links.first()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(product).toHaveAttribute('aria-expanded', 'false')
+  await expect(product).toBeFocused()
+
+  // Tabbing past the last item leaves the menu, which closes.
+  await page.keyboard.press('Enter')
+  await expect(links.last()).toBeVisible()
+  await links.last().focus()
+  await page.keyboard.press('Tab')
+  await expect(menuButton(page, en('header.menu.compare.title'))).toBeFocused()
+  await expect(product).toHaveAttribute('aria-expanded', 'false')
+})
+
+for (const from of ['/', '/bn', '/docs', '/bn/pricing']) {
+  test(`every menu link on ${from} leads somewhere that exists`, async ({ page, request }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the links are the same in every project')
+    await page.goto(from)
+    // The panels are in the HTML while closed, so this needs no clicking.
+    const hrefs = await nav(page).locator('a').evaluateAll(as => as.map(a => (a as HTMLAnchorElement).href))
+    expect(hrefs).toHaveLength(NAV.flatMap(g => g.items).length + 1)
+    for (const href of hrefs) {
+      const url = new URL(href)
+      if (from.startsWith('/bn') && !url.pathname.startsWith('/downloads/')) expect(url.pathname).toMatch(/^\/bn(\/|$)/)
+      const res = await request.get(url.pathname)
+      expect(res.status(), href).toBe(200)
+      if (url.hash) expect(await res.text(), href).toContain(`id="${url.hash.slice(1)}"`)
+    }
+  })
+}
+
+test('the mobile menu is a dialog with every link, and closes by Escape, backdrop and following a link', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 780 })
+  await open(page)
+  await expect(nav(page)).toBeHidden()
+  const button = page.getByTestId('menu-button')
+  const dialog = page.getByRole('dialog', { name: en('header.menuTitle') })
+  await button.click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveAttribute('aria-modal', 'true')
+  for (const group of NAV) {
+    for (const item of group.items) {
+      await expect(dialog.getByRole('link', { name: en(`header.menu.${group.id}.items.${item.id}.label`) })).toHaveCount(1)
+    }
+  }
+  await expect(dialog.locator('a[href="/pricing"]')).toHaveText(en('header.nav.pricing'))
+  await expect(dialog.getByTestId('lang-switch')).toBeVisible()
+  await expect(dialog.locator('a[href="/login"]')).toBeVisible()
+  await expect(dialog.locator('a[href="/register"]')).toBeVisible()
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe('hidden')
+
+  // Focus stays inside, both ways round.
+  const close = dialog.getByRole('button', { name: en('header.closeMenu') })
+  const last = dialog.locator('a[href="/register"]')
+  await page.keyboard.press('Tab')
+  await expect(close).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(last).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(close).toBeFocused()
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(button).toBeFocused()
+
+  await button.click()
+  await expect(dialog).toBeVisible()
+  await page.mouse.click(20, 400)
+  await expect(dialog).toHaveCount(0)
+
+  await button.click()
+  await dialog.getByRole('link', { name: en('header.menu.product.items.dns.label') }).click()
+  await expect(page).toHaveURL(/#dns$/)
+  await expect(dialog).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('')
+  await expect(page.locator('#dns-title')).toBeInViewport()
+})
+
+test('the header fits narrow phones with the mark, the toggle, Start free and the menu button', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   for (const path of Object.values(PATHS)) {
     await page.goto(path)
     const header = page.locator('header')
     await expect(header.getByTestId('lang-switch')).toBeVisible()
     await expect(header.locator('a[href="/register"]')).toBeVisible()
+    await expect(header.getByTestId('menu-button')).toBeInViewport({ ratio: 1 })
     await expect(header.locator('img[alt="Trackr BD"]:visible')).toHaveCount(1)
     const overflow = await header.evaluate(h => h.scrollWidth - h.clientWidth)
     expect(overflow).toBeLessThanOrEqual(0)

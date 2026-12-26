@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -398,5 +399,159 @@ func TestVisitorCannotSendStapeContainerHeaders(t *testing.T) {
 	}
 	if v := got.Get("X-Gtm-Server-Preview"); v != "preview-token" {
 		t.Errorf("X-Gtm-Server-Preview = %q, want it passed through", v)
+	}
+}
+
+type fakeEvents struct{ got []string }
+
+func (f *fakeEvents) Add(id, event string) {
+	if event != "" { // as events.Counter does
+		f.got = append(f.got, id+" "+event)
+	}
+}
+
+func TestHandlerCountsGA4Events(t *testing.T) {
+	up := newUpstream(t)
+	upHost := strings.TrimPrefix(up.URL, "http://")
+	seen := &fakeEvents{}
+	preview := "qqmc59sw-preview.eu.trk.localhost"
+	tb := &fakeTable{loaded: true, m: map[string]routes.Route{
+		host:                       {Container: "qqmc59sw", State: "running", LimitState: "ok", Upstream: upHost},
+		preview:                    {Container: "qqmc59sw", State: "running", LimitState: "ok", Upstream: upHost, Role: "preview"},
+		"blocked.eu.trk.localhost": {Container: "blocked1", State: "running", LimitState: "blocked", Upstream: upHost},
+	}}
+	h := NewWithOptions(tb, logx.New(io.Discard), Options{Events: seen})
+
+	do(h, "POST", "/g/collect?v=2&en=purchase&cid=123.456", host)
+	do(h, "GET", "/g/collect?v=2", host)
+	do(h, "GET", "/other?en=purchase", host)
+	do(h, "GET", "/g/collect?en=purchase", preview)
+	do(h, "GET", "/g/collect?en=purchase", "blocked.eu.trk.localhost")
+
+	if len(seen.got) != 1 || seen.got[0] != "qqmc59sw purchase" {
+		t.Fatalf("events = %q, want one purchase for qqmc59sw", seen.got)
+	}
+}
+
+// eventsThrough sends one request through the handler and reports the events counted for
+// it and the body the upstream received.
+func eventsThrough(t *testing.T, role, method, target string, body io.Reader) (got []string, received []byte) {
+	t.Helper()
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		received, _ = io.ReadAll(r.Body)
+	}))
+	t.Cleanup(up.Close)
+	seen := &fakeEvents{}
+	tb := &fakeTable{loaded: true, m: map[string]routes.Route{
+		host: {Container: "qqmc59sw", State: "running", LimitState: "ok", Upstream: strings.TrimPrefix(up.URL, "http://"), Role: role},
+	}}
+	req := httptest.NewRequest(method, target, body)
+	req.Host = host
+	rec := httptest.NewRecorder()
+	NewWithOptions(tb, logx.New(io.Discard), Options{Events: seen}).ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	up.Close() // waits for the upstream handler, so received is safe to read
+	return seen.got, received
+}
+
+func wantEvents(t *testing.T, got []string, names ...string) {
+	t.Helper()
+	want := make([]string, len(names))
+	for i, n := range names {
+		want[i] = "qqmc59sw " + n
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("events = %q, want %q", got, want)
+	}
+}
+
+const batch = "en=page_view&_ee=1\r\nen=view_item&pr1=id42\nepn.value=3\r\nen=purchase&epn.value=12.50"
+
+func TestBatchedEventsAreCountedFromTheBody(t *testing.T) {
+	got, received := eventsThrough(t, "", "POST", "/g/collect?v=2&cid=1.2", strings.NewReader(batch))
+
+	wantEvents(t, got, "page_view", "view_item", "purchase")
+	if string(received) != batch {
+		t.Fatalf("upstream received %q", received)
+	}
+}
+
+// A body sent without a length is complete only once it has been read to its end.
+func TestBatchedEventsWithoutContentLength(t *testing.T) {
+	got, received := eventsThrough(t, "", "POST", "/g/collect", struct{ io.Reader }{strings.NewReader(batch)})
+
+	wantEvents(t, got, "page_view", "view_item", "purchase")
+	if string(received) != batch {
+		t.Fatalf("upstream received %q", received)
+	}
+}
+
+func TestQueryEventWinsOverBody(t *testing.T) {
+	got, received := eventsThrough(t, "", "POST", "/g/collect?en=purchase", strings.NewReader(batch))
+
+	wantEvents(t, got, "purchase")
+	if string(received) != batch {
+		t.Fatalf("upstream received %q", received)
+	}
+}
+
+func TestOversizedBatchIsForwardedWholeAndCountedUpToTheCap(t *testing.T) {
+	pad := strings.Repeat("x", 30<<10)
+	// The third line starts inside the cap and ends past it; the fourth is wholly past it.
+	body := "en=first&p=" + pad + "\nen=second&p=" + pad + "\nen=cut&p=" + pad + "\nen=beyond\n"
+
+	got, received := eventsThrough(t, "", "POST", "/g/collect", strings.NewReader(body))
+
+	wantEvents(t, got, "first", "second")
+	if len(received) != len(body) || string(received) != body {
+		t.Fatalf("upstream received %d bytes, want %d unchanged", len(received), len(body))
+	}
+}
+
+func TestOneBatchCountsAtMost100Events(t *testing.T) {
+	body := strings.Repeat("en=page_view\n", 100) + "en=beyond\n"
+
+	got, received := eventsThrough(t, "", "POST", "/g/collect", strings.NewReader(body))
+
+	wantEvents(t, got, slices.Repeat([]string{"page_view"}, 100)...)
+	if string(received) != body {
+		t.Fatalf("upstream received %d bytes, want %d unchanged", len(received), len(body))
+	}
+}
+
+func TestGetEventIsCounted(t *testing.T) {
+	got, _ := eventsThrough(t, "", "GET", "/g/collect?en=page_view", nil)
+	wantEvents(t, got, "page_view")
+}
+
+func TestOtherPathsAreNotParsed(t *testing.T) {
+	got, received := eventsThrough(t, "", "POST", "/data", strings.NewReader(batch))
+
+	wantEvents(t, got)
+	if string(received) != batch {
+		t.Fatalf("upstream received %q", received)
+	}
+}
+
+func TestPreviewBatchIsNotCounted(t *testing.T) {
+	got, received := eventsThrough(t, "preview", "POST", "/g/collect", strings.NewReader(batch))
+
+	wantEvents(t, got)
+	if string(received) != batch {
+		t.Fatalf("upstream received %q", received)
+	}
+}
+
+// If the upstream answers before the body has all been sent, the unfinished last line is
+// not a name yet.
+func TestUnfinishedLastLineIsIgnored(t *testing.T) {
+	b := &batchBody{ReadCloser: io.NopCloser(strings.NewReader("en=page_view\nen=purch")), length: -1}
+	if _, err := b.Read(make([]byte, 64)); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.events(); !slices.Equal(got, []string{"page_view"}) {
+		t.Fatalf("events = %q", got)
 	}
 }

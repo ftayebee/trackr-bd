@@ -70,9 +70,15 @@ func capField(s string, max int) string {
 	return s[:cut] + ellipsis
 }
 
+// CapEvent is a GA4 event name as an Entry keeps it: valid UTF-8 (each bad byte becomes
+// U+FFFD, as JSON encoding would make it) and at most MaxEvent bytes.
+func CapEvent(name string) string {
+	return capField(string([]rune(name)), MaxEvent)
+}
+
 func (l *Log) Record(publicID string, e Entry) {
 	e.Path = capField(e.Path, MaxPath)
-	e.Event = capField(e.Event, MaxEvent)
+	e.Event = CapEvent(e.Event)
 	select {
 	case l.ch <- item{publicID, e}:
 	default:

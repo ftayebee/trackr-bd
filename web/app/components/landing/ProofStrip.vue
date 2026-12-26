@@ -14,6 +14,6 @@ const { t } = useI18n()
       <LandingLogoMarquee :logos="DESTINATION_LOGOS" :label="t('proof.destinations')" :duration="50" />
       <LandingLogoMarquee :logos="PLATFORM_LOGOS" :label="t('proof.platforms')" reverse :duration="55" />
     </div>
-    <p class="mx-auto mt-6 max-w-6xl px-5 text-center text-[11px] text-faint sm:px-8">{{ t('integrations.trademarks') }}</p>
+    <p class="mx-auto mt-6 max-w-6xl px-5 text-center text-[11px] text-muted sm:px-8">{{ t('integrations.trademarks') }}</p>
   </section>
 </template>

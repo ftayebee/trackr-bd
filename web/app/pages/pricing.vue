@@ -106,7 +106,7 @@ useSchemaOrg([
       </section>
 
       <section id="compare-plans" aria-labelledby="matrix-title" class="scroll-mt-20 border-t border-line py-20 sm:py-24">
-        <div class="mx-auto max-w-6xl px-5 sm:px-8">
+        <div id="matrix" class="scroll-mt-20 mx-auto max-w-6xl px-5 sm:px-8">
           <LandingSectionHeading id="matrix-title" index="01" :eyebrow="t('pricing.matrix.eyebrow')" :title="t('pricing.matrix.title')">
             {{ t('pricing.matrix.lede') }}
           </LandingSectionHeading>

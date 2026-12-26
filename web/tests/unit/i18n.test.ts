@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { faqItems, FAQ_IDS } from '~/data/landing/faq'
 import { COMPARE, compareCellText } from '~/data/landing/compare'
+import { NAV } from '~/data/landing/nav'
 import { flatten, LOCALES, makeT, MESSAGES } from '../messages'
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort()
@@ -31,6 +32,12 @@ describe('locale messages', () => {
 
   it('bn uses Latin digits', () => {
     expect(flatten(MESSAGES.bn).filter(([, v]) => /[০-৯]/.test(v)).map(([k]) => k)).toEqual([])
+  })
+
+  it.each(LOCALES)('%s names every header menu and item, and has no leftover ones', (locale) => {
+    const used = NAV.flatMap(g => [`${g.id}.title`, ...g.items.flatMap(i => [`${g.id}.items.${i.id}.label`, `${g.id}.items.${i.id}.hint`])])
+    const present = flatten(MESSAGES[locale]).map(([k]) => k).filter(k => k.startsWith('header.menu.'))
+    expect(present.sort()).toEqual(used.map(k => `header.menu.${k}`).sort())
   })
 
   it.each(LOCALES)('%s renders every FAQ item and compare cell', (locale) => {

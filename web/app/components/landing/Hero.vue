@@ -81,7 +81,7 @@ onMounted(() => {
     </div>
 
     <!-- the DNS record the whole thing hinges on -->
-    <div class="mx-auto -mt-6 max-w-6xl px-5 pb-16 sm:px-8 sm:pb-24">
+    <div class="mx-auto -mt-6 max-w-6xl px-5 sm:px-8">
       <dl class="mono grid gap-px overflow-hidden rounded-xl border border-line bg-line text-xs grid-cols-2 sm:grid-cols-[1.3fr_0.6fr_1.4fr_1fr] sm:text-[13px]">
         <div class="bg-ink-2 px-4 py-3">
           <dt class="text-[10px] uppercase tracking-[0.12em] text-muted">{{ t('hero.record.host') }}</dt>
@@ -100,6 +100,29 @@ onMounted(() => {
           <dd class="mt-1 text-signal">{{ t('hero.record.resultValue') }}</dd>
         </div>
       </dl>
+    </div>
+
+    <!-- the dashboard: a cropped preview, faded at the bottom (the tour below has the whole picture) -->
+    <div class="relative mx-auto mt-14 max-w-6xl px-5 pb-16 sm:mt-20 sm:px-8 sm:pb-24" data-testid="hero-shot">
+      <div class="pointer-events-none absolute inset-x-0 -top-16 bottom-16 -z-10 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-signal)_24%,transparent),transparent)]" aria-hidden="true" />
+      <div class="[mask-image:linear-gradient(to_bottom,#000_72%,transparent)]">
+        <LandingBrowserFrame url="trackr.bd/app">
+          <div class="aspect-[1440/840] overflow-hidden">
+            <NuxtPicture
+              src="/screens/dashboard.png"
+              format="avif,webp"
+              width="1440"
+              height="1118"
+              sizes="sm:100vw lg:1100px"
+              loading="lazy"
+              :alt="t('hero.shotAlt')"
+              class="block"
+              :img-attrs="{ class: 'block h-auto w-full' }"
+            />
+          </div>
+        </LandingBrowserFrame>
+      </div>
+      <p class="mono mt-3 text-center text-xs text-muted">{{ t('hero.shotCaption') }} <span>· {{ t('common.exampleData') }}</span></p>
     </div>
   </section>
 </template>

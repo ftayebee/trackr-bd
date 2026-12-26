@@ -19,7 +19,8 @@ const RESERVED = ['example.com', 'example.org', 'example', 'trackr.bd']
 // Deliberate exceptions: the migration "old target", and the CA identifiers a CAA record names.
 const EXACT = new Set(['usw.stape.io', 'letsencrypt.org', 'digicert.com'])
 
-const FILE_EXTENSIONS = /\.(png|jpe?g|webp|avif|svg|gif|ico|css|m?js|json|xml|txt|html|woff2?)$/i
+// Includes .php: a WordPress admin path (options-general.php) is a file, not a host.
+const FILE_EXTENSIONS = /\.(php|png|jpe?g|webp|avif|svg|gif|ico|css|m?js|json|xml|txt|html|woff2?)$/i
 
 function allowed(host: string): boolean {
   const h = host.toLowerCase()
@@ -32,6 +33,7 @@ for (const locale of LOCALES) test(`every hostname on the landing page (${locale
   const visible = html
     .replace(/<script[\s\S]*?<\/script>/gi, '') // JSON-LD (@context, schema.org) and bundles
     .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/\sxmlns(?::\w+)?="[^"]*"/gi, '') // the XML namespace of inline SVGs, an identifier and not a link
     .replace(/\s(?:on\w+|type)="[^"]*"/gi, '') // inline handlers and MIME types look like hostnames
     .replace(/\s(?:src|srcset|imagesrcset|href|content)="\/[^"]*"/gi, '') // asset and in-site URLs
   const found = new Set(

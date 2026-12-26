@@ -201,3 +201,20 @@ export interface Usage {
   window_ends_at: string | null
   grace_ends_at: string | null
 }
+
+/** Usage per day for the dashboard's charts. Days are UTC dates, oldest first, with no gaps. */
+export interface WorkspaceUsage {
+  days: number
+  from: string
+  to: string
+  requests: { date: string, count: number }[]
+  requests_total: number
+  /** The most frequent event names, the rest together as "(other)". */
+  events: { name: string, count: number }[]
+  events_total: number
+  /** `purchase` events: a count, not revenue. */
+  purchases: { date: string, count: number }[]
+  purchases_total: number
+  /** When event counting began; null before the first event. */
+  events_since: string | null
+}

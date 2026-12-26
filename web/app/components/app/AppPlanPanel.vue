@@ -3,6 +3,7 @@ import type { AccountPlan, BillingPlanOption, CheckoutParams, Usage } from '~/ut
 import { supportLinks } from '~/utils/support'
 import { intentFromQuery, methodForCurrency } from '~/utils/plan-intent'
 import { fitPeriod, periodLabel, periodsFor, perPeriod, type BillingPeriod } from '~/utils/billing-periods'
+import { fmtCount } from '~/utils/usage-charts'
 
 const platformInfo = usePlatform()
 onMounted(() => platformInfo.load())
@@ -205,7 +206,7 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
       <ul v-if="billing.usage.containers.length > 1" class="mt-3 space-y-1 text-xs" data-testid="plan-usage-breakdown">
         <li v-for="c in billing.usage.containers" :key="c.id" class="flex justify-between gap-2">
           <NuxtLink :to="`/app/containers/${c.id}`" class="truncate text-muted hover:text-fg">{{ c.name }}</NuxtLink>
-          <span class="mono">{{ fmtNumber(c.requests) }}</span>
+          <span class="mono">{{ fmtCount(c.requests) }}</span>
         </li>
       </ul>
 

@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\PlanRequestController;
 use App\Http\Controllers\Api\PlatformController;
 use App\Http\Controllers\Api\PluginController;
 use App\Http\Controllers\Api\RequestLogController;
+use App\Http\Controllers\Api\UsageController;
 use App\Http\Controllers\Api\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +37,7 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('workspaces', WorkspaceController::class);
         Route::post('workspaces/{workspace}/switch', [WorkspaceController::class, 'switch']);
         Route::get('workspaces/{workspace}/audit-logs', [WorkspaceController::class, 'auditLogs']);
+        Route::get('workspaces/{workspace}/usage', UsageController::class)->middleware('throttle:60,1,usage');
 
         Route::controller(InvoiceController::class)->group(function () {
             Route::get('workspaces/{workspace}/transactions', 'index');

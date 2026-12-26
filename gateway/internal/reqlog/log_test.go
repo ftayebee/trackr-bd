@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
@@ -133,5 +134,19 @@ func TestRecordCapsVisitorControlledFields(t *testing.T) {
 	}
 	if short.Path != "/ok" || short.Event != "page_view" {
 		t.Fatalf("short values changed: %+v", short)
+	}
+}
+
+// The event counter stores CapEvent's result, so it must match what an entry holds once
+// encoded: at most MaxEvent bytes of valid UTF-8, and stable when applied twice.
+func TestCapEvent(t *testing.T) {
+	if got := CapEvent("page_view"); got != "page_view" {
+		t.Fatalf("short name changed: %q", got)
+	}
+	for _, in := range []string{strings.Repeat("é", 100), strings.Repeat("\xff", 100), "a\xffb"} {
+		got := CapEvent(in)
+		if len(got) > MaxEvent || !utf8.ValidString(got) || CapEvent(got) != got {
+			t.Fatalf("CapEvent(%q) = %q (%d bytes)", in, got, len(got))
+		}
 	}
 }

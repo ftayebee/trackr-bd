@@ -31,9 +31,7 @@ const facts = computed(() => {
     billing: maxDiscount ? t('pricing.vs.billingTrackr', { list: periodNames.join(', '), pct: maxDiscount }) : periodNames.join(', '),
     logs: logged.length ? t('pricing.vs.logsTrackr', { plan: logged[0]!.name, first: logged[0]!.logsDays!, max: Math.max(...logged.map(x => x.logsDays!)) }) : '—',
     domains: t('pricing.vs.domainsTrackr', { max: Math.max(...p.map(x => x.domains)) }),
-    cookie: from('cookie_keeper'),
-    bots: from('bot_detection'),
-    alerts: t('pricing.vs.alertsTrackr', { email: from('alerts_email'), slack: from('alerts_slack') }),
+    alerts: t('pricing.vs.alertsTrackr', { email: from('alerts_email') }),
   }
 })
 
@@ -46,8 +44,9 @@ const table = computed(() => [
   { id: 'billing', trackr: facts.value.billing, stape: t('pricing.vs.billingStape', { pct: STAPE.yearlyDiscount }) },
   { id: 'logs', trackr: facts.value.logs, stape: t('pricing.vs.logsStape') },
   { id: 'domains', trackr: facts.value.domains, stape: t('pricing.vs.domainsStape') },
-  { id: 'cookieKeeper', trackr: facts.value.cookie, stape: t('pricing.vs.fromPlan', { plan: 'Pro' }) },
-  { id: 'botDetection', trackr: facts.value.bots, stape: t('pricing.vs.fromPlan', { plan: 'Pro' }) },
+  // Not built on Trackr yet: say so here, whatever a plan lists.
+  { id: 'cookieKeeper', trackr: t('pricing.vs.notYet'), stape: t('pricing.vs.fromPlan', { plan: 'Pro' }) },
+  { id: 'botDetection', trackr: t('pricing.vs.notYet'), stape: t('pricing.vs.fromPlan', { plan: 'Pro' }) },
   { id: 'alerts', trackr: facts.value.alerts, stape: t('pricing.vs.alertsStape') },
   { id: 'overLimit', trackr: limitPolicySentence(t), stape: competitorBehaviour(t, 'Stape') },
   { id: 'dns', trackr: t('pricing.vs.dnsTrackr'), stape: t('compare.cells.notShownPublicly') },

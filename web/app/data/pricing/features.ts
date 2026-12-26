@@ -1,10 +1,7 @@
 import type { PlanInfo } from '~/data/landing/plans'
 
 /** Every feature a plan can list, in the order the comparison shows them (api/app/Support/PlanFeatures.php). */
-export const FEATURE_KEYS = [
-  'custom_loader', 'geo_headers', 'logs', 'cookie_keeper', 'bot_detection',
-  'alerts_email', 'alerts_slack', 'alerts_webhook', 'multi_domain',
-] as const
+export const FEATURE_KEYS = ['logs', 'alerts_email', 'multi_domain'] as const
 
 /** A feature's label in the current language; an unknown key (added in the API later) reads as words. */
 export function featureLabel(t: (k: string) => string, te: (k: string) => boolean, key: string): string {

@@ -19,6 +19,7 @@ import (
 
 	"trackr/gateway/internal/ask"
 	"trackr/gateway/internal/edge"
+	"trackr/gateway/internal/events"
 	"trackr/gateway/internal/logx"
 	"trackr/gateway/internal/proxy"
 	"trackr/gateway/internal/reqlog"
@@ -70,16 +71,26 @@ func run(log *slog.Logger) error {
 		case <-time.After(2 * time.Second):
 		}
 	}
-	// Usage metering: counts flush to Redis every 5 s. Its context outlives the servers'
-	// drain so requests finishing during shutdown are still counted, then flushed once more.
+	// Usage metering: request and GA4 event counts flush to Redis every 5 s. Their context
+	// outlives the servers' drain so requests finishing during shutdown are still counted,
+	// then flushed once more.
+	const meterEvery = 5 * time.Second
 	meter := usage.New(rdb, time.Now)
 	meterCtx, meterStop := context.WithCancel(context.Background())
 	meterDone := make(chan struct{})
 	go func() {
-		meter.Run(meterCtx, 5*time.Second, func(err error) { log.Warn("usage flush failed; counts kept for retry", "err", err) })
+		meter.Run(meterCtx, meterEvery, func(err error) { log.Warn("usage flush failed; counts kept for retry", "err", err) })
 		close(meterDone)
 	}()
 	defer func() { meterStop(); <-meterDone }()
+
+	eventCounts := events.New(rdb, time.Now)
+	eventsDone := make(chan struct{})
+	go func() {
+		eventCounts.Run(meterCtx, meterEvery, func(err error) { log.Warn("event count flush failed; counts kept for retry", "err", err) })
+		close(eventsDone)
+	}()
+	defer func() { meterStop(); <-eventsDone }()
 
 	// Request log: privacy-safe entries per container, flushed every 2 s into capped
 	// Redis lists the control plane serves to customers. Best-effort: failures drop entries.
@@ -92,7 +103,7 @@ func run(log *slog.Logger) error {
 	}()
 	defer func() { reqLogStop(); <-reqLogDone }()
 
-	handler := proxy.NewWithOptions(table, log, proxy.Options{Counter: meter, Recorder: reqLog})
+	handler := proxy.NewWithOptions(table, log, proxy.Options{Counter: meter, Events: eventCounts, Recorder: reqLog})
 	httpHandler := handler
 	var servers []*http.Server
 	errc := make(chan error, 3) // http, tls and ask servers

@@ -45,6 +45,7 @@ const regions = REGIONS.map(r => ({ label: regionLabel(t, r), recommended: r.cod
                 <span v-if="r.recommended" class="text-signal">· {{ t('regions.recommended') }}</span>
               </li>
             </ul>
+            <p class="mt-4 text-sm leading-relaxed text-muted">{{ t('security.regionsNote') }}</p>
           </div>
           <div class="art-defer [--art-h:220px]">
             <LandingArtRegionMap />

@@ -1,14 +1,20 @@
 <script setup lang="ts">
-import { ITP_SCRIPT_COOKIE_DAYS, SOURCES } from '~/data/landing/sources'
-import type { SourceKey } from '~/data/landing/sources'
+import { ShieldOff, Truck, Unplug } from 'lucide-vue-next'
+import { docsPath } from '~/data/docs/steps'
+import { SOURCES } from '~/data/landing/sources'
 
+// Never hydrated (see pages/index.vue): plain anchors only, no state.
 const { t } = useI18n()
-const cards = (['easyprivacy', 'itp', 'thirdPartyJs'] as const satisfies readonly SourceKey[]).map(source => ({
-  source,
-  title: t(`problem.cards.${source}.title`),
-  body: t(`problem.cards.${source}.body`, { days: ITP_SCRIPT_COOKIE_DAYS }),
-  label: t(`sources.${source}`),
-}))
+const localePath = useLocalePath()
+
+const LINK = 'text-signal underline underline-offset-4 transition-colors hover:text-fg hover:decoration-2'
+
+// `link` is where the fix is explained; the first card cites its source beside the problem instead.
+const cards = [
+  { key: 'easyprivacy', icon: ShieldOff, link: null },
+  { key: 'pixel', icon: Unplug, link: { href: localePath(docsPath('meta')), label: t('problem.cards.pixel.link') } },
+  { key: 'cod', icon: Truck, link: { href: '#wordpress', label: t('wordpress.eyebrow') } },
+]
 </script>
 
 <template>
@@ -16,23 +22,33 @@ const cards = (['easyprivacy', 'itp', 'thirdPartyJs'] as const satisfies readonl
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
       <LandingSectionHeading id="problem-title" index="01" :eyebrow="t('problem.eyebrow')" :title="t('problem.title')" />
       <ul class="mt-14 grid gap-4 lg:grid-cols-3">
-        <li v-for="(card, i) in cards" :key="card.source" class="card flex flex-col p-6 sm:grid sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:content-start sm:gap-x-8 sm:p-8 lg:flex">
-          <div class="art-defer mb-6 self-start overflow-hidden rounded-lg border border-line bg-ink-2 [--art-h:120px] sm:row-span-3 sm:mb-0 lg:mb-6 lg:self-auto">
-            <LandingArtProblemAdBlock v-if="card.source === 'easyprivacy'" />
-            <LandingArtProblemCookie v-else-if="card.source === 'itp'" />
-            <LandingArtProblemWeight v-else />
+        <!-- On wide screens the cards share their rows, so the fixes line up. -->
+        <li
+          v-for="card in cards"
+          :key="card.key"
+          class="card flex flex-col p-6 transition-colors duration-200 hover:border-line-2 hover:bg-surface-2 sm:p-8 lg:row-span-4 lg:grid lg:grid-rows-subgrid lg:gap-0"
+        >
+          <span class="grid h-10 w-10 place-items-center rounded-lg bg-signal/10 text-signal">
+            <component :is="card.icon" :size="20" aria-hidden="true" />
+          </span>
+          <h3 class="mt-5 font-display text-xl font-semibold text-fg">{{ t(`problem.cards.${card.key}.title`) }}</h3>
+          <div class="mt-2 mb-6">
+            <p class="text-sm leading-relaxed text-muted">{{ t(`problem.cards.${card.key}.body`) }}</p>
+            <p v-if="card.key === 'easyprivacy'" class="mono mt-3 text-xs">
+              <a
+                :href="SOURCES.easyprivacy.url"
+                target="_blank"
+                rel="noopener"
+                :aria-label="t('problem.sourceAria', { n: 1, label: t('sources.easyprivacy') })"
+                :class="LINK"
+              >[1] {{ t('sources.easyprivacy') }}</a>
+            </p>
           </div>
-          <h3 class="font-display text-xl font-semibold text-fg">{{ card.title }}</h3>
-          <p class="mt-2 text-sm leading-relaxed text-muted">{{ card.body }}</p>
-          <p class="mono mt-auto pt-6 text-xs">
-            <a
-              :href="SOURCES[card.source].url"
-              target="_blank"
-              rel="noopener"
-              :aria-label="t('problem.sourceAria', { n: i + 1, label: card.label })"
-              class="text-signal underline underline-offset-4"
-            >[{{ i + 1 }}] {{ card.label }}</a>
-          </p>
+          <div class="border-t border-line pt-5" data-testid="problem-fix">
+            <p class="mono text-xs text-signal">{{ t('problem.fixLabel') }}</p>
+            <p class="mt-2 text-sm leading-relaxed text-fg">{{ t(`problem.cards.${card.key}.fix`) }}</p>
+            <p v-if="card.link" class="mono mt-4 text-xs"><a :href="card.link.href" :class="LINK">{{ card.link.label }}</a></p>
+          </div>
         </li>
       </ul>
     </div>

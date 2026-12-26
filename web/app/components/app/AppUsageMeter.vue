@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Usage } from '~/utils/types'
+import { fmtCount, shortDay } from '~/utils/usage-charts'
 
 const props = defineProps<{ usage: Usage, compact?: boolean }>()
 
@@ -9,15 +10,13 @@ const tone = computed(() => {
   return 'ok'
 })
 const width = computed(() => `${Math.min(100, Math.max(props.usage.percent, props.usage.requests > 0 ? 1 : 0))}%`)
-const resets = computed(() => props.usage.window_ends_at
-  ? new Date(props.usage.window_ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-  : null)
+const resets = computed(() => props.usage.window_ends_at ? shortDay(props.usage.window_ends_at) : null)
 </script>
 
 <template>
   <div>
     <div class="flex items-baseline justify-between gap-2 text-xs">
-      <span><span class="font-medium text-fg">{{ fmtNumber(usage.requests) }}</span> <span class="text-muted">of {{ fmtNumber(usage.limit) }} requests</span></span>
+      <span><span class="font-medium text-fg">{{ fmtCount(usage.requests) }}</span> <span class="text-muted">of {{ fmtNumber(usage.limit) }} requests</span></span>
       <span v-if="resets" class="text-faint">resets {{ resets }}</span>
     </div>
     <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" role="meter" :aria-valuenow="usage.percent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${usage.percent}% of monthly requests used`">

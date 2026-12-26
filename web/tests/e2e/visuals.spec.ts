@@ -13,6 +13,18 @@ test('how-it-works screenshot is lazy, sized and described', async ({ page }) =>
   expect((await img.getAttribute('alt'))?.length ?? 0).toBeGreaterThan(40)
 })
 
+test('hero dashboard preview is lazy, sized, described and labelled as example data', async ({ page }) => {
+  await page.goto('/')
+  const shot = page.getByTestId('hero-shot')
+  const img = shot.locator('img')
+  await expect(img).toHaveCount(1)
+  await expect(img).toHaveAttribute('loading', 'lazy')
+  await expect(img).toHaveAttribute('width', '1440')
+  await expect(img).toHaveAttribute('height', '1118')
+  expect((await img.getAttribute('alt'))?.length ?? 0).toBeGreaterThan(40)
+  await expect(shot).toContainText('example data')
+})
+
 test('every image on the page has alt text and a width', async ({ page }) => {
   await page.goto('/')
   const bad = await page.locator('main img').evaluateAll(els =>
@@ -21,10 +33,10 @@ test('every image on the page has alt text and a width', async ({ page }) => {
   expect(bad).toEqual([])
 })
 
-test('problem and persona illustrations are decorative', async ({ page }) => {
+test('problem icons and persona illustrations are decorative', async ({ page }) => {
   await page.goto('/')
-  // One illustration per problem card, and one per persona panel (all panels are in the DOM).
-  await expect(page.locator('#problem li > div > svg[aria-hidden="true"]')).toHaveCount(3)
+  // One icon per problem card, and one illustration per persona panel (all panels are in the DOM).
+  await expect(page.locator('#problem li > span > svg[aria-hidden="true"]')).toHaveCount(3)
   await expect(page.locator('#who [role=tabpanel] svg[viewBox="0 0 400 260"][aria-hidden="true"]')).toHaveCount(4)
   const exposed = await page.locator('#problem svg, #who svg').evaluateAll(els =>
     els.filter(el => el.closest('[aria-hidden="true"]') === null && el.getAttribute('role') !== 'img').length,
