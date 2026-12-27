@@ -1,0 +1,139 @@
+{
+  "id": 1125574705229,
+  "order_id": 19279926427725,
+  "created_at": "2026-12-28T03:28:24+06:00",
+  "note": "",
+  "user_id": 167806697549,
+  "processed_at": "2026-12-28T03:28:24+06:00",
+  "duties": [],
+  "total_duties_set": {
+    "shop_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    }
+  },
+  "return": null,
+  "refund_shipping_lines": [],
+  "restock": true,
+  "admin_graphql_api_id": "gid://shopify/Refund/1125574705229",
+  "order_adjustments": [],
+  "refund_line_items": [
+    {
+      "id": 776686633037,
+      "quantity": 1,
+      "line_item_id": 51490833694797,
+      "location_id": 98518663245,
+      "restock_type": "cancel",
+      "subtotal": 699.95,
+      "total_tax": 0,
+      "subtotal_set": {
+        "shop_money": {
+          "amount": "699.95",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "699.95",
+          "currency_code": "BDT"
+        }
+      },
+      "total_tax_set": {
+        "shop_money": {
+          "amount": "0.00",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "0.00",
+          "currency_code": "BDT"
+        }
+      },
+      "line_item": {
+        "id": 51490833694797,
+        "variant_id": 68583878885453,
+        "title": "The Complete Snowboard",
+        "quantity": 1,
+        "sku": null,
+        "variant_title": "Powder",
+        "vendor": "Snowboard Vendor",
+        "fulfillment_service": "manual",
+        "product_id": 15640751145037,
+        "requires_shipping": true,
+        "taxable": true,
+        "gift_card": false,
+        "name": "The Complete Snowboard - Powder",
+        "variant_inventory_management": "shopify",
+        "properties": [],
+        "product_exists": true,
+        "fulfillable_quantity": 0,
+        "grams": 4536,
+        "price": "699.95",
+        "total_discount": "0.00",
+        "fulfillment_status": null,
+        "price_set": {
+          "shop_money": {
+            "amount": "699.95",
+            "currency_code": "BDT"
+          },
+          "presentment_money": {
+            "amount": "699.95",
+            "currency_code": "BDT"
+          }
+        },
+        "total_discount_set": {
+          "shop_money": {
+            "amount": "0.00",
+            "currency_code": "BDT"
+          },
+          "presentment_money": {
+            "amount": "0.00",
+            "currency_code": "BDT"
+          }
+        },
+        "discount_allocations": [],
+        "duties": [],
+        "admin_graphql_api_id": "gid://shopify/LineItem/51490833694797",
+        "tax_lines": []
+      }
+    }
+  ],
+  "transactions": [
+    {
+      "id": 21259395334221,
+      "order_id": 19279926427725,
+      "kind": "refund",
+      "gateway": "Cash on Delivery (COD)",
+      "status": "success",
+      "message": "Refunded 699.95 BDT from manual gateway",
+      "created_at": "2026-12-28T03:28:24+06:00",
+      "test": false,
+      "authorization": null,
+      "location_id": null,
+      "user_id": 167806697549,
+      "parent_id": 21259393368141,
+      "processed_at": "2026-12-28T03:28:24+06:00",
+      "device_id": null,
+      "error_code": null,
+      "source_name": "1830279",
+      "receipt": {},
+      "amount": "699.95",
+      "currency": "BDT",
+      "payment_id": "#1001.2",
+      "total_unsettled_set": {
+        "presentment_money": {
+          "amount": "0.0",
+          "currency": "BDT"
+        },
+        "shop_money": {
+          "amount": "0.0",
+          "currency": "BDT"
+        }
+      },
+      "manual_payment_gateway": true,
+      "amount_rounding": null,
+      "admin_graphql_api_id": "gid://shopify/OrderTransaction/21259395334221"
+    }
+  ]
+}

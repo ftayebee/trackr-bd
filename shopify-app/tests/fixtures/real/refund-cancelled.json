@@ -1,0 +1,218 @@
+{
+  "id": 1125576343629,
+  "order_id": 19279945302093,
+  "created_at": "2026-12-28T03:40:05+06:00",
+  "note": "Order canceled",
+  "user_id": 167806697549,
+  "processed_at": "2026-12-28T03:40:05+06:00",
+  "duties": [],
+  "total_duties_set": {
+    "shop_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    }
+  },
+  "return": null,
+  "refund_shipping_lines": [
+    {
+      "id": 49271898189,
+      "shipping_line_id": 18536416903245,
+      "subtotal_amount_set": {
+        "shop_money": {
+          "amount": "1400.00",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "1400.00",
+          "currency_code": "BDT"
+        }
+      },
+      "shipping_line": {
+        "id": 18536416903245,
+        "carrier_identifier": null,
+        "code": "Standard",
+        "discounted_price": "1400.00",
+        "discounted_price_set": {
+          "shop_money": {
+            "amount": "1400.00",
+            "currency_code": "BDT"
+          },
+          "presentment_money": {
+            "amount": "1400.00",
+            "currency_code": "BDT"
+          }
+        },
+        "is_removed": false,
+        "phone": null,
+        "price": "1400.00",
+        "price_set": {
+          "shop_money": {
+            "amount": "1400.00",
+            "currency_code": "BDT"
+          },
+          "presentment_money": {
+            "amount": "1400.00",
+            "currency_code": "BDT"
+          }
+        },
+        "requested_fulfillment_service_id": null,
+        "source": "shopify",
+        "title": "Standard",
+        "tax_lines": [],
+        "discount_allocations": []
+      }
+    }
+  ],
+  "restock": true,
+  "admin_graphql_api_id": "gid://shopify/Refund/1125576343629",
+  "order_adjustments": [
+    {
+      "id": 388295327821,
+      "order_id": 19279945302093,
+      "refund_id": 1125576343629,
+      "amount": "-1400.00",
+      "tax_amount": "0.00",
+      "kind": "shipping_refund",
+      "reason": "Shipping refund",
+      "amount_set": {
+        "shop_money": {
+          "amount": "-1400.00",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "-1400.00",
+          "currency_code": "BDT"
+        }
+      },
+      "tax_amount_set": {
+        "shop_money": {
+          "amount": "0.00",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "0.00",
+          "currency_code": "BDT"
+        }
+      }
+    }
+  ],
+  "refund_line_items": [
+    {
+      "id": 776687681613,
+      "quantity": 1,
+      "line_item_id": 51490877669453,
+      "location_id": 98518663245,
+      "restock_type": "cancel",
+      "subtotal": 699.95,
+      "total_tax": 0,
+      "subtotal_set": {
+        "shop_money": {
+          "amount": "699.95",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "699.95",
+          "currency_code": "BDT"
+        }
+      },
+      "total_tax_set": {
+        "shop_money": {
+          "amount": "0.00",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "0.00",
+          "currency_code": "BDT"
+        }
+      },
+      "line_item": {
+        "id": 51490877669453,
+        "variant_id": 68583878819917,
+        "title": "The Complete Snowboard",
+        "quantity": 1,
+        "sku": null,
+        "variant_title": "Ice",
+        "vendor": "Snowboard Vendor",
+        "fulfillment_service": "manual",
+        "product_id": 15640751145037,
+        "requires_shipping": true,
+        "taxable": true,
+        "gift_card": false,
+        "name": "The Complete Snowboard - Ice",
+        "variant_inventory_management": "shopify",
+        "properties": [],
+        "product_exists": true,
+        "fulfillable_quantity": 0,
+        "grams": 4536,
+        "price": "699.95",
+        "total_discount": "0.00",
+        "fulfillment_status": null,
+        "price_set": {
+          "shop_money": {
+            "amount": "699.95",
+            "currency_code": "BDT"
+          },
+          "presentment_money": {
+            "amount": "699.95",
+            "currency_code": "BDT"
+          }
+        },
+        "total_discount_set": {
+          "shop_money": {
+            "amount": "0.00",
+            "currency_code": "BDT"
+          },
+          "presentment_money": {
+            "amount": "0.00",
+            "currency_code": "BDT"
+          }
+        },
+        "discount_allocations": [],
+        "duties": [],
+        "admin_graphql_api_id": "gid://shopify/LineItem/51490877669453",
+        "tax_lines": []
+      }
+    }
+  ],
+  "transactions": [
+    {
+      "id": 21259428102221,
+      "order_id": 19279945302093,
+      "kind": "void",
+      "gateway": "Cash on Delivery (COD)",
+      "status": "success",
+      "message": "Marked the Cash on Delivery (COD) payment as voided",
+      "created_at": "2026-12-28T03:40:05+06:00",
+      "test": false,
+      "authorization": null,
+      "location_id": null,
+      "user_id": 167806697549,
+      "parent_id": 21259426005069,
+      "processed_at": "2026-12-28T03:40:05+06:00",
+      "device_id": null,
+      "error_code": null,
+      "source_name": "1830279",
+      "receipt": {},
+      "amount": "0.00",
+      "currency": "BDT",
+      "payment_id": "#1003.1",
+      "total_unsettled_set": {
+        "presentment_money": {
+          "amount": "0.0",
+          "currency": "BDT"
+        },
+        "shop_money": {
+          "amount": "0.0",
+          "currency": "BDT"
+        }
+      },
+      "manual_payment_gateway": true,
+      "amount_rounding": null,
+      "admin_graphql_api_id": "gid://shopify/OrderTransaction/21259428102221"
+    }
+  ]
+}

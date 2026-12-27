@@ -1,0 +1,42 @@
+# Trackr BD for Shopify. `shopify app dev` fills in client_id when the app is created or linked.
+name = "Trackr BD"
+client_id = "54aacdffd30c41ca3bbff4e85bb7c92d"
+# Where the app is hosted. `shopify app dev` swaps in its own tunnel address while it runs.
+application_url = "https://shopify.trackr.bd"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+include_config_on_deploy = true
+
+[auth]
+redirect_urls = ["https://shopify.trackr.bd/auth/callback"]
+
+[access_scopes]
+scopes = "read_orders,read_customers"
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  [[webhooks.subscriptions]]
+  topics = ["app/scopes_update"]
+  uri = "/webhooks/app/scopes_update"
+
+  # Orders: sent on to the shop's server container. Handled by app/routes/webhooks.orders.tsx
+  [[webhooks.subscriptions]]
+  topics = ["orders/create", "orders/paid", "orders/fulfilled", "orders/partially_fulfilled"]
+  uri = "/webhooks/orders"
+
+  # Handled by app/routes/webhooks.refunds.tsx
+  [[webhooks.subscriptions]]
+  topics = ["refunds/create"]
+  uri = "/webhooks/refunds"
+
+  # Shopify's privacy webhooks. Handled by app/routes/webhooks.compliance.tsx
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/compliance"
+  compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]

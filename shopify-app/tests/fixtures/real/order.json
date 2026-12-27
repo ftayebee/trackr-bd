@@ -1,0 +1,423 @@
+{
+  "id": 19279926427725,
+  "admin_graphql_api_id": "gid://shopify/Order/19279926427725",
+  "app_id": 580111,
+  "browser_ip": "203.0.113.10",
+  "buyer_accepts_marketing": false,
+  "cancel_reason": null,
+  "cancelled_at": null,
+  "cart_token": "test-cart-token",
+  "checkout_id": 67855652618317,
+  "checkout_token": "test-checkout-token",
+  "client_details": {
+    "accept_language": "en-BD",
+    "browser_height": null,
+    "browser_ip": "203.0.113.10",
+    "browser_width": null,
+    "session_hash": null,
+    "user_agent": "Mozilla/5.0 (test browser)"
+  },
+  "closed_at": null,
+  "company": null,
+  "confirmation_number": "0AML0MKGN",
+  "confirmed": true,
+  "contact_email": "shopper@example.com",
+  "created_at": "2026-12-28T03:25:35+06:00",
+  "currency": "BDT",
+  "current_subtotal_price": "629.95",
+  "current_subtotal_price_set": {
+    "shop_money": {
+      "amount": "629.95",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "629.95",
+      "currency_code": "BDT"
+    }
+  },
+  "current_total_additional_fees_set": null,
+  "current_total_discounts": "0.00",
+  "current_total_discounts_set": {
+    "shop_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    }
+  },
+  "current_total_duties_set": null,
+  "current_total_price": "2029.95",
+  "current_total_price_set": {
+    "shop_money": {
+      "amount": "2029.95",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "2029.95",
+      "currency_code": "BDT"
+    }
+  },
+  "current_total_tax": "0.00",
+  "current_total_tax_set": {
+    "shop_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    }
+  },
+  "customer_locale": "en-BD",
+  "device_id": null,
+  "discount_codes": [],
+  "duties_included": false,
+  "email": "shopper@example.com",
+  "estimated_taxes": false,
+  "financial_status": "partially_refunded",
+  "fulfillment_status": null,
+  "landing_site": "/password",
+  "landing_site_ref": null,
+  "location_id": null,
+  "merchant_business_entity_id": "38789447757",
+  "merchant_of_record_app_id": null,
+  "name": "#1001",
+  "note": null,
+  "note_attributes": [
+    {
+      "name": "__trackr_cookies",
+      "value": "{\"_fbp\":\"fb.1.1798400000000.123456789\",\"_ga\":\"GA1.1.111222333.1798400000\"}"
+    }
+  ],
+  "number": 1,
+  "order_number": 1001,
+  "order_status_url": "https://trackr-bd-test.myshopify.com/80886628429/orders/test-token/authenticate?key=test-key",
+  "original_total_additional_fees_set": null,
+  "original_total_duties_set": null,
+  "payment_gateway_names": [
+    "Cash on Delivery (COD)"
+  ],
+  "phone": null,
+  "po_number": null,
+  "presentment_currency": "BDT",
+  "processed_at": "2026-12-28T03:25:34+06:00",
+  "reference": null,
+  "referring_site": null,
+  "source_identifier": null,
+  "source_name": "web",
+  "source_url": null,
+  "subtotal_price": "1329.90",
+  "subtotal_price_set": {
+    "shop_money": {
+      "amount": "1329.90",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "1329.90",
+      "currency_code": "BDT"
+    }
+  },
+  "tags": "",
+  "tax_exempt": false,
+  "tax_lines": [],
+  "taxes_included": false,
+  "test": false,
+  "token": "test-token",
+  "total_cash_rounding_payment_adjustment_set": {
+    "shop_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    }
+  },
+  "total_cash_rounding_refund_adjustment_set": {
+    "shop_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    }
+  },
+  "total_discounts": "0.00",
+  "total_discounts_set": {
+    "shop_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    }
+  },
+  "total_line_items_price": "1329.90",
+  "total_line_items_price_set": {
+    "shop_money": {
+      "amount": "1329.90",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "1329.90",
+      "currency_code": "BDT"
+    }
+  },
+  "total_outstanding": "0.00",
+  "total_price": "2729.90",
+  "total_price_set": {
+    "shop_money": {
+      "amount": "2729.90",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "2729.90",
+      "currency_code": "BDT"
+    }
+  },
+  "total_shipping_price_set": {
+    "shop_money": {
+      "amount": "1400.00",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "1400.00",
+      "currency_code": "BDT"
+    }
+  },
+  "total_tax": "0.00",
+  "total_tax_set": {
+    "shop_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    },
+    "presentment_money": {
+      "amount": "0.00",
+      "currency_code": "BDT"
+    }
+  },
+  "total_tip_received": "0.00",
+  "total_weight": 4536,
+  "updated_at": "2026-12-28T03:28:24+06:00",
+  "user_id": null,
+  "billing_address": {
+    "first_name": "Test",
+    "address1": "12 Test Road",
+    "phone": "01711000000",
+    "city": "Dhaka",
+    "zip": "1207",
+    "province": null,
+    "country": "Bangladesh",
+    "last_name": "Shopper",
+    "address2": null,
+    "company": null,
+    "latitude": 23.7733557,
+    "longitude": 90.3611258,
+    "name": "Test Shopper",
+    "country_code": "BD",
+    "province_code": null
+  },
+  "customer": {
+    "id": 31531573313613,
+    "created_at": "2026-12-28T03:25:34+06:00",
+    "updated_at": "2026-12-28T03:25:35+06:00",
+    "first_name": "Test",
+    "last_name": "Shopper",
+    "state": "disabled",
+    "note": null,
+    "verified_email": true,
+    "multipass_identifier": null,
+    "tax_exempt": false,
+    "email_marketing_consent": {
+      "state": "not_subscribed",
+      "opt_in_level": "single_opt_in",
+      "consent_updated_at": null
+    },
+    "sms_marketing_consent": null,
+    "tags": "",
+    "email": "shopper@example.com",
+    "phone": null,
+    "currency": "BDT",
+    "tax_exemptions": [],
+    "admin_graphql_api_id": "gid://shopify/Customer/31531573313613",
+    "default_address": {
+      "id": 43998103371853,
+      "customer_id": 31531573313613,
+      "first_name": "Test",
+      "last_name": "Shopper",
+      "company": null,
+      "address1": "12 Test Road",
+      "address2": null,
+      "city": "Dhaka",
+      "province": null,
+      "country": "Bangladesh",
+      "zip": "1207",
+      "phone": "01711000000",
+      "name": "Test Shopper",
+      "province_code": null,
+      "country_code": "BD",
+      "country_name": "Bangladesh",
+      "default": true
+    }
+  },
+  "discount_applications": [],
+  "fulfillments": [],
+  "line_items": [
+    {
+      "id": 51490833662029,
+      "admin_graphql_api_id": "gid://shopify/LineItem/51490833662029",
+      "attributed_staffs": [],
+      "current_quantity": 1,
+      "fulfillable_quantity": 1,
+      "fulfillment_service": "manual",
+      "fulfillment_status": null,
+      "gift_card": false,
+      "grams": 0,
+      "name": "The Multi-managed Snowboard",
+      "price": "629.95",
+      "price_set": {
+        "shop_money": {
+          "amount": "629.95",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "629.95",
+          "currency_code": "BDT"
+        }
+      },
+      "product_exists": true,
+      "product_id": 15640751276109,
+      "properties": [],
+      "quantity": 1,
+      "requires_shipping": true,
+      "sku": "sku-managed-1",
+      "taxable": true,
+      "title": "The Multi-managed Snowboard",
+      "total_discount": "0.00",
+      "total_discount_set": {
+        "shop_money": {
+          "amount": "0.00",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "0.00",
+          "currency_code": "BDT"
+        }
+      },
+      "variant_id": 68583879639117,
+      "variant_inventory_management": "shopify",
+      "variant_title": null,
+      "vendor": "Multi-managed Vendor",
+      "tax_lines": [],
+      "duties": [],
+      "discount_allocations": []
+    },
+    {
+      "id": 51490833694797,
+      "admin_graphql_api_id": "gid://shopify/LineItem/51490833694797",
+      "attributed_staffs": [],
+      "current_quantity": 0,
+      "fulfillable_quantity": 0,
+      "fulfillment_service": "manual",
+      "fulfillment_status": null,
+      "gift_card": false,
+      "grams": 4536,
+      "name": "The Complete Snowboard - Powder",
+      "price": "699.95",
+      "price_set": {
+        "shop_money": {
+          "amount": "699.95",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "699.95",
+          "currency_code": "BDT"
+        }
+      },
+      "product_exists": true,
+      "product_id": 15640751145037,
+      "properties": [],
+      "quantity": 1,
+      "requires_shipping": true,
+      "sku": null,
+      "taxable": true,
+      "title": "The Complete Snowboard",
+      "total_discount": "0.00",
+      "total_discount_set": {
+        "shop_money": {
+          "amount": "0.00",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "0.00",
+          "currency_code": "BDT"
+        }
+      },
+      "variant_id": 68583878885453,
+      "variant_inventory_management": "shopify",
+      "variant_title": "Powder",
+      "vendor": "Snowboard Vendor",
+      "tax_lines": [],
+      "duties": [],
+      "discount_allocations": []
+    }
+  ],
+  "payment_terms": null,
+  "shipping_address": {
+    "first_name": "Test",
+    "address1": "12 Test Road",
+    "phone": "01711000000",
+    "city": "Dhaka",
+    "zip": "1207",
+    "province": null,
+    "country": "Bangladesh",
+    "last_name": "Shopper",
+    "address2": null,
+    "company": null,
+    "latitude": 23.7733557,
+    "longitude": 90.3611258,
+    "name": "Test Shopper",
+    "country_code": "BD",
+    "province_code": null
+  },
+  "shipping_lines": [
+    {
+      "id": 18536403173453,
+      "carrier_identifier": null,
+      "code": "Standard",
+      "discounted_price": "1400.00",
+      "discounted_price_set": {
+        "shop_money": {
+          "amount": "1400.00",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "1400.00",
+          "currency_code": "BDT"
+        }
+      },
+      "is_removed": false,
+      "phone": null,
+      "price": "1400.00",
+      "price_set": {
+        "shop_money": {
+          "amount": "1400.00",
+          "currency_code": "BDT"
+        },
+        "presentment_money": {
+          "amount": "1400.00",
+          "currency_code": "BDT"
+        }
+      },
+      "requested_fulfillment_service_id": null,
+      "source": "shopify",
+      "title": "Standard",
+      "tax_lines": [],
+      "discount_allocations": []
+    }
+  ]
+}

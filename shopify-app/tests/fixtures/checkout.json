@@ -1,0 +1,62 @@
+{
+  "token": "c0ffee",
+  "currencyCode": "BDT",
+  "email": "rahim@example.com",
+  "phone": null,
+  "totalPrice": { "amount": 2340, "currencyCode": "BDT" },
+  "subtotalPrice": { "amount": 2280, "currencyCode": "BDT" },
+  "totalTax": { "amount": 0, "currencyCode": "BDT" },
+  "discountsAmount": { "amount": 100, "currencyCode": "BDT" },
+  "shippingLine": { "price": { "amount": 60, "currencyCode": "BDT" } },
+  "discountApplications": [
+    { "type": "DISCOUNT_CODE", "title": "EID100", "allocationMethod": "ACROSS", "targetType": "LINE_ITEM" },
+    { "type": "AUTOMATIC", "title": "Winter sale", "allocationMethod": "ACROSS", "targetType": "LINE_ITEM" }
+  ],
+  "billingAddress": {
+    "firstName": "Rahim",
+    "lastName": "Uddin",
+    "address1": "House 12, Road 5",
+    "address2": "Dhanmondi",
+    "city": "Dhaka",
+    "province": "Dhaka",
+    "provinceCode": "C",
+    "zip": "1207",
+    "country": "Bangladesh",
+    "countryCode": "BD",
+    "phone": "01712-345678"
+  },
+  "shippingAddress": {
+    "firstName": "Rahim",
+    "lastName": "Uddin",
+    "address1": "House 12, Road 5",
+    "address2": "Dhanmondi",
+    "city": "Dhaka",
+    "province": "Dhaka",
+    "provinceCode": "C",
+    "zip": "1207",
+    "country": "Bangladesh",
+    "countryCode": "BD",
+    "phone": "01712-345678"
+  },
+  "lineItems": [
+    {
+      "id": "9001",
+      "quantity": 2,
+      "title": "Panjabi",
+      "finalLinePrice": { "amount": 2280, "currencyCode": "BDT" },
+      "discountAllocations": [{ "amount": { "amount": 100, "currencyCode": "BDT" } }],
+      "variant": {
+        "id": "77",
+        "sku": "PNJ-M",
+        "title": "M",
+        "price": { "amount": 1190, "currencyCode": "BDT" },
+        "image": { "src": "https://cdn.shopify.com/p.jpg" },
+        "product": { "id": "10", "title": "Panjabi", "vendor": "Trackr Test", "type": "Clothing", "url": "/products/panjabi" }
+      }
+    }
+  ],
+  "order": {
+    "id": "gid://shopify/OrderIdentity/5512",
+    "customer": { "id": "7001", "isFirstOrder": true }
+  }
+}
