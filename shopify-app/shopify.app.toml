@@ -1,0 +1,17 @@
+# Trackr BD for Shopify. `shopify app dev` fills in client_id when the app is created or linked.
+name = "Trackr BD"
+client_id = ""
+
+[access_scopes]
+scopes = "read_orders,read_customers"
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  [[webhooks.subscriptions]]
+  topics = ["app/scopes_update"]
+  uri = "/webhooks/app/scopes_update"
