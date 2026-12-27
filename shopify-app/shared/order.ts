@@ -196,8 +196,8 @@ export interface BodyOptions {
 
 export type WebhookBody = Record<string, unknown>;
 
-/** Drop empty strings, nulls, and empty lists and objects, at every depth. */
-function prune(value: unknown): unknown {
+/** Drop empty strings, nulls, and empty lists and objects, at every depth. `affiliation` is kept, as the plugin sends it empty. */
+export function prune(value: unknown): unknown {
   if (Array.isArray(value)) {
     const items = value.map(prune).filter((v) => v !== undefined);
     return items.length ? items : undefined;
@@ -214,15 +214,32 @@ function prune(value: unknown): unknown {
   return value;
 }
 
+/** The settings that decide how an item is written. */
+export interface ItemOptions {
+  itemBrand: Settings["itemBrand"];
+  itemIdSource: Settings["itemIdSource"];
+  itemIdPrefix: string;
+  shopCountry: string;
+}
+
 function items(list: OrderItem[], opt: BodyOptions, quantities?: number[]): Json[] {
   const s = opt.settings;
+  return orderItems(
+    list,
+    { itemBrand: s.itemBrand, itemIdSource: s.itemIdSource, itemIdPrefix: s.itemIdPrefix, shopCountry: opt.shopCountry },
+    quantities,
+  );
+}
+
+/** Order lines as items. The webhooks and the checkout pixel both use this, so the two copies of a purchase agree. */
+export function orderItems(list: OrderItem[], s: ItemOptions, quantities?: number[]): Json[] {
   return list.map((line, i) => {
     const perUnit = line.quantity > 0 ? money(line.discount / line.quantity) : 0;
     return {
       item_name: line.title,
       item_brand: s.itemBrand === "vendor" ? line.vendor : "",
       item_id: itemId(
-        { itemIdSource: s.itemIdSource, itemIdPrefix: s.itemIdPrefix, shopCountry: opt.shopCountry },
+        { itemIdSource: s.itemIdSource, itemIdPrefix: s.itemIdPrefix, shopCountry: s.shopCountry },
         { productId: line.product_id, variantId: line.variant_id, sku: line.sku },
       ),
       item_sku: line.sku,
@@ -236,6 +253,11 @@ function items(list: OrderItem[], opt: BodyOptions, quantities?: number[]): Json
 }
 
 function userData(o: OrderLike, opt: BodyOptions): Json {
+  return orderUserData(o, opt.settings.phoneCountry || opt.shopCountry || "BD");
+}
+
+/** The shopper of an order in the plugin's user_data keys, phones with their country code. Empty values are kept. */
+export function orderUserData(o: OrderLike, defaultCountry: string): Json {
   const billing = o.billing || o.shipping_address || {};
   const shipping = o.shipping_address || {};
   const join = (a: AddressLike) => [a.address1 || "", a.address2 || ""].join(" ").trim();
@@ -265,7 +287,6 @@ function userData(o: OrderLike, opt: BodyOptions): Json {
     last_name: o.customer?.last_name || "",
   };
 
-  const defaultCountry = opt.settings.phoneCountry || opt.shopCountry || "BD";
   return normalizeUserDataPhones(data, defaultCountry) as Json;
 }
 
