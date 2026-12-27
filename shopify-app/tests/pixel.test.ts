@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { pixelCode, pixelHash } from "../app/services/pixel-code.server";
 import { fromRestOrder, orderBody } from "../shared/order";
 import { DEFAULT_SETTINGS, publicConfig, type PublicConfig } from "../shared/settings";
-import { registerPixel, type PixelApi } from "../storefront/pixel-core";
+import { pixelHandlers, type PixelApi } from "../storefront/pixel-core";
 import checkout from "./fixtures/checkout.json";
 import cod from "./fixtures/order-cod.json";
 
@@ -27,6 +27,12 @@ function sandbox(cookies: Record<string, string> = { _fbp: "fb.1.1700000000000.1
     },
     init: {},
   };
+  /** Subscribes the pixel's handlers the way the pasted code does. */
+  const register = (cfg: PublicConfig) => {
+    const on = pixelHandlers(api, cfg, win);
+    if (on.checkout_started) api.analytics.subscribe("checkout_started", on.checkout_started);
+    if (on.checkout_completed) api.analytics.subscribe("checkout_completed", on.checkout_completed);
+  };
   const emit = async (name: string, c: unknown = checkout) => {
     if (!handlers[name]) return;
     await handlers[name]({
@@ -37,19 +43,19 @@ function sandbox(cookies: Record<string, string> = { _fbp: "fb.1.1700000000000.1
   };
   const events = (name?: string) => (win.dataLayer as any[]).filter((e) => e && e.event && e.event !== "gtm.js" && (!name || e.event === name));
   const scripts = () => Array.from(win.document.scripts).filter((s) => s.src !== "");
-  return { win, api, emit, events, scripts, handlers };
+  return { win, api, register, emit, events, scripts, handlers };
 }
 
 describe("the checkout pixel", () => {
   test("loads GTM from the server URL in its own frame", () => {
     const s = sandbox();
-    registerPixel(s.api, config, s.win);
+    s.register(config);
     expect(s.scripts().map((x) => x.src)).toEqual(["https://data.shop.com/gtm.js?id=GTM-ABC123"]);
   });
 
   test("with GTM switched off no script is added, and events are still pushed", async () => {
     const s = sandbox();
-    registerPixel(s.api, { ...config, placement: "disable" }, s.win);
+    s.register({ ...config, placement: "disable" });
     await s.emit("checkout_started");
     expect(s.scripts()).toHaveLength(0);
     expect(s.events("begin_checkout")).toHaveLength(1);
@@ -57,13 +63,13 @@ describe("the checkout pixel", () => {
 
   test("with e-commerce events off it listens to nothing", () => {
     const s = sandbox();
-    registerPixel(s.api, { ...config, ecommerce: false }, s.win);
+    s.register({ ...config, ecommerce: false });
     expect(Object.keys(s.handlers)).toEqual([]);
   });
 
   test("a started checkout is a begin_checkout", async () => {
     const s = sandbox();
-    registerPixel(s.api, config, s.win);
+    s.register(config);
     await s.emit("checkout_started", { ...checkout, order: null });
     const begun = s.events("begin_checkout");
     expect(begun).toHaveLength(1);
@@ -86,7 +92,7 @@ describe("the checkout pixel", () => {
 
   test("a completed checkout is a purchase with the order's ID", async () => {
     const s = sandbox();
-    registerPixel(s.api, config, s.win);
+    s.register(config);
     await s.emit("checkout_completed");
     const bought = s.events("purchase");
     expect(bought).toHaveLength(1);
@@ -115,7 +121,7 @@ describe("the checkout pixel", () => {
 
   test("the browser's purchase and the webhook's purchase agree", async () => {
     const s = sandbox();
-    registerPixel(s.api, config, s.win);
+    s.register(config);
     await s.emit("checkout_completed");
     const browser = s.events("purchase")[0];
     const server = orderBody(fromRestOrder(cod)!, "purchase", { settings, shopCountry: "BD", newCustomer: true }) as any;
@@ -131,7 +137,7 @@ describe("the checkout pixel", () => {
 
   test("when purchases are sent on confirmation, the browser pushes no purchase", async () => {
     const s = sandbox();
-    registerPixel(s.api, { ...config, purchaseTiming: "confirmed" }, s.win);
+    s.register({ ...config, purchaseTiming: "confirmed" });
     await s.emit("checkout_started");
     await s.emit("checkout_completed");
     expect(s.events().map((e) => e.event)).toEqual(["begin_checkout"]);
@@ -139,7 +145,7 @@ describe("the checkout pixel", () => {
 
   test("a purchase without an order ID gets a random event ID and no transaction ID", async () => {
     const s = sandbox();
-    registerPixel(s.api, config, s.win);
+    s.register(config);
     await s.emit("checkout_completed", { ...checkout, order: null });
     const bought = s.events("purchase")[0];
     expect(bought.event_id).toMatch(/^purchase_[0-9a-f]{16}$/);
@@ -149,14 +155,14 @@ describe("the checkout pixel", () => {
 
   test("with user data off the purchase carries none", async () => {
     const s = sandbox();
-    registerPixel(s.api, { ...config, userData: false }, s.win);
+    s.register({ ...config, userData: false });
     await s.emit("checkout_completed");
     expect(s.events("purchase")[0]).not.toHaveProperty("user_data");
   });
 
   test("names follow Decorate and the typed names", async () => {
     const s = sandbox();
-    registerPixel(s.api, { ...config, decorate: true, eventNames: { purchase: "Purchase" } }, s.win);
+    s.register({ ...config, decorate: true, eventNames: { purchase: "Purchase" } });
     await s.emit("checkout_started");
     await s.emit("checkout_completed");
     expect(s.events().map((e) => e.event)).toEqual(["begin_checkout_trackr", "Purchase"]);
@@ -167,7 +173,7 @@ describe("the checkout pixel", () => {
     s.api.browser.cookie.get = async () => {
       throw new Error("blocked");
     };
-    registerPixel(s.api, config, s.win);
+    s.register(config);
     await expect(s.emit("checkout_completed", {})).resolves.toBeUndefined();
     await expect(s.emit("checkout_started", null)).resolves.toBeUndefined();
     const bought = s.events("purchase")[0];
@@ -194,6 +200,35 @@ describe("the code the merchant pastes", () => {
     await s.emit("checkout_started");
     expect(s.events("begin_checkout")).toHaveLength(1);
     expect(s.scripts()).toHaveLength(1);
+  });
+
+  // Seen on a real shop: Shopify puts the pasted code into the sandbox page as an inline script, so the page
+  // already holds a script with "gtm.start" and the GTM ID in it: the pixel's own.
+  test("loads GTM although its own code is an inline script of the sandbox page", () => {
+    const code = pixelCode(config);
+    const s = sandbox();
+    const own = s.win.document.createElement("script");
+    own.text = code;
+    s.win.document.head.appendChild(own);
+
+    new Function("analytics", "browser", "init", "window", "document", code)(
+      s.api.analytics,
+      s.api.browser,
+      s.api.init,
+      s.win,
+      s.win.document,
+    );
+    expect(s.scripts().map((x) => x.src)).toEqual(["https://data.shop.com/gtm.js?id=GTM-ABC123"]);
+  });
+
+  // Seen on a real shop: Shopify's pixel editor warns "not subscribed to any events" unless the code calls
+  // analytics.subscribe itself: on the sandbox's own global, with the event's name written out and the handler
+  // written in place as a function. t.analytics.subscribe(...) and analytics.subscribe("x", o.handler) both warn.
+  test("subscribes in the form Shopify's pixel editor recognises", () => {
+    const code = pixelCode(config);
+    const inline = (name: string) => new RegExp('(?<![.\\w$])analytics\\.subscribe\\("' + name + '",(?:function\\b|\\(?[\\w$]*\\)?=>)');
+    expect(code).toMatch(inline("checkout_started"));
+    expect(code).toMatch(inline("checkout_completed"));
   });
 
   test("a setting that could end the script early is escaped", () => {

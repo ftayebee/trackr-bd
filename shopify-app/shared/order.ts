@@ -383,8 +383,17 @@ export function refundBody(o: OrderLike, refundPayload: unknown, opt: BodyOption
     quantities.push(Math.max(0, Math.trunc(Number(l.quantity) || 0)));
     lineValue += shopperMoney(l.subtotal_set, l.subtotal, currency) + shopperMoney(l.total_tax_set, l.total_tax, currency);
   }
-  // No money moved (an unpaid order cancelled and restocked): the refunded lines say what the sale was worth.
-  if (value === 0) value = lineValue;
+  // No money moved (an unpaid order cancelled and restocked): the refunded lines and the shipping given back
+  // with them say what the sale was worth.
+  if (value === 0) {
+    value = lineValue;
+    for (const shipping of list(r.refund_shipping_lines)) {
+      const s = obj(shipping);
+      for (const set of [s?.subtotal_amount_set, s?.tax_amount_set]) {
+        value += shopperMoney(set, obj(obj(set)?.shop_money)?.amount, currency);
+      }
+    }
+  }
 
   const shopperCookies = cookies(o);
 

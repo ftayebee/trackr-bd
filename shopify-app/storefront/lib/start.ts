@@ -3,6 +3,21 @@ import { watchCart } from "./cart";
 import { watchLeads } from "./leads";
 import { viewCart, watchCollection, watchProduct } from "./product";
 import type { Ctx } from "./push";
+import type { CartData } from "../types";
+
+/**
+ * The cart's token. Shopify's theme code gives the page a cart without one; the shop's own `cart` cookie holds
+ * it, as /cart.js reports it.
+ */
+function cartToken(win: Window): string | null {
+  const found = /(?:^|;\s*)cart=([^;]*)/.exec(win.document.cookie || "");
+  if (!found || !found[1]) return null;
+  try {
+    return decodeURIComponent(found[1]);
+  } catch {
+    return found[1];
+  }
+}
 
 /**
  * The events script: runs once per page, after the head script has put the settings and page data on
@@ -14,7 +29,8 @@ export function start(win: Window): void {
   trackr.started = true;
 
   const { config, page } = trackr;
-  const cart = page.cart && Array.isArray(page.cart.items) ? page.cart : { token: null, currency: page.currency, total_price: 0, item_count: 0, items: [] };
+  const cart: CartData = page.cart && Array.isArray(page.cart.items) ? page.cart : { token: null, currency: page.currency, total_price: 0, item_count: 0, items: [] };
+  if (!cart.token) cart.token = cartToken(win);
   const ctx: Ctx = { config, page, cart, win };
   const ecommerce = !!config.ecommerce;
 

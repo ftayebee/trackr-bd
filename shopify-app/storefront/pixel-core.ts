@@ -7,10 +7,18 @@ import { emptyOrder, orderItems, orderUserData, prune, type AddressLike, type Or
 import type { PublicConfig } from "../shared/settings";
 import { loadGtm } from "./lib/gtm";
 
+export type PixelHandler = (event: any) => void | Promise<void>;
+
 export interface PixelApi {
-  analytics: { subscribe(name: string, cb: (event: any) => void | Promise<void>): void };
+  analytics: { subscribe(name: string, cb: PixelHandler): void };
   browser: { cookie: { get(name: string): Promise<string> } };
   init: any;
+}
+
+/** What to do on each of Shopify's checkout events. An event the settings switch off has no handler. */
+export interface PixelHandlers {
+  checkout_started?: PixelHandler;
+  checkout_completed?: PixelHandler;
 }
 
 type Json = Record<string, unknown>;
@@ -102,7 +110,7 @@ function fromCheckout(checkout: Json): { order: OrderLike; categories: string[];
   return { order, categories, firstOrder: typeof first === "boolean" ? first : undefined };
 }
 
-async function readCookies(api: PixelApi): Promise<Record<string, string>> {
+async function readCookies(api: Pick<PixelApi, "browser">): Promise<Record<string, string>> {
   const found: Record<string, string> = {};
   const reads = Promise.all(
     COOKIE_NAMES.map(async (name) => {
@@ -138,15 +146,23 @@ function checkoutAddress(event: unknown): string {
   return origin ? origin[1] + "/checkout" : "";
 }
 
-export function registerPixel(api: PixelApi, config: PublicConfig, win: { dataLayer?: unknown[]; document?: Document }): void {
+/**
+ * Loads GTM in the pixel's frame and returns the handlers for Shopify's checkout events. The pasted code
+ * subscribes them itself (pixel.ts): Shopify's editor only counts a subscription it can read there.
+ */
+export function pixelHandlers(
+  api: Pick<PixelApi, "browser">,
+  config: PublicConfig,
+  win: { dataLayer?: unknown[]; document?: Document },
+): PixelHandlers {
   if (config.placement !== "disable" && config.gtmId && win.document) {
     try {
-      loadGtm(win as Window, config.loader, config.gtmId);
+      loadGtm(win as Window, config.loader, config.gtmId, { ownFrame: true });
     } catch {
       // Events are still pushed; a container loaded another way can read them.
     }
   }
-  if (!config.ecommerce) return;
+  if (!config.ecommerce) return {};
 
   const handle = async (event: any, name: "begin_checkout" | "purchase") => {
     try {
@@ -197,8 +213,7 @@ export function registerPixel(api: PixelApi, config: PublicConfig, win: { dataLa
     }
   };
 
-  api.analytics.subscribe("checkout_started", (event) => handle(event, "begin_checkout"));
-  if (config.purchaseTiming !== "confirmed") {
-    api.analytics.subscribe("checkout_completed", (event) => handle(event, "purchase"));
-  }
+  const handlers: PixelHandlers = { checkout_started: (event) => handle(event, "begin_checkout") };
+  if (config.purchaseTiming !== "confirmed") handlers.checkout_completed = (event) => handle(event, "purchase");
+  return handlers;
 }

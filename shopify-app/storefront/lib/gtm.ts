@@ -5,7 +5,7 @@ import type { Loader } from "../../shared/loader";
  * Does nothing when the container is already running or another script on the page already loads it.
  * Returns whether it added the script.
  */
-export function loadGtm(win: Window, loader: Loader, id: string): boolean {
+export function loadGtm(win: Window, loader: Loader, id: string, opt: { ownFrame?: boolean } = {}): boolean {
   const doc = win.document;
   const url = loader.base + (loader.appendId ? id : "");
 
@@ -18,7 +18,8 @@ export function loadGtm(win: Window, loader: Loader, id: string): boolean {
     if (script.type && !/javascript/.test(script.type)) continue;
     if (script.src) {
       if (script.src.indexOf("id=" + id) > -1 || script.src === url) return false;
-    } else if (script.text.indexOf("gtm.start") > -1 && script.text.indexOf(id) > -1) {
+    } else if (!opt.ownFrame && script.text.indexOf("gtm.start") > -1 && script.text.indexOf(id) > -1) {
+      // Not in the checkout pixel's frame: there the only inline script is the pixel's own code, ID and all.
       return false;
     }
   }

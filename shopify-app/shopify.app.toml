@@ -1,6 +1,16 @@
 # Trackr BD for Shopify. `shopify app dev` fills in client_id when the app is created or linked.
 name = "Trackr BD"
-client_id = ""
+client_id = "54aacdffd30c41ca3bbff4e85bb7c92d"
+# Where the app is hosted. `shopify app dev` swaps in its own tunnel address while it runs.
+application_url = "https://shopify.trackr.bd"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+include_config_on_deploy = true
+
+[auth]
+redirect_urls = ["https://shopify.trackr.bd/auth/callback"]
 
 [access_scopes]
 scopes = "read_orders,read_customers"

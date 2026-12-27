@@ -376,3 +376,49 @@ describe("the shopper's cookies on the cart", () => {
     expect(calls).toBe(1);
   });
 });
+
+// Seen on a real shop: the cart Shopify's theme code gives the page has no `token` at all; only the cart cookie
+// and /cart.js carry it, as "<token>?key=<key>".
+describe("a page whose cart has no token, as Shopify's themes give it", () => {
+  const tokenless = (items: ReturnType<typeof line>[]) => {
+    const { token: _token, ...rest } = cart(null, items);
+    return rest as unknown as ReturnType<typeof cart>;
+  };
+  const cartCookie = "cart=tok1%3Fkey%3Dabc";
+
+  test("a second item added to a filled cart is still an add_to_cart", async () => {
+    const s = shop({ cookie: [cartCookie], page: { template: "product", cart: tokenless([line(11)]) } });
+    start(s.win);
+    s.server.cart = cart("tok1?key=abc", [line(11), line(21, 1, 59000)]);
+    await s.win.fetch("/cart/add.js", { method: "POST" });
+    await wait();
+    expect(s.events("add_to_cart")).toHaveLength(1);
+    expect(s.events("add_to_cart")[0].ecommerce.items[0]).toMatchObject({ item_id: "21", quantity: 1 });
+  });
+
+  test("the cart is remembered under the token from the cart cookie", () => {
+    const s = shop({ cookie: [cartCookie], page: { cart: tokenless([line(11)]) } });
+    start(s.win);
+    expect(JSON.parse(s.win.localStorage.getItem("trackr_cart")!).token).toBe("tok1?key=abc");
+  });
+
+  test("the cookies are written again for the next cart, after an order took the first", async () => {
+    const cookie = ["_fbp=fb.1.1.2", "_ga=GA1.1.1.2"];
+    const first = shop({ cookie: [...cookie, cartCookie], page: { cart: tokenless([line(11)]) } });
+    start(first.win);
+    await wait(20);
+    const mark = first.win.localStorage.getItem("trackr_ck")!;
+    expect(mark.split("|")[0]).toBe("tok1");
+
+    const next = shop({ cookie: [...cookie, "cart=tok2%3Fkey%3Dxyz"], page: { cart: tokenless([line(31)]) }, local: { trackr_ck: mark } });
+    start(next.win);
+    await wait(20);
+    expect(next.requests.filter((r) => /cart\/update\.js/.test(r.url))).toHaveLength(1);
+  });
+
+  test("a page cart that does carry a token keeps it", () => {
+    const s = shop({ cookie: [cartCookie], page: { cart: cart("tok7", [line(11)]) } });
+    start(s.win);
+    expect(JSON.parse(s.win.localStorage.getItem("trackr_cart")!).token).toBe("tok7");
+  });
+});
