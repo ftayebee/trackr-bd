@@ -1,0 +1,31 @@
+{
+  "id": 880,
+  "order_id": 5512,
+  "created_at": "2026-12-29T09:00:00+06:00",
+  "note": "Wrong size",
+  "refund_line_items": [
+    {
+      "id": 1,
+      "quantity": 1,
+      "line_item_id": 9001,
+      "subtotal": 1140.0,
+      "total_tax": 0.0,
+      "line_item": {
+        "id": 9001,
+        "product_id": 10,
+        "variant_id": 77,
+        "sku": "PNJ-M",
+        "title": "Panjabi",
+        "variant_title": "M",
+        "vendor": "Trackr Test",
+        "quantity": 2,
+        "price": "1190.00",
+        "discount_allocations": [{ "amount": "100.00", "discount_application_index": 0 }]
+      }
+    }
+  ],
+  "transactions": [
+    { "id": 1, "kind": "refund", "status": "success", "amount": "1140.00", "currency": "BDT" },
+    { "id": 2, "kind": "refund", "status": "failure", "amount": "50.00", "currency": "BDT" }
+  ]
+}

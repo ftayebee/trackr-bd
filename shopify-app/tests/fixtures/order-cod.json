@@ -1,0 +1,89 @@
+{
+  "id": 5512,
+  "admin_graphql_api_id": "gid://shopify/Order/5512",
+  "name": "#1001",
+  "order_number": 1001,
+  "created_at": "2026-12-28T10:00:00+06:00",
+  "processed_at": "2026-12-28T10:00:00+06:00",
+  "cancelled_at": null,
+  "currency": "BDT",
+  "presentment_currency": "BDT",
+  "financial_status": "pending",
+  "fulfillment_status": null,
+  "source_name": "web",
+  "email": "rahim@example.com",
+  "contact_email": "rahim@example.com",
+  "phone": null,
+  "browser_ip": "103.4.145.2",
+  "checkout_token": "c0ffee",
+  "landing_site": "/products/panjabi?utm_source=facebook&fbclid=AbC_123",
+  "order_status_url": "https://trackr-bd-test.myshopify.com/70000000000/orders/abcdef0123/authenticate?key=xyz",
+  "subtotal_price": "2280.00",
+  "total_discounts": "100.00",
+  "total_tax": "0.00",
+  "total_price": "2340.00",
+  "total_shipping_price_set": {
+    "shop_money": { "amount": "60.00", "currency_code": "BDT" },
+    "presentment_money": { "amount": "60.00", "currency_code": "BDT" }
+  },
+  "discount_codes": [{ "code": "EID100", "amount": "100.00", "type": "fixed_amount" }],
+  "note_attributes": [
+    { "name": "__trackr_cookies", "value": "{\"_fbp\":\"fb.1.1700000000000.123\",\"_ga\":\"GA1.1.111.222\"}" },
+    { "name": "gift", "value": "no" }
+  ],
+  "client_details": {
+    "browser_ip": "103.4.145.2",
+    "user_agent": "Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36"
+  },
+  "customer": {
+    "id": 7001,
+    "email": "rahim@example.com",
+    "first_name": "Rahim",
+    "last_name": "Uddin",
+    "phone": null
+  },
+  "billing_address": {
+    "first_name": "Rahim",
+    "last_name": "Uddin",
+    "company": null,
+    "address1": "House 12, Road 5",
+    "address2": "Dhanmondi",
+    "city": "Dhaka",
+    "province": "Dhaka",
+    "province_code": "C",
+    "zip": "1207",
+    "country": "Bangladesh",
+    "country_code": "BD",
+    "phone": "01712-345678"
+  },
+  "shipping_address": {
+    "first_name": "Rahim",
+    "last_name": "Uddin",
+    "company": "Uddin Traders",
+    "address1": "House 12, Road 5",
+    "address2": "Dhanmondi",
+    "city": "Dhaka",
+    "province": "Dhaka",
+    "province_code": "C",
+    "zip": "1207",
+    "country": "Bangladesh",
+    "country_code": "BD",
+    "phone": "01712-345678"
+  },
+  "line_items": [
+    {
+      "id": 9001,
+      "product_id": 10,
+      "variant_id": 77,
+      "sku": "PNJ-M",
+      "title": "Panjabi",
+      "variant_title": "M",
+      "name": "Panjabi - M",
+      "vendor": "Trackr Test",
+      "quantity": 2,
+      "price": "1190.00",
+      "total_discount": "0.00",
+      "discount_allocations": [{ "amount": "100.00", "discount_application_index": 0 }]
+    }
+  ]
+}
