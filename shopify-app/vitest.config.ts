@@ -5,6 +5,7 @@ export default defineConfig({
     environment: "node",
     include: ["tests/**/*.test.ts"],
     env: { DATABASE_URL: "file:./test.sqlite" },
+    globalSetup: ["tests/helpers/global-setup.ts"],
     fileParallelism: false,
   },
 });
