@@ -9,3 +9,4 @@ gateway/.env
 deploy/.env.api
 deploy/.env.db
 deploy/.env.gateway
+deploy/.env.shopify

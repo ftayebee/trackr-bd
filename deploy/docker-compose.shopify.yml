@@ -1,0 +1,44 @@
+# The Trackr BD Shopify app at shopify.trackr.bd, behind the host's Traefik like the rest of Trackr.
+# A separate file on purpose: the usual deploy command (docker-compose.yml) does not start it.
+#
+#   cd /opt/trackr/deploy
+#   docker compose -f docker-compose.shopify.yml up -d --build
+#   docker compose -f docker-compose.shopify.yml logs -f trackr-shopify
+#
+# Needs, once: a DNS record for shopify.trackr.bd pointing at this server, deploy/.env.shopify
+# (git-ignored; see .env.shopify.example), and the main stack running (it creates trackr-edge).
+# The same URL goes into shopify-app/shopify.app.toml (application_url, redirect URLs) before
+# `shopify app deploy`.
+
+name: trackr-shopify
+
+services:
+  trackr-shopify:
+    image: trackr-shopify
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.shopify
+    restart: unless-stopped
+    env_file: .env.shopify
+    volumes:
+      # The SQLite database: shop sessions, settings, sent-event keys. Back this volume up.
+      - trackr-shopify-data:/data
+    networks:
+      - trackr-edge
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=trackr-edge
+      - traefik.http.routers.trackr-shopify.rule=Host(`shopify.trackr.bd`)
+      - traefik.http.routers.trackr-shopify.entrypoints=websecure
+      - traefik.http.routers.trackr-shopify.tls=true
+      - traefik.http.routers.trackr-shopify.tls.certresolver=letsencrypt
+      - traefik.http.services.trackr-shopify.loadbalancer.server.port=3000
+
+networks:
+  # Created by docker-compose.yml; Traefik reaches the public services over it.
+  trackr-edge:
+    external: true
+    name: trackr-edge
+
+volumes:
+  trackr-shopify-data:

@@ -21,9 +21,10 @@ export default function App() {
   return (
     <div className={styles.index}>
       <div className={styles.content}>
-        <h1 className={styles.heading}>A short heading about [your app]</h1>
+        <h1 className={styles.heading}>Trackr BD for Shopify</h1>
         <p className={styles.text}>
-          A tagline about [your app] that describes your value proposition.
+          Server-side tracking for your Shopify shop: Google Tag Manager from your own tracking subdomain, the full
+          e-commerce dataLayer, and orders sent straight to your server container.
         </p>
         {showForm && (
           <Form className={styles.form} method="post" action="/auth/login">
@@ -39,16 +40,16 @@ export default function App() {
         )}
         <ul className={styles.list}>
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>GTM from your own subdomain</strong>. Your web container loads from your Trackr BD server URL, on
+            every page or only after consent.
           </li>
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>E-commerce events, ready for your tags</strong>. Product views, cart changes, checkout, purchase,
+            sign-ups and leads, with event IDs and customer data for matching.
           </li>
           <li>
-            <strong>Product feature</strong>. Some detail about your feature and
-            its benefit to your customer.
+            <strong>Purchases that are never missed</strong>. Orders and refunds go from Shopify to your server
+            container, at checkout or only once an order is confirmed.
           </li>
         </ul>
       </div>

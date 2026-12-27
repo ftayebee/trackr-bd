@@ -22,3 +22,10 @@ api/public/js
 web/test-results
 web/playwright-report
 web/.lighthouseci
+
+# Shopify app: local databases (they hold dev-store sessions), build output and CLI state
+shopify-app/prisma/*.sqlite*
+shopify-app/*.sqlite*
+shopify-app/build
+shopify-app/.shopify
+shopify-app/.react-router

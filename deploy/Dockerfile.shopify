@@ -1,0 +1,29 @@
+# Trackr BD Shopify app: the embedded admin and the webhook receiver (React Router, Prisma on SQLite).
+# Node 26, as the other images and the machines the tests run on: the lock file is written by its npm (11),
+# and the npm 10 of Node 22 refuses it as out of sync.
+# Build context is the repo root, as for the other images:
+#   docker build -f deploy/Dockerfile.shopify -t trackr-shopify .
+FROM node:26-alpine AS build
+RUN apk add --no-cache openssl
+WORKDIR /app
+COPY shopify-app/package.json shopify-app/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY shopify-app/ ./
+# The build needs the dev dependencies (Vite, esbuild); the running app does not.
+RUN npx prisma generate \
+ && npm run build \
+ && npm prune --omit=dev --no-audit --no-fund \
+ && npm cache clean --force
+
+FROM node:26-alpine
+RUN apk add --no-cache openssl
+WORKDIR /app
+# Sessions, settings and sent-event keys live in one SQLite file on the /data volume.
+ENV NODE_ENV=production PORT=3000 DATABASE_URL=file:/data/trackr-shopify.sqlite
+COPY --from=build --chown=node:node /app ./
+RUN mkdir -p /data && chown node:node /data /app
+USER node
+VOLUME /data
+EXPOSE 3000
+# Applies pending database migrations, then serves the app.
+CMD ["npm", "run", "docker-start"]
