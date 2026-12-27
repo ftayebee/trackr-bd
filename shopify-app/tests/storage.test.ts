@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { claim, release } from "../app/models/sent-event.server";
+import { claim, release, wasSent } from "../app/models/sent-event.server";
 import {
   deleteShop,
   getShop,
@@ -108,5 +108,15 @@ describe("removing a shop", () => {
     expect(await prisma.shopSettings.count({ where: { shop: other } })).toBe(1);
     expect(await prisma.sentEvent.count({ where: { shop: other } })).toBe(1);
     expect(await prisma.session.count({ where: { shop: other } })).toBe(1);
+  });
+});
+
+describe("asking whether an event was sent", () => {
+  test("is yes only for a claimed key of that shop", async () => {
+    expect(await wasSent("one.myshopify.com", "purchase:1")).toBe(false);
+    await claim("one.myshopify.com", "purchase:1");
+    expect(await wasSent("one.myshopify.com", "purchase:1")).toBe(true);
+    expect(await wasSent("two.myshopify.com", "purchase:1")).toBe(false);
+    expect(await wasSent("one.myshopify.com", "purchase:2")).toBe(false);
   });
 });

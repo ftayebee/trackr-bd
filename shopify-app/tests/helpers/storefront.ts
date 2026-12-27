@@ -38,6 +38,8 @@ export interface Shop {
   /** What /cart.js answers with. Change it, then make a cart request. */
   server: { cart: CartData };
   requests: Array<{ url: string; method: string; body?: string }>;
+  /** The options of each request, in order. */
+  inits: any[];
   events: (name?: string) => any[];
 }
 
@@ -68,9 +70,11 @@ export function shop(opts: {
 
   const server = { cart: page.cart };
   const requests: Shop["requests"] = [];
+  const inits: any[] = [];
   (win as any).fetch = async (input: any, init: any = {}) => {
     const url = typeof input === "string" ? input : (input.url ?? String(input));
     requests.push({ url, method: (init.method ?? "GET").toUpperCase(), body: init.body });
+    inits.push(init);
     return { ok: true, status: 200, json: async () => (/cart\.js/.test(url) ? server.cart : {}) };
   };
 
@@ -81,6 +85,7 @@ export function shop(opts: {
     win,
     server,
     requests,
+    inits,
     events: (name) => (win.dataLayer as any[]).filter((e) => e && e.event !== undefined && (!name || e.event === name)),
   };
 }

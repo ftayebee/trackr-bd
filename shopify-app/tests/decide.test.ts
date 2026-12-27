@@ -80,3 +80,27 @@ describe("orders that are never sent", () => {
     expect(decide("refunds/create", all, o, now)).toBeNull();
   });
 });
+
+describe("orders confirmed long after they were placed", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const fiveDaysLater = now + 5 * day;
+
+  test("a cash-on-delivery order paid or fulfilled on day five is still the purchase", () => {
+    expect(decide("orders/paid", confirmed, o, fiveDaysLater)).toEqual({ event: "purchase", serverOnly: true });
+    expect(decide("orders/fulfilled", confirmed, o, fiveDaysLater)).toEqual({ event: "purchase", serverOnly: true });
+    expect(decide("ORDERS_PARTIALLY_FULFILLED", confirmed, o, fiveDaysLater)).toEqual({ event: "purchase", serverOnly: true });
+  });
+
+  test("order_paid and order_completed are sent however late", () => {
+    expect(decide("orders/paid", all, o, fiveDaysLater)).toEqual({ event: "order_paid", serverOnly: false });
+    expect(decide("orders/fulfilled", all, o, fiveDaysLater)).toEqual({ event: "order_completed", serverOnly: false });
+  });
+
+  test("an imported order, created in Shopify long after it was processed, is never sent", () => {
+    const imported = { ...o, processed_at: new Date(o.created_ms - 30 * day).toISOString() };
+    for (const topic of ["orders/create", "orders/paid", "orders/fulfilled"]) {
+      expect(decide(topic, all, imported, o.created_ms + 60_000)).toBeNull();
+      expect(decide(topic, confirmed, imported, o.created_ms + 60_000)).toBeNull();
+    }
+  });
+});

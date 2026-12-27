@@ -92,13 +92,28 @@ function address(v: unknown): AddressLike | undefined {
   };
 }
 
-/** A line item as the order and refund webhooks write it. */
-export function restLineItem(v: unknown): OrderItem | null {
+/**
+ * An amount in the shopper's currency. Shopify gives most amounts twice: plain, in the shop's currency, and as a
+ * "set" that also holds what the shopper saw and paid. The set's amount is used when it is in `currency`.
+ */
+function shopperMoney(set: unknown, plain: unknown, currency: string): number {
+  const shown = obj(obj(set)?.presentment_money);
+  if (currency !== "" && shown && str(shown.currency_code) === currency && shown.amount !== undefined) {
+    return money(shown.amount);
+  }
+  return money(plain);
+}
+
+/** A line item as the order and refund webhooks write it, with amounts in `currency` where the line has them. */
+export function restLineItem(v: unknown, currency = ""): OrderItem | null {
   const l = obj(v);
   if (!l) return null;
   let discount = 0;
-  for (const allocation of list(l.discount_allocations)) discount += money(obj(allocation)?.amount);
-  if (discount === 0) discount = money(l.total_discount);
+  for (const allocation of list(l.discount_allocations)) {
+    const a = obj(allocation);
+    discount += shopperMoney(a?.amount_set, a?.amount, currency);
+  }
+  if (discount === 0) discount = shopperMoney(l.total_discount_set, l.total_discount, currency);
   return {
     product_id: numericId(l.product_id),
     variant_id: numericId(l.variant_id),
@@ -107,7 +122,7 @@ export function restLineItem(v: unknown): OrderItem | null {
     variant_title: str(l.variant_title),
     vendor: str(l.vendor),
     quantity: Math.max(0, Math.trunc(Number(l.quantity) || 0)),
-    price: money(l.price),
+    price: shopperMoney(l.price_set, l.price, currency),
     discount: money(discount),
   };
 }
@@ -136,11 +151,14 @@ export function fromRestOrder(payload: unknown): OrderLike | null {
   const id = numericId(p.id);
   if (id === "") return null;
 
-  const order = emptyOrder(id, str(p.currency));
-  order.total = money(p.total_price);
-  order.tax = money(p.total_tax);
-  order.shipping = money(obj(obj(p.total_shipping_price_set)?.shop_money)?.amount);
-  order.discount = money(p.total_discounts);
+  // The shopper's currency, which is what the checkout pixel reports: the two copies of a purchase must agree.
+  const currency = str(p.presentment_currency) || str(p.currency);
+  const order = emptyOrder(id, currency);
+  order.total = shopperMoney(p.total_price_set, p.total_price, currency);
+  order.tax = shopperMoney(p.total_tax_set, p.total_tax, currency);
+  const shipping = obj(p.total_shipping_price_set);
+  order.shipping = shopperMoney(shipping, obj(shipping?.shop_money)?.amount, currency);
+  order.discount = shopperMoney(p.total_discounts_set, p.total_discounts, currency);
   order.coupons = list(p.discount_codes)
     .map((d) => str(obj(d)?.code))
     .filter((code) => code !== "");
@@ -162,7 +180,7 @@ export function fromRestOrder(payload: unknown): OrderLike | null {
   order.shipping_address = address(p.shipping_address);
 
   for (const line of list(p.line_items)) {
-    const item = restLineItem(line);
+    const item = restLineItem(line, currency);
     if (item) order.items.push(item);
   }
 
@@ -342,27 +360,30 @@ export function refundBody(o: OrderLike, refundPayload: unknown, opt: BodyOption
   const refundId = numericId(r?.id);
   if (!r || refundId === "") return null;
 
+  // The money that went back, in the currency it went back in.
   let value = 0;
-  let currency = o.currency;
+  let paidBack = "";
   for (const transaction of list(r.transactions)) {
     const t = obj(transaction);
     if (t && t.kind === "refund" && t.status === "success") {
       value += money(t.amount);
-      if (!currency) currency = str(t.currency);
+      if (!paidBack) paidBack = str(t.currency);
     }
   }
+  const currency = paidBack || o.currency;
 
   const lines: OrderItem[] = [];
   const quantities: number[] = [];
   let lineValue = 0;
   for (const refunded of list(r.refund_line_items)) {
     const l = obj(refunded);
-    const item = restLineItem(l?.line_item);
+    const item = restLineItem(l?.line_item, currency);
     if (!l || !item) continue;
     lines.push(item);
     quantities.push(Math.max(0, Math.trunc(Number(l.quantity) || 0)));
-    lineValue += money(l.subtotal) + money(l.total_tax);
+    lineValue += shopperMoney(l.subtotal_set, l.subtotal, currency) + shopperMoney(l.total_tax_set, l.total_tax, currency);
   }
+  // No money moved (an unpaid order cancelled and restocked): the refunded lines say what the sale was worth.
   if (value === 0) value = lineValue;
 
   const shopperCookies = cookies(o);

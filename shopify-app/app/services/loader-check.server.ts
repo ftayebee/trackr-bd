@@ -1,13 +1,16 @@
 import { loaderUrl } from "../../shared/loader";
 import type { Settings } from "../../shared/settings";
+import { publicFetch, readCapped } from "./guarded-fetch.server";
 
 const TIMEOUT_MS = 8000;
+/** A web container is a few hundred kilobytes. Nothing past this is read. */
+const MAX_BODY = 5_000_000;
 
 /**
  * Ask the server container for the GTM loader, as a visitor's browser would. Returns what is wrong, or '' when
  * the right container is served (or there is nothing to check).
  */
-export async function loaderProblem(s: Settings, fetchImpl: typeof fetch = fetch): Promise<string> {
+export async function loaderProblem(s: Settings, fetchImpl: typeof fetch = publicFetch): Promise<string> {
   if (s.gtmId === "" || s.serverUrl === "" || s.placement === "disable") return "";
 
   const url = loaderUrl(s, s.gtmId);
@@ -16,7 +19,7 @@ export async function loaderProblem(s: Settings, fetchImpl: typeof fetch = fetch
   let body = "";
   try {
     response = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    body = await response.text();
+    if (response.status === 200) body = await readCapped(response, MAX_BODY);
   } catch (error) {
     return `Could not check whether GTM loads from ${url}: ${error instanceof Error ? error.message : String(error)}`;
   }

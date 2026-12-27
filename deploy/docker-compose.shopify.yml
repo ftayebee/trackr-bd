@@ -6,7 +6,7 @@
 #   docker compose -f docker-compose.shopify.yml logs -f trackr-shopify
 #
 # Needs, once: a DNS record for shopify.trackr.bd pointing at this server, deploy/.env.shopify
-# (git-ignored; see .env.shopify.example), and the main stack running (it creates trackr-edge).
+# (git-ignored; see .env.shopify.example).
 # The same URL goes into shopify-app/shopify.app.toml (application_url, redirect URLs) before
 # `shopify app deploy`.
 
@@ -24,10 +24,10 @@ services:
       # The SQLite database: shop sessions, settings, sent-event keys. Back this volume up.
       - trackr-shopify-data:/data
     networks:
-      - trackr-edge
+      - trackr-shopify-edge
     labels:
       - traefik.enable=true
-      - traefik.docker.network=trackr-edge
+      - traefik.docker.network=trackr-shopify-edge
       - traefik.http.routers.trackr-shopify.rule=Host(`shopify.trackr.bd`)
       - traefik.http.routers.trackr-shopify.entrypoints=websecure
       - traefik.http.routers.trackr-shopify.tls=true
@@ -35,10 +35,11 @@ services:
       - traefik.http.services.trackr-shopify.loadbalancer.server.port=3000
 
 networks:
-  # Created by docker-compose.yml; Traefik reaches the public services over it.
-  trackr-edge:
-    external: true
-    name: trackr-edge
+  # A network of its own, shared with no other service: this app sends requests to addresses that
+  # merchants type in, so it must not sit next to the API or the gateway. Traefik runs on the host
+  # network and reaches it like any other.
+  trackr-shopify-edge:
+    name: trackr-shopify-edge
 
 volumes:
   trackr-shopify-data:

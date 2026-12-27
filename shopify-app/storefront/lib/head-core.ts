@@ -73,16 +73,28 @@ function waitForConsent(win: Window, start: () => void): void {
     }
   };
 
-  try {
-    const shopify = (win as unknown as { Shopify?: ShopifyGlobal }).Shopify;
-    if (shopify && typeof shopify.loadFeatures === "function") {
+  /** Ask Shopify for its privacy API. False when Shopify's own script has not arrived yet. */
+  const askShopify = (): boolean => {
+    try {
+      const shopify = (win as unknown as { Shopify?: ShopifyGlobal }).Shopify;
+      if (!shopify || typeof shopify.loadFeatures !== "function") return false;
       shopify.loadFeatures([{ name: "consent-tracking-api", version: "1.0" }], (error) => {
         if (!error) shopifyAllows();
       });
+      return true;
+    } catch {
+      return false;
     }
-  } catch {
-    // Shopify's privacy API is not on this page.
-  }
+  };
+
+  // This script runs in the head, possibly before Shopify's. Without a second look, a visitor who accepted on
+  // an earlier visit would never be recognised: Shopify's banner does not appear again to announce it.
+  let asked = askShopify();
+  const askAgain = () => {
+    if (!asked && !started) asked = askShopify();
+  };
+  doc.addEventListener("DOMContentLoaded", askAgain);
+  win.addEventListener("load", askAgain);
 
   doc.addEventListener("visitorConsentCollected", shopifyAllows);
 }

@@ -184,6 +184,37 @@ describe("loading GTM with consent", () => {
     expect(gtmScripts(win)).toHaveLength(0);
   });
 
+  test("Shopify's privacy API arriving after the head script is asked once the page has been read", () => {
+    const win = dom(consent);
+    initHead(win);
+    expect(gtmScripts(win)).toHaveLength(0);
+
+    let asked = 0;
+    win.Shopify = {
+      loadFeatures: (_features: unknown, done: (error?: unknown) => void) => {
+        asked++;
+        done();
+      },
+      customerPrivacy: { analyticsProcessingAllowed: () => true, marketingAllowed: () => false },
+    };
+    win.document.dispatchEvent(new (win as any).Event("DOMContentLoaded"));
+    expect(gtmScripts(win)).toHaveLength(1);
+    win.dispatchEvent(new (win as any).Event("load"));
+    expect(asked).toBe(1);
+  });
+
+  test("Shopify's privacy API arriving only with the last scripts is still asked", () => {
+    const win = dom(consent);
+    initHead(win);
+    win.document.dispatchEvent(new (win as any).Event("DOMContentLoaded"));
+    win.Shopify = {
+      loadFeatures: (_features: unknown, done: (error?: unknown) => void) => done(),
+      customerPrivacy: { analyticsProcessingAllowed: () => false, marketingAllowed: () => true },
+    };
+    win.dispatchEvent(new (win as any).Event("load"));
+    expect(gtmScripts(win)).toHaveLength(1);
+  });
+
   test("a failing Shopify privacy API is not an error", () => {
     const win = dom(consent);
     win.Shopify = {

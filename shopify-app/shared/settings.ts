@@ -118,6 +118,20 @@ export function parseSettings(json: string | null | undefined): Settings {
   };
 }
 
+/**
+ * A server URL as typed into a field: "data.shop.com" gets https:// in front, an empty field is empty, and
+ * anything that still isn't usable keeps the stored value and is reported.
+ */
+function typedServerUrl(value: unknown, label: string, stored: string, errors: string[]): string {
+  let typed = typeof value === "string" ? value.trim() : "";
+  if (typed === "") return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(typed)) typed = "https://" + typed;
+  const clean = sanitizeServerUrl(typed);
+  if (clean !== "") return clean;
+  errors.push(`${label}: enter an https:// address, such as https://data.yourshop.com.`);
+  return stored;
+}
+
 /** The General tab. A value that can't be saved keeps what was stored and is reported in `errors`. */
 export function sanitizeGeneral(
   form: Record<string, unknown>,
@@ -135,7 +149,7 @@ export function sanitizeGeneral(
     }
   }
 
-  const serverUrl = sanitizeServerUrl(form.serverUrl);
+  const serverUrl = typedServerUrl(form.serverUrl, "Server URL", current.serverUrl, errors);
 
   let servingPath = sanitizeServingPath(form.servingPath, serverUrl);
   if (servingPath === null) {
@@ -163,18 +177,23 @@ export function sanitizeDataLayer(form: Record<string, unknown>, current: Settin
   };
 }
 
-/** The Webhooks tab. */
-export function sanitizeWebhooks(form: Record<string, unknown>, current: Settings): Settings {
-  return {
+/** The Webhooks tab. A URL that can't be saved keeps what was stored and is reported in `errors`. */
+export function sanitizeWebhooks(
+  form: Record<string, unknown>,
+  current: Settings,
+): { settings: Settings; errors: string[] } {
+  const errors: string[] = [];
+  const settings: Settings = {
     ...current,
     webhooks: ticked(form.webhooks),
-    webhookUrl: sanitizeServerUrl(form.webhookUrl),
+    webhookUrl: typedServerUrl(form.webhookUrl, "Server GTM container URL", current.webhookUrl, errors),
     webhookPurchase: ticked(form.webhookPurchase),
     purchaseTiming: oneOf(form.purchaseTiming, TIMINGS, "checkout"),
     webhookPaid: ticked(form.webhookPaid),
     webhookFulfilled: ticked(form.webhookFulfilled),
     webhookRefund: ticked(form.webhookRefund),
   };
+  return { settings, errors };
 }
 
 /** Where order webhooks go: the webhook URL if one is set, else the server URL, plus the Webhook Client's path. */

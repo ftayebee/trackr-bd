@@ -15,6 +15,11 @@ export async function claim(shop: string, key: string): Promise<boolean> {
   }
 }
 
+/** Whether an event was claimed for a shop: sent, or being sent right now. */
+export async function wasSent(shop: string, key: string): Promise<boolean> {
+  return (await prisma.sentEvent.count({ where: { shop, key } })) > 0;
+}
+
 /** Give a claim back after a failed delivery, so Shopify's retry can send the event. */
 export async function release(shop: string, key: string): Promise<void> {
   await prisma.sentEvent.deleteMany({ where: { shop, key } });

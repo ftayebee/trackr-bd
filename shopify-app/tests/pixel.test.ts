@@ -77,7 +77,8 @@ describe("the checkout pixel", () => {
         { item_name: "Panjabi", item_brand: "Trackr Test", item_id: "77", item_sku: "PNJ-M", item_category: "Clothing", price: 1140, discount: 50, item_variant: "M", quantity: 2, index: 1 },
       ],
     });
-    expect(begun[0].page_location).toBe("https://trackr-bd-test.myshopify.com/checkouts/cn/c0ffee");
+    // Not the real address: it holds the checkout's token, which opens the order to whoever has it.
+    expect(begun[0].page_location).toBe("https://trackr-bd-test.myshopify.com/checkout");
     expect(begun[0].cookies).toEqual({ _fbp: "fb.1.1700000000000.123", _ga: "GA1.1.111.222" });
     const dataLayer = s.win.dataLayer as any[];
     expect(dataLayer[dataLayer.indexOf(begun[0]) - 1]).toEqual({ ecommerce: null });

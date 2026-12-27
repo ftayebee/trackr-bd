@@ -40,8 +40,8 @@ guide serves both.
 - **A failed delivery is retried by Shopify.** When the server container does not accept a purchase or refund,
   the app answers Shopify with an error, and Shopify sends the same webhook again (up to 8 times over 4 hours).
   The plugin has no such retry; here it is free.
-- **The checkout pixel adds two fields the plugin does not have:** `page_location` (the real checkout address)
-  and `cookies`. Shopify runs the pixel in a sandboxed frame where GTM sees neither, so tags need them as
+- **The checkout pixel adds two fields the plugin does not have:** `page_location` (the shop's checkout
+  address, `https://shop/checkout`, without the checkout's token: see the anti-goals) and `cookies`. Shopify runs the pixel in a sandboxed frame where GTM sees neither, so tags need them as
   dataLayer values.
 - **Leads:** Shopify's contact form and newsletter signup form replace Contact Form 7.
 - **Dropped:** "Exclude GTM for user roles" (a storefront has no roles), the GTM4WP notice, the Bangla

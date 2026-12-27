@@ -97,6 +97,14 @@ describe("reading an order for a refund", () => {
     expect(o!.shipping_address).toBeUndefined();
   });
 
+  test("an order paid in another currency is read in the shopper's currency", async () => {
+    const seen: any[] = [];
+    const o = await fetchOrder(admin({ order: { ...data.order, presentmentCurrencyCode: "USD" } }, seen), "5512");
+    expect(seen[0].query).toContain("presentmentCurrencyCode");
+    expect(o!.currency).toBe("USD");
+    expect((await fetchOrder(admin(data), "5512"))!.currency).toBe("BDT");
+  });
+
   test("an order Shopify doesn't return, or a failed query, is null", async () => {
     expect(await fetchOrder(admin({ order: null }), "5512")).toBeNull();
     expect(await fetchOrder(failing, "5512")).toBeNull();

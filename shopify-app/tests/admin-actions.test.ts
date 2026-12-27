@@ -203,3 +203,15 @@ describe("a pasted checkout pixel that has gone out of date", () => {
     expect((await dataLayerAction(admin, SHOP, { ecommerce: "on", decorate: "on" })).warning).toBe("");
   });
 });
+
+describe("Webhooks: a URL that can not be used", () => {
+  test("is refused with a message; the other fields are saved", async () => {
+    const admin = fakeAdmin();
+    await webhooksAction(admin, SHOP, { webhooks: "on", webhookUrl: "https://hooks.shop.com" });
+    const result = await webhooksAction(admin, SHOP, { webhooks: "on", webhookUrl: "http://hooks.shop.com", webhookPaid: "on" });
+    expect(result.ok).toBe(false);
+    expect(result.message).toBeUndefined();
+    expect(result.errors).toEqual(["Server GTM container URL: enter an https:// address, such as https://data.yourshop.com."]);
+    expect((await getShop(SHOP)).settings).toMatchObject({ webhookUrl: "https://hooks.shop.com", webhookPaid: true });
+  });
+});

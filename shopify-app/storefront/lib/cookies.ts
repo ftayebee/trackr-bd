@@ -1,6 +1,6 @@
-import { COOKIE_ATTRIBUTE, pickCookies } from "../../shared/cookies";
+import { COOKIE_ATTRIBUTE, cookieFingerprint, pickCookies } from "../../shared/cookies";
 import type { Ctx } from "./push";
-import { read, remove, write } from "./storage";
+import { read, write } from "./storage";
 
 const MARK = "trackr_ck";
 
@@ -29,7 +29,8 @@ export function rootPath(root: string): string {
 /**
  * Write the shopper's tracking cookies (click IDs, _fbp, _ga…) into a private attribute of the cart, so the
  * order webhook can carry them to the server container. Only when there is a cart to write to, and only when
- * they changed since the last write to this cart.
+ * they changed since the last write to this cart that the shop accepted. A write that fails, or that the shopper
+ * leaves the page before the end of, is made again on the next page.
  */
 export function syncCookies(ctx: Ctx, request: typeof fetch): void {
   if (!ctx.config.cookies || !ctx.cart.items.length) return;
@@ -37,22 +38,27 @@ export function syncCookies(ctx: Ctx, request: typeof fetch): void {
   const picked = pickCookies(allCookies(ctx.win.document));
   if (!Object.keys(picked).length) return;
 
-  const json = JSON.stringify(picked);
-  const mark = (ctx.cart.token || "") + "|" + json;
-  if (read(ctx.win, "localStorage", MARK) === mark) return;
-  write(ctx.win, "localStorage", MARK, mark);
+  const mark = String(ctx.cart.token || "").split("?")[0] + "|" + cookieFingerprint(picked);
+  if (ctx.cookieWrite === mark || read(ctx.win, "localStorage", MARK) === mark) return;
+  ctx.cookieWrite = mark;
 
-  const forget = () => remove(ctx.win, "localStorage", MARK);
+  const done = (accepted: boolean) => {
+    if (ctx.cookieWrite === mark) ctx.cookieWrite = undefined;
+    if (accepted) write(ctx.win, "localStorage", MARK, mark);
+  };
   try {
     request(rootPath(ctx.page.root) + "cart/update.js", {
       method: "POST",
       credentials: "same-origin",
+      // The shopper may be on the way to the next page: the browser finishes the request anyway.
+      keepalive: true,
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ attributes: { [COOKIE_ATTRIBUTE]: json } }),
-    }).then((response) => {
-      if (!response.ok) forget();
-    }, forget);
+      body: JSON.stringify({ attributes: { [COOKIE_ATTRIBUTE]: JSON.stringify(picked) } }),
+    }).then(
+      (response) => done(!!response.ok),
+      () => done(false),
+    );
   } catch {
-    forget();
+    done(false);
   }
 }

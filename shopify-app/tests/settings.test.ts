@@ -129,10 +129,11 @@ describe("Data Layer tab", () => {
 
 describe("Webhooks tab", () => {
   test("toggles, timing and URL", () => {
-    const s = sanitizeWebhooks(
+    const { settings: s, errors } = sanitizeWebhooks(
       { webhooks: "on", webhookUrl: "https://hook.shop.com/", purchaseTiming: "confirmed", webhookPaid: "on" },
       DEFAULT_SETTINGS,
     );
+    expect(errors).toEqual([]);
     expect(s).toMatchObject({
       webhooks: true,
       webhookUrl: "https://hook.shop.com",
@@ -145,7 +146,7 @@ describe("Webhooks tab", () => {
   });
 
   test("an unknown timing is 'checkout'", () => {
-    expect(sanitizeWebhooks({ purchaseTiming: "later" }, DEFAULT_SETTINGS).purchaseTiming).toBe("checkout");
+    expect(sanitizeWebhooks({ purchaseTiming: "later" }, DEFAULT_SETTINGS).settings.purchaseTiming).toBe("checkout");
   });
 });
 
@@ -183,5 +184,34 @@ describe("what the storefront is told", () => {
     const json = JSON.stringify(publicConfig({ ...DEFAULT_SETTINGS, webhookUrl: "https://x.y" }, ""));
     expect(json).not.toContain("webhookUrl");
     expect(json).not.toContain("x.y");
+  });
+});
+
+describe("a server URL typed carelessly", () => {
+  const current = { ...DEFAULT_SETTINGS, gtmId: "GTM-A1", serverUrl: "https://data.shop.com", webhookUrl: "https://hook.shop.com" };
+  const general = (serverUrl: string) => sanitizeGeneral({ placement: "code", gtmId: "GTM-A1", serverUrl }, current);
+  const webhooks = (webhookUrl: string) => sanitizeWebhooks({ webhooks: "on", webhookUrl }, current);
+
+  test("without https:// in front gets it", () => {
+    expect(general("data2.shop.com/")).toMatchObject({ settings: { serverUrl: "https://data2.shop.com" }, errors: [] });
+    expect(webhooks(" hook2.shop.com ")).toMatchObject({ settings: { webhookUrl: "https://hook2.shop.com" }, errors: [] });
+  });
+
+  test("that can not be used is refused with a message, and the stored one is kept", () => {
+    for (const typed of ["http://data.shop.com", "https://localhost", "not a url", "https://data.shop.com/?x=1"]) {
+      expect(general(typed), typed).toMatchObject({
+        settings: { serverUrl: "https://data.shop.com" },
+        errors: ["Server URL: enter an https:// address, such as https://data.yourshop.com."],
+      });
+      expect(webhooks(typed), typed).toMatchObject({
+        settings: { webhookUrl: "https://hook.shop.com" },
+        errors: ["Server GTM container URL: enter an https:// address, such as https://data.yourshop.com."],
+      });
+    }
+  });
+
+  test("left empty is empty, without a message", () => {
+    expect(general("  ")).toMatchObject({ settings: { serverUrl: "" }, errors: [] });
+    expect(webhooks("")).toMatchObject({ settings: { webhookUrl: "" }, errors: [] });
   });
 });

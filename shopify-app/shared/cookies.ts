@@ -70,6 +70,28 @@ export function pickCookies(all: Record<string, string | null | undefined>): Rec
   return collect(all);
 }
 
+/**
+ * A short form of a set of cookies that changes only when writing them to the cart again is worth a request.
+ * Two kinds of cookie are rewritten on every page: Google Analytics' session cookies (`_ga_…`, which count hits)
+ * and OneTrust's consent cookie (which stamps the time). Of the first only the session number counts here, of
+ * the second only the choices made.
+ */
+export function cookieFingerprint(c: Record<string, string>): string {
+  const parts: string[] = [];
+  for (const name of Object.keys(c).sort()) {
+    let value = c[name];
+    if (/^_ga_.+/.test(name)) {
+      const session = /^GS\d\.\d+\.s?(\d+)/.exec(value);
+      value = session ? session[1] : "";
+    } else if (name === "OptanonConsent") {
+      const groups = /(?:^|&)groups=([^&]*)/.exec(value);
+      value = groups ? groups[1] : "";
+    }
+    parts.push(name + "=" + value);
+  }
+  return parts.join("&");
+}
+
 /** Read the cookie attribute of an order. Anything unreadable gives {}. */
 export function parseCookieAttribute(v: unknown): Record<string, string> {
   if (typeof v !== "string" || v === "") return {};

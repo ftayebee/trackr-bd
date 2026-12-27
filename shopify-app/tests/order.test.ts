@@ -240,3 +240,45 @@ describe("the refund webhook body", () => {
     expect(refundBody(order(), null, opt)).toBeNull();
   });
 });
+
+describe("an order paid in another currency than the shop's", () => {
+  const set = (shop: string, shopper: string) => ({
+    shop_money: { amount: shop, currency_code: "BDT" },
+    presentment_money: { amount: shopper, currency_code: "USD" },
+  });
+  const foreign = {
+    ...cod,
+    presentment_currency: "USD",
+    total_price_set: set("2340.00", "19.50"),
+    total_tax_set: set("0.00", "0.00"),
+    total_discounts_set: set("100.00", "0.84"),
+    total_shipping_price_set: set("60.00", "0.50"),
+    line_items: [
+      {
+        ...cod.line_items[0],
+        price_set: set("1190.00", "9.92"),
+        discount_allocations: [{ amount: "100.00", amount_set: set("100.00", "0.84"), discount_application_index: 0 }],
+      },
+    ],
+  };
+
+  test("is reported in the shopper's currency, as the checkout pixel reports it", () => {
+    const body = orderBody(fromRestOrder(foreign)!, "purchase", opt) as any;
+    expect(body.ecommerce).toMatchObject({ currency: "USD", value: 19.5, tax: 0, shipping: 0.5, discount_amount: 0.84 });
+    expect(body.ecommerce.items[0]).toMatchObject({ price: 9.5, discount: 0.42, quantity: 2 });
+  });
+
+  test("an order without those amounts keeps the plain ones", () => {
+    const body = orderBody(fromRestOrder({ ...cod, total_shipping_price_set: undefined })!, "purchase", opt) as any;
+    expect(body.ecommerce).toMatchObject({ currency: "BDT", value: 2340, shipping: 0 });
+  });
+
+  test("its refund is in the currency the money went back in", () => {
+    const usd = {
+      ...refund,
+      transactions: [{ id: 1, kind: "refund", status: "success", amount: "9.50", currency: "USD" }],
+    };
+    const body = refundBody(fromRestOrder(foreign)!, usd, opt) as any;
+    expect(body.ecommerce).toMatchObject({ currency: "USD", value: 9.5 });
+  });
+});

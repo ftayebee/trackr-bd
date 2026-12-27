@@ -102,3 +102,33 @@ describe("loader URL", () => {
     );
   });
 });
+
+describe("server URLs our server must never be sent to", () => {
+  test("hosts inside a network are refused", () => {
+    for (const url of [
+      "https://localhost",
+      "https://localhost:8443",
+      "https://trackr-api",
+      "https://127.0.0.1",
+      "https://10.0.0.5/path",
+      "https://169.254.169.254/latest",
+      "https://[::1]",
+      "https://db.internal",
+      "https://printer.local",
+      "https://app.localhost",
+    ]) {
+      expect(sanitizeServerUrl(url), url).toBe("");
+    }
+  });
+
+  test("a port is refused: server containers answer on 443", () => {
+    expect(sanitizeServerUrl("https://data.shop.com:8443")).toBe("");
+    expect(sanitizeServerUrl("https://data.shop.com:443")).toBe("");
+  });
+
+  test("ordinary hosts are kept", () => {
+    expect(sanitizeServerUrl("https://ztiy0qna.trk.trackr.bd")).toBe("https://ztiy0qna.trk.trackr.bd");
+    expect(sanitizeServerUrl("https://DATA.Shop.com")).toBe("https://DATA.Shop.com");
+    expect(sanitizeServerUrl("https://1shop.com.bd/sgtm")).toBe("https://1shop.com.bd/sgtm");
+  });
+});

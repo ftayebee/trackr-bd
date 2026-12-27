@@ -50,7 +50,8 @@ export async function generalAction(
   admin: AdminLike,
   shop: string,
   form: Record<string, unknown>,
-  fetchImpl: typeof fetch = fetch,
+  /** For tests. Left out, the Trackr BD API is asked directly and the loader check goes through the guard. */
+  fetchImpl?: typeof fetch,
 ): Promise<ActionResult> {
   if (form.intent === "connect") {
     const result = await connect(typeof form.apiKey === "string" ? form.apiKey : "", fetchImpl);
@@ -90,8 +91,10 @@ export async function dataLayerAction(admin: AdminLike, shop: string, form: Reco
 /** The Webhooks tab. */
 export async function webhooksAction(admin: AdminLike, shop: string, form: Record<string, unknown>): Promise<ActionResult> {
   const current = (await getShop(shop)).settings;
-  const warning = await store(admin, shop, sanitizeWebhooks(form, current));
-  return { ok: true, message: SAVED, errors: [], warning: await pixelNotice(shop, warning) };
+  const { settings, errors } = sanitizeWebhooks(form, current);
+  const warning = await pixelNotice(shop, await store(admin, shop, settings));
+  if (errors.length) return { ok: false, errors, warning };
+  return { ok: true, message: SAVED, errors: [], warning };
 }
 
 /** The checkout pixel code for a shop as its settings stand, and whether the code the merchant copied is older. */

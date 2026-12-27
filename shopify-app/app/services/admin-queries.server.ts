@@ -74,6 +74,7 @@ export async function fetchOrder(admin: AdminLike, orderId: string): Promise<Ord
         order(id: $id) {
           id
           currencyCode
+          presentmentCurrencyCode
           email
           phone
           createdAt
@@ -129,7 +130,7 @@ export async function fetchOrder(admin: AdminLike, orderId: string): Promise<Ord
   const o = data?.order;
   if (!o) return null;
 
-  const order = emptyOrder(id, text(o.currencyCode));
+  const order = emptyOrder(id, text(o.presentmentCurrencyCode) || text(o.currencyCode));
   order.email = text(o.email);
   order.phone = text(o.phone);
   if (o.customer && numericId(o.customer.id) !== "") {

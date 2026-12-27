@@ -128,6 +128,16 @@ async function readCookies(api: PixelApi): Promise<Record<string, string>> {
  * Start GTM in the pixel's frame and push begin_checkout and purchase to its dataLayer.
  * The purchase carries the order's ID as its event ID, the same one the order webhook sends.
  */
+/**
+ * The page address tags are given: the shop's checkout, without the rest of the real address. That holds the
+ * checkout's token, and whoever has the token can open the order, so it must not reach an ad platform.
+ */
+function checkoutAddress(event: unknown): string {
+  const href = str(obj(obj(obj(obj(event)?.context)?.document)?.location)?.href);
+  const origin = /^(https:\/\/[^/?#\s]+)/.exec(href);
+  return origin ? origin[1] + "/checkout" : "";
+}
+
 export function registerPixel(api: PixelApi, config: PublicConfig, win: { dataLayer?: unknown[]; document?: Document }): void {
   if (config.placement !== "disable" && config.gtmId && win.document) {
     try {
@@ -175,7 +185,7 @@ export function registerPixel(api: PixelApi, config: PublicConfig, win: { dataLa
         ecomm_pagetype: name === "purchase" ? "purchase" : "basket",
         ecommerce,
         user_data: user,
-        page_location: str(obj(obj(obj(obj(event)?.context)?.document)?.location)?.href),
+        page_location: checkoutAddress(event),
         cookies,
       });
 

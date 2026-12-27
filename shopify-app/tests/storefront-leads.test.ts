@@ -101,3 +101,26 @@ describe("leads from the theme's forms", () => {
     expect(s.events("generate_lead")).toHaveLength(1);
   });
 });
+
+describe("leads with \"Add user data\" switched off", () => {
+  test("the email and phone are neither kept in the browser nor pushed", () => {
+    const page = shop({ url: "https://shop.test/pages/contact", body: contactForm, config: { userData: false } });
+    start(page.win);
+    submit(page, "contact");
+    const stored = page.win.sessionStorage.getItem("trackr_lead")!;
+    expect(JSON.parse(stored)).toEqual({ kind: "contact" });
+
+    const back = shop({ url: "https://shop.test/pages/contact?contact_posted=true", config: { userData: false }, session: { trackr_lead: stored } });
+    start(back.win);
+    expect(back.events("generate_lead")).toHaveLength(1);
+    expect(back.events("generate_lead")[0].form_name).toBe("Contact form");
+    expect(back.events("generate_lead")[0]).not.toHaveProperty("user_data");
+  });
+
+  test("details kept before the switch was turned off are not pushed", () => {
+    const stored = JSON.stringify({ kind: "contact", email: "a@b.co", phone: "01712345678" });
+    const back = shop({ url: "https://shop.test/pages/contact?contact_posted=true", config: { userData: false }, session: { trackr_lead: stored } });
+    start(back.win);
+    expect(back.events("generate_lead")[0]).not.toHaveProperty("user_data");
+  });
+});

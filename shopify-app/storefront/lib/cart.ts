@@ -117,9 +117,18 @@ function pathOf(win: Window, url: unknown): string {
   }
 }
 
+function differs(a: CartData, b: CartData): boolean {
+  const { added, removed } = diffCart(a, b);
+  return added.length > 0 || removed.length > 0;
+}
+
 /**
  * Follow the cart: report what changed since the last page, then watch for changes on this page (Shopify's cart
  * event, and the theme's own cart requests) and report those. Also keeps the cookie attribute up to date.
+ *
+ * Changes are always measured against the cart remembered in the browser, which every tab shares, and never
+ * reported from the page alone: a page can show an old cart (a saved copy, the Back button, another tab having
+ * changed it since), so the shop is asked what the cart holds first.
  */
 export function watchCart(ctx: Ctx, opt: { events: boolean }): void {
   const win = ctx.win;
@@ -127,8 +136,14 @@ export function watchCart(ctx: Ctx, opt: { events: boolean }): void {
   const request: typeof fetch | null = typeof win.fetch === "function" ? win.fetch.bind(win) : null;
 
   const before = remembered(ctx);
-  if (before) report(ctx, before, opt.events);
-  remember(ctx);
+  // The page and the remembered cart disagree: something changed, or the page is old. The shop settles it below.
+  const unsure = opt.events && !!before && differs(before, ctx.cart);
+  if (!unsure) {
+    remember(ctx);
+  } else if (!request && before) {
+    report(ctx, before, opt.events);
+    remember(ctx);
+  }
   if (request) {
     syncCookies(ctx, request);
     // Ad-click cookies are often set by tags a moment after the page loads.
@@ -144,7 +159,7 @@ export function watchCart(ctx: Ctx, opt: { events: boolean }): void {
       .then((response) => response.json())
       .then((cart: CartData) => {
         if (!cart || !Array.isArray(cart.items)) return;
-        const previous = ctx.cart;
+        const previous = remembered(ctx) || ctx.cart;
         ctx.cart = cart;
         report(ctx, previous, opt.events);
         remember(ctx);
@@ -159,7 +174,13 @@ export function watchCart(ctx: Ctx, opt: { events: boolean }): void {
     timer = win.setTimeout(refresh, SETTLE_MS);
   };
 
+  if (unsure) refresh();
+
   win.document.addEventListener("shopify:cart:lines-update", schedule);
+  // The Back button can bring this page back exactly as it was left, cart and all.
+  win.addEventListener("pageshow", (event) => {
+    if ((event as PageTransitionEvent).persisted) schedule();
+  });
 
   win.fetch = function (this: unknown, input: RequestInfo | URL, init?: RequestInit) {
     const result = request(input, init);

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { claim, release } from "../app/models/sent-event.server";
+import { claim, release, wasSent } from "../app/models/sent-event.server";
 import { getShop, saveSettings } from "../app/models/settings.server";
 import { handleOrder, handleRefund, type Deps } from "../app/services/orders.server";
 import { fromRestOrder } from "../shared/order";
@@ -19,16 +19,20 @@ const now = Date.parse(cod.processed_at) + 60_000;
 const connected: Settings = { ...DEFAULT_SETTINGS, serverUrl: "https://data.shop.com" };
 
 let sent: Sent[];
+let logs: string[];
 let deps: Deps;
 
 beforeEach(async () => {
   await resetDb();
   await saveSettings(shop, connected);
   sent = [];
+  logs = [];
   deps = {
     getShop,
     claim,
     release,
+    wasSent,
+    log: (line) => logs.push(line),
     forward: async (url, body, opt) => {
       sent.push({ url, body, serverOnly: opt.serverOnly });
       return true;
@@ -186,5 +190,51 @@ describe("a refund webhook from Shopify", () => {
     await saveSettings(shop, connected);
     expect(await handleRefund(deps, shop, { order_id: 5512 })).toBe(200);
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("refunds when purchases wait for confirmation", () => {
+  const confirmed: Settings = { ...connected, purchaseTiming: "confirmed" };
+
+  test("a refund of an order whose purchase was never sent is not sent", async () => {
+    await saveSettings(shop, confirmed);
+    await handleOrder(deps, shop, "orders/create", cod);
+    expect(await handleRefund(deps, shop, refund)).toBe(200);
+    expect(sent).toHaveLength(0);
+  });
+
+  test("a refund of a confirmed order is sent", async () => {
+    await saveSettings(shop, confirmed);
+    await handleOrder(deps, shop, "orders/paid", cod);
+    await handleRefund(deps, shop, refund);
+    expect(sent.map((s) => s.body.event)).toEqual(["purchase", "refund"]);
+  });
+
+  test("with purchases at checkout, a refund is sent even for an order from before the app", async () => {
+    await handleRefund(deps, shop, refund);
+    expect(sent.map((s) => s.body.event)).toEqual(["refund"]);
+  });
+});
+
+describe("what the log says about each webhook", () => {
+  test("sent, already sent, refused and skipped are told apart, without personal data", async () => {
+    await handleOrder(deps, shop, "orders/create", cod);
+    await handleOrder(deps, shop, "ORDERS_CREATE", cod);
+    await handleOrder(deps, shop, "orders/create", { ...cod, id: 6000, source_name: "pos" });
+    deps.forward = async () => false;
+    await handleOrder(deps, shop, "orders/create", { ...cod, id: 6001 });
+    await handleRefund(deps, shop, refund);
+    await saveSettings(shop, { ...connected, serverUrl: "" });
+    await handleOrder(deps, shop, "orders/create", { ...cod, id: 6002 });
+
+    expect(logs).toEqual([
+      "trackr webhook shop=one.myshopify.com topic=orders/create order=5512 event=purchase outcome=sent",
+      "trackr webhook shop=one.myshopify.com topic=orders/create order=5512 event=purchase outcome=already-sent",
+      "trackr webhook shop=one.myshopify.com topic=orders/create order=6000 outcome=skipped reason=not-wanted",
+      "trackr webhook shop=one.myshopify.com topic=orders/create order=6001 event=purchase outcome=failed",
+      "trackr webhook shop=one.myshopify.com topic=refunds/create order=5512 event=refund outcome=failed",
+      "trackr webhook shop=one.myshopify.com topic=orders/create order=6002 outcome=skipped reason=no-server-url",
+    ]);
+    expect(logs.join("\n")).not.toMatch(/rahim|example\.com|01712/i);
   });
 });

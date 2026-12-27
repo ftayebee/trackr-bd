@@ -10,6 +10,8 @@ export interface Ctx {
   page: PageData;
   cart: CartData;
   win: Window;
+  /** The cookie write that is on its way to the shop, so the same one is not sent twice. */
+  cookieWrite?: string;
 }
 
 /** The whole cart, added to e-commerce events when "Decorate" is on. */

@@ -1,7 +1,7 @@
 import type { OrderLike } from "./order";
 import type { Settings } from "./settings";
 
-/** Orders older than this when their webhook arrives are imports, not sales. */
+/** Two days: past this, an order that only now appears is an import, not a sale. */
 const MAX_AGE_MS = 48 * 60 * 60 * 1000;
 
 /** Shopify names a topic `orders/create` in configuration and `ORDERS_CREATE` in code. Both become the first. */
@@ -25,11 +25,16 @@ export function decide(topic: string, s: Settings, o: OrderLike, nowMs: number):
   if ((o.source_name || "").toLowerCase() === "pos") return null;
 
   const processed = Date.parse(o.processed_at || "");
-  if (processed && nowMs - processed > MAX_AGE_MS) return null;
+  const kind = normalizeTopic(topic);
+  // An order created in Shopify long after it was processed was imported from another system: never a new sale.
+  if (processed && o.created_ms && o.created_ms - processed > MAX_AGE_MS) return null;
+  // The same for a new-order webhook that arrives days late. Paid and fulfilled have no such limit: a cash on
+  // delivery order is often confirmed a week after it was placed.
+  if (kind === "orders/create" && processed && nowMs - processed > MAX_AGE_MS) return null;
 
   const confirmed = s.purchaseTiming === "confirmed";
 
-  switch (normalizeTopic(topic)) {
+  switch (kind) {
     case "orders/create":
       return !confirmed && s.webhookPurchase ? { event: "purchase", serverOnly: false } : null;
     case "orders/paid":

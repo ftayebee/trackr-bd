@@ -26,6 +26,7 @@ function field(form: Element, selector: string): string {
 /**
  * generate_lead for the theme's contact and newsletter forms. The form is remembered when it is sent and the
  * lead is pushed on the page Shopify returns to with its "posted" mark, so a form that failed is not a lead.
+ * What the visitor typed is kept and pushed only when "Add user data" is on.
  */
 export function watchLeads(ctx: Ctx): void {
   const win = ctx.win;
@@ -50,10 +51,14 @@ export function watchLeads(ctx: Ctx): void {
       if (already) continue;
 
       const user: Record<string, string> = {};
-      if (stored.email) user.email = String(stored.email);
-      const phone = stored.phone ? normalizePhone(String(stored.phone), "", ctx.config.phoneCountry) : "";
-      if (phone) user.phone = phone;
-      push(ctx, "generate_lead", { form_name: form.name, user_data: user });
+      if (ctx.config.userData) {
+        if (stored.email) user.email = String(stored.email);
+        const phone = stored.phone ? normalizePhone(String(stored.phone), "", ctx.config.phoneCountry) : "";
+        if (phone) user.phone = phone;
+      }
+      const data: Record<string, unknown> = { form_name: form.name };
+      if (Object.keys(user).length) data.user_data = user;
+      push(ctx, "generate_lead", data);
     }
   }
 
@@ -63,16 +68,12 @@ export function watchLeads(ctx: Ctx): void {
       const target = event.target as Element | null;
       const form = FORMS[formType(target)];
       if (!target || !form || !wanted(ctx, form.kind)) return;
-      write(
-        win,
-        "sessionStorage",
-        LEAD,
-        JSON.stringify({
-          kind: form.kind,
-          email: field(target, 'input[type="email"], input[name="contact[email]"]'),
-          phone: field(target, 'input[type="tel"], input[name="contact[phone]"]'),
-        }),
-      );
+      const lead: { kind: string; email?: string; phone?: string } = { kind: form.kind };
+      if (ctx.config.userData) {
+        lead.email = field(target, 'input[type="email"], input[name="contact[email]"]');
+        lead.phone = field(target, 'input[type="tel"], input[name="contact[phone]"]');
+      }
+      write(win, "sessionStorage", LEAD, JSON.stringify(lead));
     },
     true,
   );

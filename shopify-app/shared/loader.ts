@@ -9,11 +9,24 @@ export const GOOGLE_LOADER: Loader = {
   appendId: true,
 };
 
-/** A server container URL: https only, no query, no trailing slash. Anything else is ''. */
+/** Endings of names that only mean something inside a network. */
+const LOCAL_ENDINGS = ["local", "localhost", "internal", "intranet", "lan", "home", "corp", "test", "invalid", "example"];
+
+/**
+ * A server container URL: https only, on the default port, no query, no trailing slash. The host must be a public
+ * name: our own server requests this address, so an IP address, a single word such as `localhost` or a
+ * container name, and names ending in .local or .internal are refused. Anything refused is ''.
+ */
 export function sanitizeServerUrl(v: unknown): string {
   if (typeof v !== "string") return "";
   const value = v.trim().replace(/\/+$/, "");
-  if (!/^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._~\/-]*)?$/.test(value)) return "";
+  const match = /^https:\/\/([A-Za-z0-9.-]+)(\/[A-Za-z0-9._~/-]*)?$/.exec(value);
+  if (!match) return "";
+
+  const labels = match[1].toLowerCase().split(".");
+  const ending = labels[labels.length - 1];
+  if (labels.length < 2 || labels.some((label) => label === "" || label.startsWith("-") || label.endsWith("-"))) return "";
+  if (!/^[a-z]{2,}$/.test(ending) || LOCAL_ENDINGS.includes(ending)) return "";
   return value;
 }
 

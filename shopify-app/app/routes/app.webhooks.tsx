@@ -73,7 +73,7 @@ export default function Webhooks() {
                 <s-choice-list
                   label="When should Meta count a Purchase?"
                   name="purchaseTiming"
-                  details="Refunds are always sent when the Refund webhook is on."
+                  details="If you wait for confirmation, an order cancelled before it is paid or fulfilled sends neither a purchase nor a refund."
                 >
                   <s-choice value="checkout" selected={on(settings.purchaseTiming === "checkout")}>
                     At checkout

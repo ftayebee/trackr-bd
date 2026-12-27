@@ -98,11 +98,21 @@ Not deployed yet. The files are ready:
 - `deploy/docker-compose.shopify.yml` runs it as `trackr-shopify` at `shopify.trackr.bd` behind the host's Traefik. It is a separate file so the usual deploy command does not start it.
 - `deploy/.env.shopify.example` lists the variables; copy it to `deploy/.env.shopify` on the server.
 
+The container sits on a Docker network of its own (`trackr-shopify-edge`), because it sends requests to addresses merchants type in: the server URL must be a public `https://` host name on the default port, every address it resolves to must be public, and redirects are not followed (`app/services/guarded-fetch.server.ts`).
+
+Each webhook writes one line to the container log, with the shop, the topic, the order ID and what became of it (`sent`, `already-sent`, `failed`, or `skipped` with the reason), and nothing about the shopper:
+
+```
+trackr webhook shop=example.myshopify.com topic=orders/paid order=5512 event=purchase outcome=sent
+```
+
 Before the first deploy: point `shopify.trackr.bd` at the server, set the app's URLs in `shopify.app.toml` to `https://shopify.trackr.bd`, and run `shopify app deploy` to publish the configuration, the webhook subscriptions and the theme extension. The database is one SQLite file on the `trackr-shopify-data` volume; back it up with the rest.
 
 ## Not covered
 
-- Shopify POS orders and orders processed more than two days ago are not sent.
+- Shopify POS orders are not sent. Neither are imported orders (created in Shopify more than two days after they were processed) or a new-order webhook that arrives more than two days late. Paid and fulfilled webhooks have no time limit, so a cash on delivery order confirmed a week later still sends its purchase.
+- With "When the order is confirmed", a refund is sent only for an order whose purchase was sent.
+- Amounts are in the currency the shopper paid in, the same as the checkout pixel reports.
 - "Buy it now" orders skip the cart, so they arrive without the shopper's cookies; `_fbc` is rebuilt from the `fbclid` of the landing address when there is one.
 - `sign_up` needs classic customer accounts. `login` works with both.
 - Webhook items carry no `item_category` or image: Shopify's order webhook does not include them.
