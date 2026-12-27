@@ -166,6 +166,7 @@ class BillingController extends Controller
                 'containers' => $workspace->containerLimit(),
                 'domains_per_container' => $workspace->plan->domain_limit,
                 'custom_requests' => $workspace->request_limit_override !== null,
+                'custom_containers' => $workspace->container_limit_override !== null,
             ],
             // The shared monthly request pool and each container's part of it.
             'usage' => [

@@ -28,8 +28,8 @@ class DomainRebaser
                     return;
                 }
                 $host = $domain->container->builtinHost();
-                if ($domain->host !== $host || $domain->expected_target !== $domain->container->region->ingress_host) {
-                    $domain->forceFill(['host' => $host, 'expected_target' => $domain->container->region->ingress_host])->saveQuietly();
+                if ($domain->host !== $host || $domain->expected_target !== $domain->container->ingressRegion()->ingress_host) {
+                    $domain->forceFill(['host' => $host, 'expected_target' => $domain->container->ingressRegion()->ingress_host])->saveQuietly();
                     $changed++;
                 }
             });

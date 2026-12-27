@@ -81,7 +81,7 @@ class Domain extends Model
     /** The DNS records the customer must create, CNAME first, A as the alternative. */
     public function requiredRecords(): array
     {
-        $region = $this->container->region;
+        $region = $this->container->ingressRegion();
         $records = [[
             'type' => 'CNAME',
             'name' => $this->host,

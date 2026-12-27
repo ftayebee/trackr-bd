@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\WorkspaceRole;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\WorkspaceInvitationNotification;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -12,17 +13,57 @@ use Tests\TestCase;
 
 class WorkspaceTest extends TestCase
 {
-    public function test_create_rename_and_switch_workspaces(): void
+    public function test_rename_and_switch_workspaces(): void
     {
-        [$user] = $this->userWithWorkspace();
+        [$user, $own] = $this->userWithWorkspace();
+        [$client, $shared] = $this->userWithWorkspace('Client');
+        $shared->addMember($user, WorkspaceRole::Admin);
 
-        $id = $this->actingAs($user)->postJson('/api/v1/workspaces', ['name' => 'Client: Ironflue'])
-            ->assertCreated()->assertJsonPath('data.role', 'owner')->json('data.id');
-
-        $this->patchJson("/api/v1/workspaces/{$id}", ['name' => 'Ironflue'])->assertOk()->assertJsonPath('data.name', 'Ironflue');
-        $this->postJson("/api/v1/workspaces/{$id}/switch")->assertOk();
-        $this->assertSame($id, $user->fresh()->current_workspace_id);
+        $this->actingAs($user)->patchJson("/api/v1/workspaces/{$own->id}", ['name' => 'Ironflue'])
+            ->assertOk()->assertJsonPath('data.name', 'Ironflue');
+        $this->postJson("/api/v1/workspaces/{$shared->id}/switch")->assertOk();
+        $this->assertSame($shared->id, $user->fresh()->current_workspace_id);
         $this->getJson('/api/v1/workspaces')->assertOk()->assertJsonCount(2, 'data');
+    }
+
+    public function test_an_account_cannot_open_a_second_workspace(): void
+    {
+        [$user, $own] = $this->userWithWorkspace();
+
+        $this->actingAs($user)->postJson('/api/v1/workspaces', ['name' => 'Second free allowance'])
+            ->assertUnprocessable()->assertJsonPath('code', 'workspace_limit')->assertJsonValidationErrors('name');
+
+        $this->assertSame([$own->id], Workspace::where('owner_id', $user->id)->pluck('id')->all());
+    }
+
+    public function test_being_a_member_elsewhere_does_not_count_as_owning_a_workspace(): void
+    {
+        [, $shared] = $this->userWithWorkspace('Client');
+        $member = User::factory()->create();
+        $shared->addMember($member, WorkspaceRole::Developer);
+
+        $this->actingAs($member)->postJson('/api/v1/workspaces', ['name' => 'My own'])
+            ->assertCreated()->assertJsonPath('data.role', 'owner');
+        $this->postJson('/api/v1/workspaces', ['name' => 'One more'])->assertUnprocessable();
+    }
+
+    public function test_the_accounts_only_workspace_cannot_be_deleted(): void
+    {
+        [$user, $own] = $this->userWithWorkspace();
+
+        $this->actingAs($user)->deleteJson("/api/v1/workspaces/{$own->id}")
+            ->assertStatus(409)->assertJsonPath('code', 'last_workspace');
+        $this->assertNotSoftDeleted($own);
+    }
+
+    public function test_an_extra_workspace_from_before_the_rule_can_be_deleted(): void
+    {
+        [$user, $own] = $this->userWithWorkspace();
+        $extra = Workspace::createFor($user, 'Extra');
+
+        $this->actingAs($user)->deleteJson("/api/v1/workspaces/{$extra->id}")->assertNoContent();
+        $this->assertSoftDeleted($extra);
+        $this->deleteJson("/api/v1/workspaces/{$own->id}")->assertStatus(409);
     }
 
     public function test_outsiders_cannot_see_a_workspace(): void

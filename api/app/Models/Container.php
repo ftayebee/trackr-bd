@@ -64,6 +64,28 @@ class Container extends Model
         return $this->belongsTo(Region::class);
     }
 
+    /** The retired region whose addresses this container still uses, if it was opened in one. */
+    public function addressRegion(): BelongsTo
+    {
+        return $this->belongsTo(Region::class, 'address_region_id');
+    }
+
+    /**
+     * The region whose addresses this container is reached at: its own, or the retired one it was opened in.
+     * Hosts and DNS records come from here, so a container taken over from a retired region keeps them.
+     */
+    public function ingressRegion(): Region
+    {
+        if ($this->address_region_id === null) {
+            return $this->region;
+        }
+        if (! $this->relationLoaded('addressRegion')) {
+            $this->setRelation('addressRegion', Region::find($this->address_region_id));
+        }
+
+        return $this->addressRegion;
+    }
+
     /** Monthly requests of the account this container shares: requests are pooled across the workspace. */
     public function requestLimit(): int
     {
@@ -128,13 +150,13 @@ class Container extends Model
     /** Its built-in host, in its own region or in another one. */
     public function builtinHost(?Region $region = null): string
     {
-        return sprintf('%s.%s', $this->public_id, ($region ?? $this->region)->ingress_host);
+        return sprintf('%s.%s', $this->public_id, ($region ?? $this->ingressRegion())->ingress_host);
     }
 
     /** The host of this container's GTM preview server (PREVIEW_SERVER_URL), served by the gateway. */
     public function previewHost(?Region $region = null): string
     {
-        return sprintf('%s-preview.%s', $this->public_id, ($region ?? $this->region)->ingress_host);
+        return sprintf('%s-preview.%s', $this->public_id, ($region ?? $this->ingressRegion())->ingress_host);
     }
 
     /** Every gateway host of this container, for cleanup on delete: its domains and its preview host. */

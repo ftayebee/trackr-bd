@@ -2,7 +2,7 @@
 import type { AdminCustomer } from '~/utils/admin-types'
 import type { Plan } from '~/utils/types'
 
-/** The customer's plan (it covers all their containers): a complimentary plan and a custom request pool. */
+/** The customer's plan (it covers all their containers): a complimentary plan, a custom request pool and a custom container count. */
 const props = defineProps<{ customer: AdminCustomer }>()
 const emit = defineEmits<{ updated: [AdminCustomer] }>()
 
@@ -15,6 +15,9 @@ const compErrors = ref<Record<string, string[]>>({})
 const limitOpen = ref(false)
 const requests = ref<string | number>('')
 const limitErrors = ref<Record<string, string[]>>({})
+const countOpen = ref(false)
+const count = ref<string | number>('')
+const countErrors = ref<Record<string, string[]>>({})
 const base = computed(() => `/api/v1/admin/customers/${props.customer.id}`)
 const plan = computed(() => props.customer.plan)
 const usage = computed(() => {
@@ -50,6 +53,14 @@ function openLimit() {
 async function saveLimit(value: number | null) {
   if (await send('PUT', '/limits', { request_limit: value }, value === null ? 'Back to the plan\'s requests' : 'Custom requests saved', limitErrors)) limitOpen.value = false
 }
+function openCount() {
+  countErrors.value = {}
+  count.value = plan.value?.container_limit_override ?? ''
+  countOpen.value = true
+}
+async function saveCount(value: number | null) {
+  if (await send('PUT', '/limits', { container_limit: value }, value === null ? 'Back to the plan\'s containers' : 'Custom container count saved', countErrors)) countOpen.value = false
+}
 const paying = computed(() => (props.customer.billing?.active_subscriptions ?? 0) > 0)
 </script>
 
@@ -80,6 +91,19 @@ const paying = computed(() => (props.customer.billing?.active_subscriptions ?? 0
       <div class="flex gap-2">
         <button class="btn-ghost text-xs" :disabled="busy" @click="openLimit">{{ plan.request_limit_override != null ? 'Change' : 'Set custom requests' }}</button>
         <button v-if="plan.request_limit_override != null" class="btn-ghost text-xs" :disabled="busy" @click="saveLimit(null)">Use plan limit</button>
+      </div>
+    </div>
+
+    <div class="mt-2 flex items-center justify-between gap-3 rounded-lg border border-line p-3" data-testid="container-count">
+      <p>
+        <span class="font-medium">Containers</span>
+        <span v-if="plan.container_limit_override != null" class="ml-1 rounded bg-signal/15 px-1.5 py-0.5 text-xs font-medium text-signal">Custom</span>
+        <span class="ml-2">{{ customer.containers?.length ?? 0 }} of {{ plan.limits.containers ?? '∞' }}</span>
+        <span v-if="plan.container_limit_override != null" class="text-xs text-muted"> (plan {{ plan.limits.plan_containers ?? '∞' }})</span>
+      </p>
+      <div class="flex gap-2">
+        <button class="btn-ghost text-xs" :disabled="busy" @click="openCount">{{ plan.container_limit_override != null ? 'Change' : 'Set custom containers' }}</button>
+        <button v-if="plan.container_limit_override != null" class="btn-ghost text-xs" :disabled="busy" @click="saveCount(null)">Use plan count</button>
       </div>
     </div>
 
@@ -118,6 +142,23 @@ const paying = computed(() => (props.customer.billing?.active_subscriptions ?? 0
         </UiField>
         <div class="flex justify-end gap-2">
           <button type="button" class="btn-ghost" @click="limitOpen = false">Cancel</button>
+          <button class="btn-primary" :disabled="busy">Save</button>
+        </div>
+      </form>
+    </UiModal>
+
+    <UiModal v-model="countOpen" title="Custom containers">
+      <form class="space-y-4" @submit.prevent="saveCount(count === '' ? null : Number(count))">
+        <p class="text-sm text-muted">
+          How many containers this customer may have. The plan, its price and its monthly requests stay the same.
+          Leave it empty to use the plan's count. It stays if the plan changes, until you clear it.
+          A lower number removes nothing: it only stops new containers.
+        </p>
+        <UiField id="lim-containers" label="Containers" :hint="`Plan: ${plan.limits.plan_containers ?? 'no limit'}`" :error="countErrors.container_limit">
+          <input id="lim-containers" v-model="count" type="number" min="1" max="1000" step="1" class="input mt-1.5 w-full" :placeholder="String(plan.limits.plan_containers ?? '')">
+        </UiField>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn-ghost" @click="countOpen = false">Cancel</button>
           <button class="btn-primary" :disabled="busy">Save</button>
         </div>
       </form>

@@ -40,9 +40,10 @@ async function submit() {
   try {
     await auth.register({ ...form, ...(intent ?? {}) })
     const redirect = route.query.redirect as string | undefined
-    // Chose a paid plan: pay first, verify the email after. Make their first container, then open payment on Billing.
+    // Chose a paid plan: make their first container, then open payment on Billing. Someone who still has to
+    // verify their email does that first, so they land in the dashboard, which says so.
     const stored = auth.user?.intended_plan
-    if (!redirect && stored && auth.workspace) {
+    if (!redirect && stored && auth.workspace && !auth.user?.needs_verification) {
       try {
         await api<{ data: Container }>(`/api/v1/workspaces/${auth.workspace.id}/containers`, { method: 'POST', body: { name: firstContainerName(site) } })
         await auth.fetchMe()

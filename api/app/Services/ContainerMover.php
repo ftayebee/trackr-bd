@@ -203,10 +203,11 @@ class ContainerMover
                 return $problem;
             }
 
-            $origin = $container->region;
+            $origin = $container->ingressRegion();
             $oldHosts = [$container->builtinHost(), $container->previewHost()];
-            $container->forceFill(['region_id' => $destination->id])->save();
-            $container->setRelation('region', $destination);
+            // A move gives the container the destination's addresses, also one that had kept a retired region's.
+            $container->forceFill(['region_id' => $destination->id, 'address_region_id' => null])->save();
+            $container->setRelation('region', $destination)->unsetRelation('addressRegion');
 
             $waiting = $this->rehostDomains($container, $origin, $destination, $locked);
 

@@ -33,7 +33,7 @@ class ContainerController extends Controller
     {
         $this->authorize('manageInfrastructure', $workspace);
         $user = $request->user();
-        if ($user->needsVerification() && ! ($user->maySkipVerificationToPay() && ! $request->filled('gtm_config'))) {
+        if ($user->needsVerification()) {
             return response()->json(['message' => 'Verify your email address to create containers.', 'code' => 'email_unverified'], 403);
         }
         $data = $request->validate([
@@ -45,11 +45,11 @@ class ContainerController extends Controller
             $workspace->loadMissing('plan');
             $limit = $workspace->containerLimit();
 
-            return response()->json([
-                'message' => "Your {$workspace->plan->name} plan includes {$limit} ".str('container')->plural($limit).'. Upgrade your plan to add more.',
-                'code' => 'container_limit',
-                'errors' => ['name' => ["Your {$workspace->plan->name} plan includes {$limit} ".str('container')->plural($limit).'. Upgrade your plan to add more.']],
-            ], 422);
+            $message = $workspace->container_limit_override !== null
+                ? "Your account includes {$limit} ".str('container')->plural($limit).'. Contact support to add more.'
+                : "Your {$workspace->plan->name} plan includes {$limit} ".str('container')->plural($limit).'. Upgrade your plan to add more.';
+
+            return response()->json(['message' => $message, 'code' => 'container_limit', 'errors' => ['name' => [$message]]], 422);
         }
 
         $container = Container::openIn($workspace, $data['name'], $data['region'] ?? null);

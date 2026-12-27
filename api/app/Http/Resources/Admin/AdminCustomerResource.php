@@ -50,9 +50,11 @@ class AdminCustomerResource extends JsonResource
                     'requests' => $this->resource->requestLimit(),
                     'plan_requests' => (int) $this->plan->request_limit,
                     'containers' => $this->resource->containerLimit(),
+                    'plan_containers' => $this->plan->container_limit,
                     'domains_per_container' => (int) $this->plan->domain_limit,
                 ],
                 'request_limit_override' => $this->request_limit_override,
+                'container_limit_override' => $this->container_limit_override,
                 'usage' => [
                     'requests' => (int) $this->period_requests,
                     'state' => $this->limit_state,

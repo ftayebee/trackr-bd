@@ -176,22 +176,36 @@ class CustomerAdminController extends Controller
     }
 
     /**
-     * Custom monthly requests for the account, shared by all its containers, over its plan's. Null puts it back to the
-     * plan's. It stays through plan changes until an admin clears it.
+     * Custom limits for the account over its plan's: monthly requests (shared by all its containers) and how many
+     * containers it may have. Only the ones sent change; null puts one back to the plan's. They stay through plan
+     * changes until an admin clears them.
      */
     public function limits(Request $request, Workspace $workspace)
     {
         $data = $request->validate([
-            'request_limit' => ['present', 'nullable', 'integer', 'min:1', 'max:1000000000'],
+            'request_limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000000'],
+            'container_limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000'],
         ]);
-        $before = $workspace->request_limit_override;
-        $workspace->forceFill(['request_limit_override' => $data['request_limit']])->save();
+        if (! $request->hasAny(['request_limit', 'container_limit'])) {
+            throw ValidationException::withMessages(['request_limit' => 'Send a request limit or a container limit.']);
+        }
+        $columns = ['request_limit' => 'request_limit_override', 'container_limit' => 'container_limit_override'];
+        $names = ['request_limit' => 'requests', 'container_limit' => 'containers'];
+        $before = $after = [];
+        foreach ($columns as $field => $column) {
+            if ($request->has($field) && $workspace->{$column} !== $data[$field]) {
+                $before[$names[$field]] = $workspace->{$column};
+                $after[$names[$field]] = $data[$field];
+                $workspace->forceFill([$column => $data[$field]]);
+            }
+        }
+        $workspace->save();
 
-        if ($workspace->wasChanged('request_limit_override')) {
+        if (array_key_exists('requests', $after)) {
             app(LimitEvaluator::class)->evaluate($workspace->fresh());
-            AdminAudit::record('workspace.limits_changed', $workspace, $workspace, [
-                'before' => ['requests' => $before], 'after' => ['requests' => $data['request_limit']],
-            ]);
+        }
+        if ($after !== []) {
+            AdminAudit::record('workspace.limits_changed', $workspace, $workspace, ['before' => $before, 'after' => $after]);
         }
 
         return $this->detail($workspace->refresh());

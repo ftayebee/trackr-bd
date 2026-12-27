@@ -160,7 +160,8 @@ html.console.theme-dark {
 @layer base {
   html { background: var(--color-ink); color: var(--color-fg); }
   html.console.theme-light { color-scheme: light; }
-  body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  /* The arrow over text, as in an app: the typing cursor shows only where you can type. Text still selects. */
+  body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; cursor: default; }
   ::selection { background: color-mix(in oklab, var(--color-signal) 35%, transparent); }
   :focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; border-radius: 6px; }
 }

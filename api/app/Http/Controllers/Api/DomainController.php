@@ -63,7 +63,7 @@ class DomainController extends Controller
             'host' => $host,
             'kind' => 'custom',
             'record_type' => $data['record_type'] ?? 'cname',
-            'expected_target' => $container->region->ingress_host,
+            'expected_target' => $container->ingressRegion()->ingress_host,
             'status' => DomainStatus::PendingDns,
             'checks_started_at' => now(),
             'next_check_at' => now(),

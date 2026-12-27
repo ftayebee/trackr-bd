@@ -35,7 +35,8 @@ class DomainVerifier
         }
 
         $domain->loadMissing('container.region');
-        $region = $domain->container->region;
+        $container = $domain->container;
+        $region = $container->ingressRegion();
         $before = $domain->status;
 
         $perResolver = [];
@@ -70,9 +71,10 @@ class DomainVerifier
             }
         }
 
-        $current = DB::transaction(function () use ($domain, $region, $checks, $status, $reason, $perResolver, $caa): bool {
+        $current = DB::transaction(function () use ($domain, $container, $checks, $status, $reason, $perResolver, $caa): bool {
             // A region move changed the record this check looked for; its own checks have been restarted.
-            if (Container::withTrashed()->whereKey($domain->container_id)->lockForUpdate()->value('region_id') !== $region->id) {
+            $now = Container::withTrashed()->whereKey($domain->container_id)->lockForUpdate()->first(['id', 'region_id', 'address_region_id']);
+            if ($now?->region_id !== $container->region_id || $now->address_region_id !== $container->address_region_id) {
                 return false;
             }
             if ($checks) {

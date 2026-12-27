@@ -87,26 +87,10 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->roleIn($workspace) !== null;
     }
 
-    /**
-     * Done with the plan picked before sign-up (paid, or "Stay on Free"). Someone who signed up with a
-     * plan pays first and verifies after, so this is when their verification email goes out.
-     */
+    /** Done with the plan picked before sign-up (paid, or "Stay on Free"). */
     public function forgetPlanIntent(): void
     {
         $this->forceFill(['intended_plan' => null])->saveQuietly();
-        if ($this->needsVerification()) {
-            $this->sendEmailVerificationNotification();
-        }
-    }
-
-    /**
-     * Signed up with a paid plan, hasn't paid yet and has no container: may create the first container
-     * before verifying, so it can be paid for straight away. It stays offline until paid or verified.
-     */
-    public function maySkipVerificationToPay(): bool
-    {
-        return $this->intended_plan !== null
-            && ! Container::whereIn('workspace_id', $this->workspaces()->select('workspaces.id'))->exists();
     }
 
     /** Unverified while verification is required (Admin → Settings → Sign-up): can't create containers yet. */
@@ -137,10 +121,6 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function sendEmailVerificationNotification(): void
     {
-        // A plan sign-up pays first; the email waits for forgetPlanIntent().
-        if ($this->intended_plan !== null) {
-            return;
-        }
         $this->notify(new VerifyEmailNotification);
     }
 

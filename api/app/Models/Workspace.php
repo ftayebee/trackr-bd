@@ -26,6 +26,7 @@ class Workspace extends Model
             'comped_until' => 'datetime',
             'plan_ending_notified_for' => 'datetime',
             'request_limit_override' => 'integer',
+            'container_limit_override' => 'integer',
             'period_started_at' => 'datetime',
             'period_ends_at' => 'datetime',
             'period_requests' => 'integer',
@@ -57,10 +58,10 @@ class Workspace extends Model
         return (int) ($this->request_limit_override ?? $this->plan?->request_limit ?? 0);
     }
 
-    /** How many containers the plan allows; null means no limit. */
+    /** How many containers the account may have: the admin's custom count, else the plan's; null means no limit. */
     public function containerLimit(): ?int
     {
-        return $this->plan?->container_limit;
+        return $this->container_limit_override ?? $this->plan?->container_limit;
     }
 
     /** Whether the plan allows one more container. */

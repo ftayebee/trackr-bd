@@ -23,9 +23,8 @@ const atLimit = ref(false)
 
 // A plan picked on the pricing table: name it here, then go straight to paying for it once the container exists.
 const intent = computed(() => auth.user?.intended_plan ?? null)
-// Signed up with a plan and not verified yet: may make this container to pay for it; it goes live once paid.
-const payFirst = computed(() => !!(auth.user?.needs_verification && intent.value))
-const blocked = computed(() => !!auth.user?.needs_verification && !payFirst.value)
+// Nobody creates a container before verifying their email, with or without a plan picked at sign-up.
+const blocked = computed(() => !!auth.user?.needs_verification)
 const catalog = ref<CatalogPrices>()
 const chosen = computed(() => (intent.value ? intentSummary(intent.value, catalog.value) : null))
 const next = computed(() => created.value
@@ -76,7 +75,7 @@ async function submit() {
   try {
     const res = await api<{ data: Container, api_key: string }>(`/api/v1/workspaces/${auth.workspace.id}/containers`, {
       method: 'POST',
-      body: { name: form.name, region: form.region || undefined, gtm_config: payFirst.value ? null : form.gtm_config.trim() || null },
+      body: { name: form.name, region: form.region || undefined, gtm_config: form.gtm_config.trim() || null },
     })
     created.value = res.data
     apiKey.value = res.api_key
@@ -158,7 +157,7 @@ async function submit() {
         </fieldset>
       </div>
 
-      <div v-if="!payFirst" class="card space-y-3 p-6">
+      <div class="card space-y-3 p-6">
         <UiField id="cfg" label="GTM config string (optional)" :error="errors.gtm_config"
                  hint="GTM → your server container → Admin → Container settings → Container config. You can add it later.">
           <textarea id="cfg" v-model="form.gtm_config" rows="3" class="input mono text-xs" placeholder="aWQ9R1RNLVhYWFhYWFgmZW52PTEmYXV0aD0uLi4=" />

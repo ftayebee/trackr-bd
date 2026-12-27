@@ -72,8 +72,9 @@ export interface AdminAccountPlan {
   name: string
   comp: { plan: string, until: string | null } | null
   past_due: boolean
-  limits: { requests: number, plan_requests: number, containers: number | null, domains_per_container: number }
+  limits: { requests: number, plan_requests: number, containers: number | null, plan_containers: number | null, domains_per_container: number }
   request_limit_override: number | null
+  container_limit_override: number | null
   usage: { requests: number, state: LimitState, window_ends_at: string | null }
 }
 
