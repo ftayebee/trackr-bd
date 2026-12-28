@@ -92,7 +92,7 @@ Per shop: the settings, the connected container's name, status, region and URL, 
 
 ## Deploy
 
-Not deployed yet. The files are ready:
+Live at `https://shopify.trackr.bd` since 28 December 2026, on the same server as the rest of Trackr BD:
 
 - `deploy/Dockerfile.shopify` builds the image (build context is the repo root).
 - `deploy/docker-compose.shopify.yml` runs it as `trackr-shopify` at `shopify.trackr.bd` behind the host's Traefik. It is a separate file so the usual deploy command does not start it.
@@ -106,7 +106,22 @@ Each webhook writes one line to the container log, with the shop, the topic, the
 trackr webhook shop=example.myshopify.com topic=orders/paid order=5512 event=purchase outcome=sent
 ```
 
-Before the first deploy: point `shopify.trackr.bd` at the server, set the app's URLs in `shopify.app.toml` to `https://shopify.trackr.bd`, and run `shopify app deploy` to publish the configuration, the webhook subscriptions and the theme extension. The database is one SQLite file on the `trackr-shopify-data` volume; back it up with the rest.
+To release a change, on the server:
+
+```
+cd /opt/trackr && git pull --ff-only origin deploy-vps
+cd deploy && docker compose -f docker-compose.shopify.yml up -d --build
+```
+
+A change to `shopify.app.toml` or to the theme extension also needs `shopify app deploy`, which releases a new app version to Shopify.
+
+Three things live outside the repo:
+
+- DNS: `shopify.trackr.bd` is an A record to the server (Cloudflare, DNS only), so Traefik can get its certificate.
+- Shopify's IP allowlist: the network policy "Trackr BD" in the Partner organization's settings is enforced and allows only the server's address. Shopify answers the app's Admin API calls from any other address with 403, so a move to another server needs the new address added there first.
+- The database is one SQLite file on the `trackr-shopify_trackr-shopify-data` volume; back it up with the rest.
+
+The App Store listing's text and images are in [`store-listing/`](store-listing/listing.md).
 
 ## Not covered
 
