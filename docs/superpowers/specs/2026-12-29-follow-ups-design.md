@@ -1,0 +1,70 @@
+# Follow-up emails and SMS inside the app: design
+
+## Why
+Marketain's brief (29 Dec 2026) asks for six additions to trackr.bd so that n8n can send follow-up emails and SMS. The owner decided on 29 Dec 2026 to run the whole thing inside the app instead: one system on the VPS, no outside tool holding customer data or deciding who gets a message. The app decides who qualifies, sends, and keeps the log.
+
+## Goals
+1. **Follow-up engine.** An hourly job finds workspace owners who qualify for a message, sends each message once, and records it in a send log.
+2. **Messages and timing** (texts drafted in Bangla and English; Marketain reviews them on the preview page):
+
+   | Message | When | Channel |
+   |---|---|---|
+   | Email unverified | 1, 3 and 7 days after sign-up, while verification is required and missing | Email; SMS on day 3 |
+   | No container | 1 and 4 days after sign-up, verified, no container in any owned workspace | Email |
+   | Awaiting config | 1 and 3 days after a container was created and still has no GTM config | Email |
+   | Away 3 days | Once: dashboard not opened for 3 days and no container has received a request | Email |
+   | Domain disconnected | When a custom domain's `failing_since` is set | Email and SMS; email goes out even if unsubscribed |
+   | Data stopped | A running container that had traffic has had no request for 48 hours | Email and SMS |
+   | Payment due | A subscription is past due | SMS only (the app already emails) |
+   | Limit reached | The workspace is blocked for the month | SMS only (the app already emails) |
+
+3. **Master switch and test mode** in Admin → Settings: `followups.enabled` (off by default), `followups.test_mode` (on by default), `followups.test_email`, `followups.test_phone`. In test mode every message goes to the test address or number only.
+4. **Unsubscribe page** at `trackr.bd/unsubscribe?t=…`: signed token that never expires, works signed out. `GET` shows one confirm button; `POST` to the same address unsubscribes at once (Gmail one-click). The page also turns SMS off.
+5. **Hourly DNS recheck** of every active custom domain with all configured resolvers (two today). Two failed checks in a row set `failing_since` to the first failure; a good check clears it.
+6. **Bounce handling.** A signature-checked Resend webhook: a permanent bounce marks the address as bounced, a spam complaint unsubscribes. Changing the email address clears the bounce.
+7. **Offers box** on sign-up, unticked: stored as `marketing_opt_in` with its date. Existing users are `false`. No offer email is built.
+8. **Phone number.** Optional on sign-up and on the Account page; saved only after a 6-digit SMS code is confirmed; a separate unticked "SMS about urgent issues" box; code requests limited per user, number and IP.
+9. **Language.** Messages go out in Bangla unless the user chose English on the Account page.
+
+## Non-goals
+- The brief's user feed endpoint (Task 1): nothing reads it without n8n. The facts it needed are stored instead (last dashboard open, language, consent flags).
+- Offer or campaign emails.
+- Editing texts or timings from the admin panel: they live in code and language files.
+- Changing which server sends the existing emails.
+- A dashboard warning for a failing domain.
+
+## Anti-goals
+- The same message reaching a customer twice, or a follow-up repeating news the app already emails (overdue invoice, failed payment, usage limit).
+- A backlog blast on the day the switch is turned on.
+- A real customer getting a message while test mode is on.
+- An email scanner unsubscribing someone by opening the link.
+- A mistyped phone number receiving another person's messages.
+- Secrets (API keys, the webhook secret) in the repository or in a response.
+
+## Approaches
+- **Chosen: rules in code, run by the scheduler.** Each message is a small rule class that returns who is due; one command runs them hourly and one table records what was sent. It matches how `plans:notify-ending` and `domains:enforce-limits` already work, and tests can cover every rule.
+- Rejected: n8n reading a feed (the brief). A second system holding customer data, and duplicate emails are hard to prevent from outside.
+- Rejected: rules stored in the database and edited in the admin panel. Much more to build, and nobody has asked to edit them there.
+
+## Decided with the owner
+- Everything runs in the app; no n8n.
+- Draft texts are written now in both languages, with the timings in the table above.
+- Follow-ups are sent through Resend; existing emails stay on the current mail server.
+- Payment due and Limit reached add SMS only.
+- Offers: consent is stored, nothing is sent.
+- Work happens on a branch; keys arrive through the server's env file.
+
+## Left to the builder (my calls)
+- **Who gets follow-ups:** the owner of each workspace (`workspaces.owner_id`), skipping admins, disabled users and deleted workspaces. A user who owns several workspaces is treated per workspace for container, domain, billing and usage messages, and once for account messages.
+- **Late steps are skipped.** A step is sent only within 48 hours of the moment it became due, so switching the system on never mails the backlog.
+- **Send log:** table `followup_sends` (user, message key, scope such as the container or domain, channel, test flag, sent time), unique per user + key + scope + channel + test flag.
+- **Stops:** email follow-ups stop for unsubscribed or bounced users, except Domain disconnected, which ignores unsubscribe. SMS always needs a confirmed number and the SMS box ticked.
+- **Resend without a new package:** a second mailer named `followups` uses Resend's SMTP service, configured by `FOLLOWUP_MAIL_*` env values; with none set it falls back to the default mailer. The webhook verifies Resend's Svix signature with `RESEND_WEBHOOK_SECRET`.
+- **Emails** use the existing Trackr layout, carry the unsubscribe link, and set `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+- **SMS** goes through SMSFlow BD's send API with `SMSFLOW_API_KEY`; with no key the message is logged instead of sent.
+- **Phone numbers:** Bangladeshi mobiles only, stored as `+8801XXXXXXXXX`. Codes last 10 minutes and allow 5 tries. Limits: 1 code a minute and 5 a day per user, 3 a day per number, 10 a day per IP.
+- **Last dashboard open:** `users.last_seen_at`, written at most every 5 minutes by a middleware on the signed-in API routes.
+- **DNS recheck:** a check fails when at least one resolver answered and none saw the right record. No answer at all, or a Cloudflare-proxied answer, changes nothing. The domain's status stays `active`.
+- **Data stopped:** needs at least 50 requests in the 7 days before the last one; skipped when the container is paused or disabled, the workspace is blocked or suspended, or one of its domains is failing.
+- **Previews:** every follow-up, in both languages, is listed on `/dev/mail`.
+- **Dry run:** `followups:run --dry-run` prints what would be sent and sends nothing.
