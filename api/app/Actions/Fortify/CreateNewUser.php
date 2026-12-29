@@ -7,9 +7,13 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
+use App\Services\PhoneVerifier;
+use App\Services\Sms\SmsFailed;
 use App\Support\BillingPeriods;
+use App\Support\PhoneNumber;
 use App\Support\PlatformEvents;
 use App\Support\Settings;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -40,7 +44,15 @@ class CreateNewUser implements CreatesNewUsers
                 Rule::unique(User::class),
             ],
             'password' => $this->passwordRules(),
+            'marketing_opt_in' => ['sometimes', 'boolean'],
+            'sms_opt_in' => ['sometimes', 'boolean'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:32'],
         ])->validate();
+
+        $phone = trim((string) ($input['phone'] ?? ''));
+        if ($phone !== '' && PhoneNumber::normalize($phone) === null) {
+            throw ValidationException::withMessages(['phone' => 'Enter a Bangladeshi mobile number, like 01712345678, or leave it empty.']);
+        }
 
         $this->ensureSignupAllowed(strtolower($input['email']));
 
@@ -50,6 +62,11 @@ class CreateNewUser implements CreatesNewUsers
                 'email' => strtolower($input['email']),
                 'password' => Hash::make($input['password']),
             ]);
+            // Both boxes start unticked: a consent is the date it was given.
+            $user->forceFill([
+                'marketing_opt_in_at' => filter_var($input['marketing_opt_in'] ?? false, FILTER_VALIDATE_BOOLEAN) ? now() : null,
+                'sms_opt_in_at' => filter_var($input['sms_opt_in'] ?? false, FILTER_VALIDATE_BOOLEAN) ? now() : null,
+            ])->save();
             $intent = $this->planIntent($input);
             if ($intent) {
                 $user->forceFill(['intended_plan' => $intent])->save();
@@ -79,9 +96,26 @@ class CreateNewUser implements CreatesNewUsers
             $user->sendWelcomeOnce();
         }
 
+        if ($phone !== '') {
+            $this->textPhoneCode($user, $phone);
+        }
+
         PlatformEvents::fire('customer.signed_up', ['user_id' => $user->id, 'name' => $user->name, 'email' => $user->email]);
 
         return $user;
+    }
+
+    /**
+     * The number waits for its SMS code and is saved once confirmed on the Account page. A code that cannot be
+     * sent now (a limit, or the SMS provider is down) must never cost someone their new account.
+     */
+    private function textPhoneCode(User $user, string $phone): void
+    {
+        try {
+            app(PhoneVerifier::class)->request($user, $phone, request()->ip());
+        } catch (SmsFailed|ThrottleRequestsException|ValidationException) {
+            // They can ask for a code again from the Account page.
+        }
     }
 
     /**
