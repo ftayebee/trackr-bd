@@ -50,6 +50,25 @@ class FollowUpMailTest extends TestCase
         $this->assertSame('Hi Rahim,', $mail->greeting);
     }
 
+    public function test_a_test_email_cannot_unsubscribe_the_real_customer(): void
+    {
+        $user = $this->rahim('en');
+        $mail = new FollowUpMail($user, 'unverified_1', ['url' => self::URL], test: true);
+
+        $html = (string) $mail->toMail(Notification::route('mail', 'qa@trackr.test'))->render();
+        $this->assertStringNotContainsString('/unsubscribe?t=', $html);
+        $this->assertStringContainsString('Unsubscribe', $html);
+
+        config(['mail.default' => 'array']);
+        app()->forgetInstance('mail.manager');
+        app()->forgetInstance('mailer');
+        Settings::applyMailConfig();
+        config(['mail.default' => 'array']);
+        Notification::route('mail', 'qa@trackr.test')->notifyNow($mail);
+        $email = app('mail.manager')->mailer('array')->getSymfonyTransport()->messages()[0]->getOriginalMessage();
+        $this->assertFalse($email->getHeaders()->has('List-Unsubscribe'));
+    }
+
     public function test_a_name_someone_typed_cannot_become_a_link(): void
     {
         $user = $this->rahim('en');

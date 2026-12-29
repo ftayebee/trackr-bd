@@ -29,6 +29,7 @@ class PlatformEvents
         'webhook.signature_failed' => 'Paddle webhook signature failed',
         'mail.failed' => 'An email to a customer could not be sent',
         'mail.unreachable' => 'Mail server unreachable',
+        'sms.code_limit' => 'Daily limit of SMS codes reached',
     ];
 
     /** Queue one delivery per enabled channel routed to $event. Never throws for delivery problems. */

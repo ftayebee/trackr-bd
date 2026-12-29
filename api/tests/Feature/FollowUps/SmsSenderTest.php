@@ -59,4 +59,20 @@ class SmsSenderTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_production_without_a_key_fails_instead_of_logging_codes(): void
+    {
+        config(['services.smsflow.key' => null]);
+        $this->app['env'] = 'production';
+        Http::fake();
+
+        $sender = app(SmsSender::class);
+        $this->assertNotInstanceOf(LogSmsSender::class, $sender);
+        try {
+            $sender->send('+8801712345678', 'Your Trackr BD code is 123456', 'k-1');
+            $this->fail('Nothing told the caller the SMS was not sent.');
+        } catch (SmsFailed) {
+            Http::assertNothingSent();
+        }
+    }
 }

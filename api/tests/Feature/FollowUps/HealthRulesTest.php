@@ -41,10 +41,10 @@ class HealthRulesTest extends TestCase
         DB::table('containers')->where('id', $container->id)->update($attributes);
     }
 
-    private function customDomain(Container $container, ?CarbonInterface $failingSince = null): Domain
+    private function customDomain(Container $container, ?CarbonInterface $failingSince = null, string $host = 'sst.shop.com'): Domain
     {
         $domain = $container->domains()->create([
-            'host' => 'sst.shop.com', 'kind' => 'custom', 'record_type' => 'cname',
+            'host' => $host, 'kind' => 'custom', 'record_type' => 'cname',
             'expected_target' => 'eu.trk.example.io', 'status' => 'active', 'verified_at' => now(),
         ]);
         $domain->forceFill(['failing_since' => $failingSince, 'health_failed_at' => $failingSince])->saveQuietly();
@@ -59,6 +59,18 @@ class HealthRulesTest extends TestCase
         DB::table('usage_hourly')->insert(['container_id' => $container->id, 'hour' => $hour, 'requests' => $requests]);
 
         return $hour->copy()->addHour();
+    }
+
+    /** Requests from another customer in every hour around now: proof that our own counting works. */
+    private function otherCustomersHaveTraffic(): void
+    {
+        [, $other] = $this->liveContainer('Barbara Liskov');
+        $first = now()->utc()->startOfHour()->subHours(300);
+        $rows = [];
+        for ($i = 0; $i < 600; $i++) {
+            $rows[] = ['container_id' => $other->id, 'hour' => $first->copy()->addHours($i), 'requests' => 10];
+        }
+        DB::table('usage_hourly')->insert($rows);
     }
 
     public function test_the_health_rules_are_registered(): void
@@ -81,7 +93,7 @@ class HealthRulesTest extends TestCase
 
         [$due] = $this->due(DomainDisconnected::class);
         $this->assertTrue($due->user->is($user));
-        $this->assertSame(['domain_disconnected', "domain:{$domain->id}:{$since->timestamp}", ['email', 'sms'], true], [$due->key, $due->scope, $due->channels, $due->urgent]);
+        $this->assertSame(['domain_disconnected', "domain:{$domain->id}:{$since->format('Ymd')}", ['email', 'sms'], true], [$due->key, $due->scope, $due->channels, $due->urgent]);
         $this->assertSame(['host' => 'sst.shop.com', 'container' => 'Shop', 'url' => Links::app("/containers/{$container->id}")], $due->params);
 
         $sms = new SpySms;
@@ -120,6 +132,20 @@ class HealthRulesTest extends TestCase
         $this->assertNotSame($first->scope, $second->scope);
     }
 
+    public function test_a_domain_that_keeps_dropping_alerts_once_a_day(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(12));
+        [, $container] = $this->liveContainer();
+        $domain = $this->customDomain($container, now()->subHours(6));
+        [$first] = $this->due(DomainDisconnected::class);
+
+        // Came back, then dropped again the same day.
+        $domain->forceFill(['failing_since' => now()->subHour()])->saveQuietly();
+        [$again] = $this->due(DomainDisconnected::class);
+
+        $this->assertSame($first->scope, $again->scope);
+    }
+
     public function test_a_suspended_workspace_gets_no_domain_alert(): void
     {
         [, $container] = $this->liveContainer();
@@ -131,6 +157,7 @@ class HealthRulesTest extends TestCase
 
     public function test_data_stopped_fires_after_48_quiet_hours(): void
     {
+        $this->otherCustomersHaveTraffic();
         [$user, $container] = $this->liveContainer();
         $last = $this->traffic($container, 49, 500);
 
@@ -151,6 +178,7 @@ class HealthRulesTest extends TestCase
 
     public function test_a_trickle_of_traffic_is_not_an_outage(): void
     {
+        $this->otherCustomersHaveTraffic();
         [, $container] = $this->liveContainer();
         $this->traffic($container, 80, 30);
         $last = $this->traffic($container, 49, 19);
@@ -163,6 +191,7 @@ class HealthRulesTest extends TestCase
 
     public function test_fifty_requests_in_the_week_before_are_enough(): void
     {
+        $this->otherCustomersHaveTraffic();
         [, $container] = $this->liveContainer();
         $this->traffic($container, 80, 30);
         $last = $this->traffic($container, 49, 20);
@@ -174,17 +203,31 @@ class HealthRulesTest extends TestCase
 
     public function test_data_stopped_stays_quiet_when_the_reason_is_known(): void
     {
+        $this->otherCustomersHaveTraffic();
         [, $paused] = $this->liveContainer();
         [, $blocked] = $this->liveContainer('Grace Hopper');
         [, $suspended] = $this->liveContainer('Alan Turing');
         [, $disconnected] = $this->liveContainer('Edsger Dijkstra');
-        foreach ([$paused, $blocked, $suspended, $disconnected] as $container) {
+        [, $unrouted] = $this->liveContainer('Ken Thompson');
+        $this->customDomain($unrouted, null, 'sst.unrouted.com')->forceFill(['status' => 'over_limit'])->saveQuietly();
+        foreach ([$paused, $blocked, $suspended, $disconnected, $unrouted] as $container) {
             $last = $this->traffic($container, 49, 500);
         }
         $this->set($paused, ['status' => 'paused']);
         $this->set($blocked, ['limit_state' => 'blocked']);
         $suspended->workspace->forceFill(['suspended_at' => now()])->save();
-        $this->customDomain($disconnected, now()->subDays(2));
+        $this->customDomain($disconnected, now()->subDays(2), 'sst.disconnected.com');
+
+        $this->travelTo($last->copy()->addHours(49));
+
+        $this->assertSame([], $this->due(DataStopped::class));
+    }
+
+    public function test_data_stopped_stays_quiet_when_our_own_counting_was_down(): void
+    {
+        // Nobody on the platform has a counted request: the gateway or the rollup is down, not the customer's site.
+        [, $container] = $this->liveContainer();
+        $last = $this->traffic($container, 49, 500);
 
         $this->travelTo($last->copy()->addHours(49));
 
@@ -193,6 +236,7 @@ class HealthRulesTest extends TestCase
 
     public function test_traffic_coming_back_then_stopping_again_alerts_again(): void
     {
+        $this->otherCustomersHaveTraffic();
         [, $container] = $this->liveContainer();
         $last = $this->traffic($container, 49, 500);
         $this->travelTo($last->copy()->addHours(49));

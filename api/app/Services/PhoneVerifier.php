@@ -6,7 +6,9 @@ use App\Models\User;
 use App\Services\Sms\SmsFailed;
 use App\Services\Sms\SmsSender;
 use App\Support\PhoneNumber;
+use App\Support\PlatformEvents;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -20,6 +22,9 @@ class PhoneVerifier
     public const EXPIRES_MINUTES = 10;
 
     public const MAX_TRIES = 5;
+
+    /** Rate-limiter key counting every code sent today, by anyone. */
+    private const ALL = 'phone-code:all';
 
     private const DAY = 86400;
 
@@ -48,9 +53,14 @@ class PhoneVerifier
             "phone-code:user-minute:{$user->id}" => [1, 60],
             "phone-code:user-day:{$user->id}" => [5, self::DAY],
             "phone-code:number:{$number}" => [3, self::DAY],
+            // Every sign-up is a new user and attackers have many addresses: this bounds what all of them can cost.
+            self::ALL => [max(1, (int) config('services.smsflow.daily_codes')), self::DAY],
         ] + ($ip ? ["phone-code:ip:{$ip}" => [10, self::DAY]] : []);
         foreach ($limits as $key => [$max]) {
             if (RateLimiter::tooManyAttempts($key, $max)) {
+                if ($key === self::ALL && Cache::add('phone-code:all-alerted', true, self::DAY)) {
+                    PlatformEvents::fire('sms.code_limit', ['summary' => "The daily limit of {$max} SMS codes was reached. No more codes are sent today."]);
+                }
                 throw new ThrottleRequestsException('Too many codes requested. Try again later.');
             }
         }

@@ -15,7 +15,7 @@ use Carbon\CarbonInterface;
 /**
  * A connected custom domain stopped pointing to Trackr (two hourly DNS checks in a row failed, see
  * DomainHealth). A service alert: email and SMS, sent even to someone who unsubscribed. Each outage alerts
- * once; a later outage of the same domain is a new one.
+ * once, and a record that keeps dropping alerts at most once a day.
  */
 class DomainDisconnected implements FollowUpRule
 {
@@ -30,7 +30,7 @@ class DomainDisconnected implements FollowUpRule
         foreach ($domains as $domain) {
             $owner = $domain->container->workspace->owner;
             if (Owners::includes($owner) && Steps::within($domain->failing_since, $now)) {
-                yield new Due($owner, 'domain_disconnected', "domain:{$domain->id}:{$domain->failing_since->timestamp}",
+                yield new Due($owner, 'domain_disconnected', "domain:{$domain->id}:{$domain->failing_since->format('Ymd')}",
                     channels: ['email', 'sms'],
                     params: ['host' => $domain->host, 'container' => $domain->container->name, 'url' => Links::app("/containers/{$domain->container->id}")],
                     urgent: in_array('domain_disconnected', Messages::URGENT, true));

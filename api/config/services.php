@@ -28,6 +28,8 @@ return [
     'smsflow' => [
         'key' => env('SMSFLOW_API_KEY'),
         'url' => env('SMSFLOW_URL', 'https://smsflow.bd/api/v1/sms/send'),
+        // The most phone-confirmation codes sent in a day, to everyone together. Past it, no code is sent.
+        'daily_codes' => (int) env('SMS_DAILY_CODE_LIMIT', 300),
     ],
 
     'ses' => [

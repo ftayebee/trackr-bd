@@ -11,7 +11,6 @@ use App\Services\FollowUps\Rules\EmailUnverified;
 use App\Services\FollowUps\Rules\LimitReached;
 use App\Services\FollowUps\Rules\NoContainer;
 use App\Services\FollowUps\Rules\PaymentDue;
-use App\Services\Sms\SmsFailed;
 use App\Services\Sms\SmsSender;
 use App\Support\Settings;
 use Carbon\CarbonInterface;
@@ -19,6 +18,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Throwable;
 
 /**
  * Sends the follow-up emails and SMS that are due (followups:run, every hour). Each rule says who qualifies;
@@ -27,6 +27,12 @@ use Illuminate\Support\Facades\Notification;
  */
 class FollowUpRunner
 {
+    private const SMS_TIMEZONE = 'Asia/Dhaka';
+
+    private const SMS_FROM_HOUR = 9;
+
+    private const SMS_UNTIL_HOUR = 21;
+
     /** @var list<class-string<FollowUpRule>> */
     public const RULES = [
         EmailUnverified::class,
@@ -56,13 +62,18 @@ class FollowUpRunner
 
         $rows = [];
         foreach ($this->rules ?? array_map(fn (string $rule) => app($rule), self::RULES) as $rule) {
-            foreach ($rule->due($now) as $due) {
-                foreach ($due->channels as $channel) {
-                    $rows[] = [
-                        'email' => $due->user->email, 'key' => $due->key, 'scope' => $due->scope, 'channel' => $channel,
-                        'outcome' => $this->deliver($due, $channel, $test, $dryRun, $now),
-                    ];
+            // One rule that breaks must not stop the others this hour.
+            try {
+                foreach ($rule->due($now) as $due) {
+                    foreach ($due->channels as $channel) {
+                        $rows[] = [
+                            'email' => $due->user->email, 'key' => $due->key, 'scope' => $due->scope, 'channel' => $channel,
+                            'outcome' => $this->deliver($due, $channel, $test, $dryRun, $now),
+                        ];
+                    }
                 }
+            } catch (Throwable $e) {
+                Log::error('Follow-up rule failed', ['rule' => $rule::class, 'error' => $e->getMessage()]);
             }
         }
 
@@ -73,6 +84,9 @@ class FollowUpRunner
     {
         if (! Owners::includes($due->user) || ! $this->mayReceive($due, $channel)) {
             return 'no consent';
+        }
+        if ($channel === 'sms' && ! $due->urgent && ! $this->daytime($now)) {
+            return 'quiet hours';
         }
 
         $log = ['user_id' => $due->user->id, 'key' => $due->key, 'scope' => $due->scope, 'channel' => $channel, 'test' => $test];
@@ -95,7 +109,25 @@ class FollowUpRunner
             return 'already sent';
         }
 
-        return $channel === 'email' ? $this->email($due, $target, $test) : $this->text($due, $target, $id);
+        // Whatever goes wrong, the claim is given back: the next run tries again while the message is still due.
+        try {
+            $channel === 'email' ? $this->email($due, $target, $test, $id) : $this->text($due, $target, $test);
+        } catch (Throwable $e) {
+            DB::table('followup_sends')->where('id', $id)->delete();
+            Log::warning('Follow-up not sent', ['key' => $due->key, 'channel' => $channel, 'user_id' => $due->user->id, 'error' => $e->getMessage()]);
+
+            return 'failed';
+        }
+
+        return 'sent';
+    }
+
+    /** SMS that can wait go out between 09:00 and 21:00 in Bangladesh; the 48-hour window leaves room for that. */
+    private function daytime(CarbonInterface $now): bool
+    {
+        $hour = $now->copy()->setTimezone(self::SMS_TIMEZONE)->hour;
+
+        return $hour >= self::SMS_FROM_HOUR && $hour < self::SMS_UNTIL_HOUR;
     }
 
     /** Email stops for an unsubscribed user unless the message is urgent, and always for a dead address. */
@@ -108,28 +140,22 @@ class FollowUpRunner
             : $user->canReceiveSms();
     }
 
-    private function email(Due $due, string $target, bool $test): string
+    /** Queued: if every retry fails, FollowUpMail::failed() gives the claim back. */
+    private function email(Due $due, string $target, bool $test, int $id): void
     {
-        $mail = new FollowUpMail($due->user, $due->key, $due->params, $test, $due->urgent);
+        $mail = new FollowUpMail($due->user, $due->key, $due->params, $test, $due->urgent, $id);
         $test ? Notification::route('mail', $target)->notify($mail) : $due->user->notify($mail);
-
-        return 'sent';
     }
 
-    /** An SMS the provider refused gives its claim back, so the next hourly run tries again. */
-    private function text(Due $due, string $target, int $id): string
+    /**
+     * The idempotency key is the same on every try of the same message: when a try timed out after the provider
+     * had accepted it, the retry does not reach the customer a second time.
+     */
+    private function text(Due $due, string $target, bool $test): void
     {
         $message = trans("followups.{$due->key}.sms", $due->params + ['site' => Links::site()], $due->user->followUpLocale());
+        $key = 'followup-'.substr(hash('sha256', implode('|', [$due->user->id, $due->key, $due->scope, (int) $test])), 0, 32);
 
-        try {
-            $this->sms->send($target, $message, "followup-{$id}");
-        } catch (SmsFailed $e) {
-            DB::table('followup_sends')->where('id', $id)->delete();
-            Log::warning('Follow-up SMS failed', ['key' => $due->key, 'user_id' => $due->user->id, 'error' => $e->getMessage()]);
-
-            return 'failed';
-        }
-
-        return 'sent';
+        $this->sms->send($target, $message, $key);
     }
 }

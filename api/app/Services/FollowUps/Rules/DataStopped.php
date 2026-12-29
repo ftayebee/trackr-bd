@@ -3,6 +3,7 @@
 namespace App\Services\FollowUps\Rules;
 
 use App\Enums\ContainerStatus;
+use App\Enums\DomainStatus;
 use App\Models\Container;
 use App\Services\FollowUps\Due;
 use App\Services\FollowUps\FollowUpRule;
@@ -15,7 +16,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A running container that was receiving requests has had none for 48 hours, and we know no reason: it is
- * not paused, not blocked for usage, not suspended, and none of its domains is disconnected. A container that
+ * not paused, not blocked for usage, not suspended, none of its domains is disconnected or unrouted, and our
+ * own request counting was working. A container that
  * only ever saw a trickle (under 50 requests in its last active week) is not reported. Each silence alerts
  * once; traffic that comes back and stops again is a new silence.
  */
@@ -27,10 +29,21 @@ class DataStopped implements FollowUpRule
 
     private const DAYS_COUNTED = 7;
 
+    /** Hours of the last 48 in which the platform must have counted requests for a silence to be believed. */
+    private const MIN_COUNTED_HOURS = 24;
+
     public function due(CarbonInterface $now): iterable
     {
         // usage_hourly holds UTC hours. The last busy hour ended between 48 and 96 hours ago.
         $utc = Carbon::instance($now)->utc();
+        // If hardly any hour of the last two days has a counted request from anyone, our own gateway or rollup
+        // was down: saying "check your site" to every customer would be wrong.
+        $countedHours = DB::table('usage_hourly')->where('requests', '>', 0)
+            ->where('hour', '>', $utc->copy()->subHours(self::QUIET_HOURS)->toDateTimeString())
+            ->distinct()->count('hour');
+        if ($countedHours < self::MIN_COUNTED_HOURS) {
+            return;
+        }
         $newest = $utc->copy()->subHours(self::QUIET_HOURS + 1);
         $lastHours = DB::table('usage_hourly')
             ->where('requests', '>', 0)
@@ -46,7 +59,7 @@ class DataStopped implements FollowUpRule
                 ->where(fn ($query) => $query->whereNull('limit_state')->orWhere('limit_state', '!=', 'blocked'))
                 ->whereHas('workspace', fn ($query) => $query->whereNull('suspended_at')
                     ->where(fn ($state) => $state->whereNull('limit_state')->orWhere('limit_state', '!=', 'blocked')))
-                ->whereDoesntHave('domains', fn ($query) => $query->whereNotNull('failing_since'))
+                ->whereDoesntHave('domains', fn ($query) => $query->whereNotNull('failing_since')->orWhere('status', DomainStatus::OverLimit))
                 ->with('workspace.owner')->get();
             foreach ($containers as $container) {
                 $owner = $container->workspace->owner;

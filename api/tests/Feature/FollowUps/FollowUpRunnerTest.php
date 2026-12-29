@@ -7,8 +7,11 @@ use App\Notifications\FollowUpMail;
 use App\Services\FollowUps\Due;
 use App\Services\FollowUps\FollowUpRule;
 use App\Services\FollowUps\FollowUpRunner;
+use App\Services\Sms\SmsSender;
 use App\Support\Settings;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Tests\Support\SpySms;
@@ -23,6 +26,8 @@ class FollowUpRunnerTest extends TestCase
         parent::setUp();
         Notification::fake();
         $this->sms = new SpySms;
+        // Noon in Dhaka: SMS that can wait are held back at night.
+        $this->travelTo(Carbon::parse('2027-03-15 06:00:00', 'UTC'));
     }
 
     private function switchOn(bool $testMode = false, array $extra = []): void
@@ -212,6 +217,111 @@ class FollowUpRunnerTest extends TestCase
         $this->sms->fail = false;
         $this->assertSame(['sent'], $this->outcomes($runner->run()));
         $this->assertCount(1, $this->sms->sent);
+    }
+
+    public function test_a_retried_sms_keeps_its_idempotency_key(): void
+    {
+        $this->switchOn();
+        $user = $this->owner($this->withPhone());
+        $runner = $this->runner(new Due($user, 'unverified_3', channels: ['sms']), new Due($user, 'data_stopped', 'container:a', channels: ['sms'], params: ['container' => 'Shop']));
+
+        $this->sms->fail = true;
+        $runner->run();
+        $this->sms->fail = false;
+        $runner->run();
+
+        // The provider may have accepted the first try before it timed out: the same key makes the retry a no-op there.
+        [$firstA, $firstB, $retryA, $retryB] = $this->sms->keys;
+        $this->assertSame([$firstA, $firstB], [$retryA, $retryB]);
+        $this->assertNotSame($firstA, $firstB);
+    }
+
+    public function test_an_email_that_could_not_be_delivered_is_released_for_the_next_run(): void
+    {
+        $this->switchOn();
+        $user = $this->owner();
+        $runner = $this->runner(new Due($user, 'unverified_1'));
+        $runner->run();
+        $mail = Notification::sent($user, FollowUpMail::class)->first();
+
+        // What the queue calls after the last retry failed.
+        $mail->failed(new \RuntimeException('550 mailbox unavailable'));
+
+        $this->assertDatabaseCount('followup_sends', 0);
+        $this->assertSame(['sent'], $this->outcomes($runner->run()));
+    }
+
+    public function test_one_delivery_that_blows_up_does_not_stop_the_others(): void
+    {
+        $this->switchOn();
+        $user = $this->owner($this->withPhone());
+        $broken = new class implements SmsSender
+        {
+            public function send(string $to, string $message, string $idempotencyKey): void
+            {
+                throw new \RuntimeException('boom');
+            }
+        };
+        $rule = new class([new Due($user, 'unverified_3', channels: ['sms']), new Due($user, 'no_container_1')]) implements FollowUpRule
+        {
+            public function __construct(private array $dues) {}
+
+            public function due(CarbonInterface $now): iterable
+            {
+                return $this->dues;
+            }
+        };
+
+        $rows = (new FollowUpRunner($broken, [$rule]))->run();
+
+        $this->assertSame(['failed', 'sent'], $this->outcomes($rows));
+        $this->assertSame(['email'], DB::table('followup_sends')->pluck('channel')->all());
+    }
+
+    public function test_a_rule_that_blows_up_does_not_stop_the_other_rules(): void
+    {
+        $this->switchOn();
+        $user = $this->owner();
+        $broken = new class implements FollowUpRule
+        {
+            public function due(CarbonInterface $now): iterable
+            {
+                throw new \RuntimeException('boom');
+            }
+        };
+        $working = new class($user) implements FollowUpRule
+        {
+            public function __construct(private User $user) {}
+
+            public function due(CarbonInterface $now): iterable
+            {
+                return [new Due($this->user, 'no_container_1')];
+            }
+        };
+
+        $rows = (new FollowUpRunner($this->sms, [$broken, $working]))->run();
+
+        $this->assertSame(['sent'], $this->outcomes($rows));
+    }
+
+    public function test_an_sms_that_can_wait_is_not_sent_at_night(): void
+    {
+        $this->switchOn();
+        $user = $this->owner($this->withPhone());
+        $runner = $this->runner(
+            new Due($user, 'data_stopped', 'container:a', channels: ['sms'], params: ['container' => 'Shop']),
+            new Due($user, 'domain_disconnected', 'domain:1', channels: ['sms'], params: ['host' => 'sst.shop.com'], urgent: true),
+        );
+
+        // 03:00 in Dhaka.
+        $this->travelTo(Carbon::parse('2027-03-15 21:00:00', 'UTC'));
+        $this->assertSame(['quiet hours', 'sent'], $this->outcomes($runner->run()));
+        $this->assertCount(1, $this->sms->sent);
+        $this->assertDatabaseCount('followup_sends', 1);
+
+        // 09:30 in Dhaka: the one that waited goes out.
+        $this->travelTo(Carbon::parse('2027-03-16 03:30:00', 'UTC'));
+        $this->assertSame(['sent', 'already sent'], $this->outcomes($runner->run()));
     }
 
     public function test_a_dry_run_sends_and_logs_nothing(): void

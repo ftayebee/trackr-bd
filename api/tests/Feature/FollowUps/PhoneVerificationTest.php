@@ -3,7 +3,9 @@
 namespace Tests\Feature\FollowUps;
 
 use App\Models\User;
+use App\Services\PhoneVerifier;
 use App\Services\Sms\SmsSender;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\SpySms;
 use Tests\TestCase;
@@ -157,5 +159,23 @@ class PhoneVerificationTest extends TestCase
         $this->assertNull($user->fresh()->phone);
         $this->assertNull($user->fresh()->phone_verified_at);
         $this->assertDatabaseCount('phone_verifications', 0);
+    }
+
+    public function test_the_platform_sends_only_so_many_codes_a_day(): void
+    {
+        config(['services.smsflow.daily_codes' => 2]);
+        $sms = new SpySms;
+        $this->app->instance(SmsSender::class, $sms);
+        $verifier = app(PhoneVerifier::class);
+        $people = [User::factory()->create(), User::factory()->create(), User::factory()->create()];
+
+        $verifier->request($people[0], '01711111111', '10.0.0.1');
+        $verifier->request($people[1], '01722222222', '10.0.0.2');
+        try {
+            $verifier->request($people[2], '01733333333', '10.0.0.3');
+            $this->fail('The third code of the day was sent.');
+        } catch (ThrottleRequestsException) {
+            $this->assertCount(2, $sms->sent);
+        }
     }
 }

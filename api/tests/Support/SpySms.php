@@ -11,10 +11,14 @@ class SpySms implements SmsSender
     /** @var list<array{to: string, message: string, key: string}> */
     public array $sent = [];
 
+    /** @var list<string> the idempotency key of every attempt, failed ones included */
+    public array $keys = [];
+
     public bool $fail = false;
 
     public function send(string $to, string $message, string $idempotencyKey): void
     {
+        $this->keys[] = $idempotencyKey;
         if ($this->fail) {
             throw new SmsFailed('The provider refused the message.');
         }

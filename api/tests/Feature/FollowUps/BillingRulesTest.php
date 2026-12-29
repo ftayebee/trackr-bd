@@ -12,6 +12,7 @@ use App\Services\FollowUps\Links;
 use App\Services\FollowUps\Rules\LimitReached;
 use App\Services\FollowUps\Rules\PaymentDue;
 use App\Support\Settings;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Tests\Support\SpySms;
 use Tests\TestCase;
@@ -26,6 +27,8 @@ class BillingRulesTest extends TestCase
     {
         parent::setUp();
         Notification::fake();
+        // Noon in Dhaka: SMS that can wait are held back at night.
+        $this->travelTo(Carbon::parse('2027-03-15 06:00:00', 'UTC'));
         [$this->owner, $this->workspace] = $this->userWithWorkspace();
         $this->owner->forceFill([
             'locale' => 'en', 'phone' => '+8801712345678', 'phone_verified_at' => now(), 'sms_opt_in_at' => now(),
@@ -39,11 +42,11 @@ class BillingRulesTest extends TestCase
         return [...app($rule)->due(now())];
     }
 
-    private function takaSubscription(string $status, \DateTimeInterface $periodEnd): GatewaySubscription
+    private function takaSubscription(string $status, \DateTimeInterface $periodEnd, string $gateway = 'bkash'): GatewaySubscription
     {
         return GatewaySubscription::create([
             'container_id' => $this->makeContainer($this->workspace)->id, 'workspace_id' => $this->workspace->id,
-            'plan_id' => Plan::where('code', 'pro')->value('id'), 'interval' => 'month', 'gateway' => 'bkash',
+            'plan_id' => Plan::where('code', 'pro')->value('id'), 'interval' => 'month', 'gateway' => $gateway,
             'currency' => 'BDT', 'amount_minor' => 250000, 'status' => $status,
             'current_period_start' => now()->subMonth(), 'current_period_end' => $periodEnd,
         ]);
@@ -88,6 +91,13 @@ class BillingRulesTest extends TestCase
         $this->takaSubscription('active', now()->addDays(20));
         $this->takaSubscription('past_due', now()->subDays(5));
         $this->takaSubscription('ended', now()->subHours(3));
+
+        $this->assertSame([], $this->due(PaymentDue::class));
+    }
+
+    public function test_a_card_subscription_is_left_to_its_own_gateway(): void
+    {
+        $this->takaSubscription('past_due', now()->subHours(3), 'stripe');
 
         $this->assertSame([], $this->due(PaymentDue::class));
     }

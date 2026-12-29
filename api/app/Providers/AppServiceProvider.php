@@ -21,6 +21,7 @@ use App\Services\Runtime\SimulatedProvisioner;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsFlowSender;
 use App\Services\Sms\SmsSender;
+use App\Services\Sms\UnconfiguredSmsSender;
 use App\Services\Usage\InMemoryRequestLogSource;
 use App\Services\Usage\InMemoryUsageSource;
 use App\Services\Usage\RedisRequestLogSource;
@@ -64,9 +65,12 @@ class AppServiceProvider extends ServiceProvider
             ? new RedisGatewayCerts(config('platform.gateway.connection'))
             : new InMemoryGatewayCerts);
 
-        $this->app->bind(SmsSender::class, fn () => config('services.smsflow.key')
-            ? new SmsFlowSender(config('services.smsflow.key'), config('services.smsflow.url'))
-            : new LogSmsSender);
+        // Without a key: development writes the SMS to the log; production says it could not be sent.
+        $this->app->bind(SmsSender::class, fn ($app) => match (true) {
+            (bool) config('services.smsflow.key') => new SmsFlowSender(config('services.smsflow.key'), config('services.smsflow.url')),
+            $app->isProduction() => new UnconfiguredSmsSender,
+            default => new LogSmsSender,
+        });
 
         $this->app->bind(DockerCli::class, fn () => new DockerCli(config('platform.docker.binary')));
 
