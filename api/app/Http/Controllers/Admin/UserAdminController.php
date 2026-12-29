@@ -14,12 +14,16 @@ use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class UserAdminController extends Controller
 {
+    /** The wait before an admin can send the same person another verification email. */
+    private const RESEND_MINUTES = 5;
+
     public function index(Request $request)
     {
         $users = User::query()
@@ -134,12 +138,24 @@ class UserAdminController extends Controller
         return response()->json(['message' => 'Password reset email sent.']);
     }
 
-    /** Sends the verification email now, even while a plan sign-up's email is held for payment. */
+    /**
+     * Sends the verification email now, even while a plan sign-up's email is held for payment. One person gets
+     * at most one every five minutes: a burst of identical emails makes mail providers file them as spam.
+     */
     public function resendVerification(User $user)
     {
         if ($user->hasVerifiedEmail()) {
             throw ValidationException::withMessages(['email' => 'This email is already verified.']);
         }
+        $limit = "admin-verification-email:{$user->id}";
+        if (RateLimiter::tooManyAttempts($limit, 1)) {
+            $wait = max(1, (int) ceil(RateLimiter::availableIn($limit) / 60));
+            $ago = self::RESEND_MINUTES - $wait;
+            throw ValidationException::withMessages(['email' => 'A verification email went to this address '
+                .($ago < 1 ? 'less than a minute' : Str::plural('minute', $ago, prependCount: true)).' ago. You can send another in '
+                .Str::plural('minute', $wait, prependCount: true).'.']);
+        }
+        RateLimiter::hit($limit, self::RESEND_MINUTES * 60);
         $user->notify(new VerifyEmailNotification);
         $this->audit('user.verification_sent', $user);
 

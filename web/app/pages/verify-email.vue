@@ -73,7 +73,7 @@ async function sendNew() {
     <template v-else-if="state === 'expired'">
       <h1 class="font-display text-2xl font-semibold">This link has expired.</h1>
       <p class="mt-1.5 text-sm text-muted">
-        Verification links work for 60 minutes. We can send a new one to {{ auth.user?.email }}.
+        We can send a new one to {{ auth.user?.email }}. If it does not arrive within a minute, look in your Spam folder.
       </p>
       <button class="btn-primary mt-6 w-full" :disabled="sending || sent" @click="sendNew">
         <UiSpinner v-if="sending" /> {{ sent ? 'Sent. Check your inbox.' : 'Send a new link' }}

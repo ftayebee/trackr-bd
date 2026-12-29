@@ -31,6 +31,9 @@ class SettingsRegistry
             'signup.open' => ['type' => 'bool', 'default' => true, 'rules' => ['boolean']],
             // Off until Trackr's email is proven to reach inboxes; new sign-ups start verified while it is off.
             'signup.require_verification' => ['type' => 'bool', 'default' => false, 'rules' => ['boolean']],
+            // How long the link in the confirmation email works. People often find that email a day late.
+            'signup.verify_link_hours' => ['type' => 'int', 'default' => 72, 'rules' => ['integer', 'between:1,168'],
+                'message' => 'Enter a number of hours from 1 to 168 (7 days).'],
             'signup.allowed_domains' => ['type' => 'list', 'default' => [], 'lowercase' => true, 'rules' => ['array', 'max:100']],
 
             'defaults.region' => ['type' => 'string', 'default' => 'global', 'rules' => ['required', 'string', Rule::exists('regions', 'code')->where('active', true)], 'message' => 'Choose an active region.'],

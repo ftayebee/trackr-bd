@@ -8,7 +8,7 @@ useSeoMeta({ title: 'Settings · Admin · Trackr' })
 interface Secret { set: boolean, hint: string }
 interface SettingsData {
   company: { legal_name: string, address: string, tax_id: string, support_email: string, logo_url: string, whatsapp: string }
-  signup: { open: boolean, require_verification: boolean, allowed_domains: string[] }
+  signup: { open: boolean, require_verification: boolean, verify_link_hours: number, allowed_domains: string[] }
   followups: {
     enabled: boolean, test_mode: boolean, test_email: string, test_phone: string
     resend_api_key: Secret, resend_webhook_secret: Secret, sms_api_key: Secret, sms_daily_codes: number, webhook_url: string
@@ -123,7 +123,7 @@ function saveBilling() {
   save('billing', { billing: { usd_enabled: b.usd_enabled, bdt_rate_auto: b.bdt_rate_auto, periods: b.periods, ...(b.bdt_rate_auto ? {} : { bdt_per_usd: b.bdt_per_usd }) } })
 }
 function saveSignup() {
-  save('signup', { signup: { open: data.value!.signup.open, require_verification: data.value!.signup.require_verification, allowed_domains: domainsText.value.split(/[\s,]+/).filter(Boolean) } })
+  save('signup', { signup: { open: data.value!.signup.open, require_verification: data.value!.signup.require_verification, verify_link_hours: data.value!.signup.verify_link_hours, allowed_domains: domainsText.value.split(/[\s,]+/).filter(Boolean) } })
 }
 function saveTracking() {
   const t = data.value!.tracking
@@ -197,6 +197,9 @@ const err = (k: string) => errors.value[k]
           Require email verification for new sign-ups
         </label>
         <p class="mt-1 text-xs text-faint">Turn on only after a test email reaches a Gmail inbox. Existing users stay verified.</p>
+        <UiField id="s-link-hours" class="mt-4 max-w-xs" label="Confirmation link works for (hours)" hint="1 to 168. 72 is three days: people often find the email a day late, or in their spam folder." :error="err('signup.verify_link_hours')">
+          <input id="s-link-hours" v-model.number="data.signup.verify_link_hours" type="number" min="1" max="168" class="input mt-1.5 w-full">
+        </UiField>
         <UiField id="s-domains" class="mt-4" label="Allowed email domains (optional)" hint="One per line. Leave empty to allow any domain." :error="err('signup.allowed_domains')">
           <textarea id="s-domains" v-model="domainsText" rows="3" class="input mono mt-1.5 w-full text-xs" placeholder="acme.com" />
         </UiField>
