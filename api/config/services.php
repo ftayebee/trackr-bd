@@ -22,6 +22,12 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    // SMSFlow BD sends phone codes and follow-up SMS. Without a key, messages are written to the log instead.
+    'smsflow' => [
+        'key' => env('SMSFLOW_API_KEY'),
+        'url' => env('SMSFLOW_URL', 'https://smsflow.bd/api/v1/sms/send'),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

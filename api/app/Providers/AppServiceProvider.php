@@ -18,6 +18,9 @@ use App\Services\Runtime\Docker\DockerCli;
 use App\Services\Runtime\DockerProvisioner;
 use App\Services\Runtime\SimulatedCertificateIssuer;
 use App\Services\Runtime\SimulatedProvisioner;
+use App\Services\Sms\LogSmsSender;
+use App\Services\Sms\SmsFlowSender;
+use App\Services\Sms\SmsSender;
 use App\Services\Usage\InMemoryRequestLogSource;
 use App\Services\Usage\InMemoryUsageSource;
 use App\Services\Usage\RedisRequestLogSource;
@@ -60,6 +63,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(GatewayCerts::class, fn () => config('platform.gateway.bus') === 'redis'
             ? new RedisGatewayCerts(config('platform.gateway.connection'))
             : new InMemoryGatewayCerts);
+
+        $this->app->bind(SmsSender::class, fn () => config('services.smsflow.key')
+            ? new SmsFlowSender(config('services.smsflow.key'), config('services.smsflow.url'))
+            : new LogSmsSender);
 
         $this->app->bind(DockerCli::class, fn () => new DockerCli(config('platform.docker.binary')));
 
