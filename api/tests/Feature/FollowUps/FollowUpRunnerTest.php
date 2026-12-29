@@ -118,7 +118,7 @@ class FollowUpRunnerTest extends TestCase
         $rows = $this->runner(new Due($user, 'no_container_1'), new Due($user, 'domain_disconnected', 'domain:1', urgent: true))->run();
 
         $this->assertSame(['no consent', 'sent'], $this->outcomes($rows));
-        Notification::assertSentTo($user, FollowUpMail::class, fn (FollowUpMail $mail) => $mail->key === 'domain_disconnected');
+        Notification::assertSentTo($user, FollowUpMail::class, fn (FollowUpMail $mail) => $mail->key === 'domain_disconnected' && $mail->urgent);
         Notification::assertSentToTimes($user, FollowUpMail::class, 1);
     }
 

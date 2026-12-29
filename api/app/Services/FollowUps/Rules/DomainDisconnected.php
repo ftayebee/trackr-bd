@@ -7,6 +7,7 @@ use App\Models\Domain;
 use App\Services\FollowUps\Due;
 use App\Services\FollowUps\FollowUpRule;
 use App\Services\FollowUps\Links;
+use App\Services\FollowUps\Messages;
 use App\Services\FollowUps\Owners;
 use App\Services\FollowUps\Steps;
 use Carbon\CarbonInterface;
@@ -32,7 +33,7 @@ class DomainDisconnected implements FollowUpRule
                 yield new Due($owner, 'domain_disconnected', "domain:{$domain->id}:{$domain->failing_since->timestamp}",
                     channels: ['email', 'sms'],
                     params: ['host' => $domain->host, 'container' => $domain->container->name, 'url' => Links::app("/containers/{$domain->container->id}")],
-                    urgent: true);
+                    urgent: in_array('domain_disconnected', Messages::URGENT, true));
             }
         }
     }

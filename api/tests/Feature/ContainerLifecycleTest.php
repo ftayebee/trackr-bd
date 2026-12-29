@@ -390,8 +390,9 @@ class ContainerLifecycleTest extends TestCase
             $this->getJson($url)->assertOk();
             DB::disableQueryLog();
 
-            // The plan's prices are read per container already; that is not what this test is about.
-            return count(array_filter(DB::getQueryLog(), fn (array $q) => ! str_contains($q['query'], 'plan_prices')));
+            // The plan's prices are read per container already, and the first request in five minutes records
+            // when the user was last seen: neither is what this test is about.
+            return count(array_filter(DB::getQueryLog(), fn (array $q) => ! str_contains($q['query'], 'plan_prices') && ! str_contains($q['query'], 'last_seen_at')));
         };
         $one = $count();
 

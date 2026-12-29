@@ -20,8 +20,17 @@ class FollowUpMail extends Notification implements ShouldQueue
 {
     use Queueable, RetriesMail;
 
-    /** @param  array<string, string>  $params  values for the text's placeholders; "url" is the button's link */
-    public function __construct(public User $user, public string $key, public array $params = [], public bool $test = false) {}
+    /**
+     * @param  array<string, string>  $params  values for the text's placeholders; "url" is the button's link
+     * @param  bool  $urgent  a service alert, sent even to someone who unsubscribed: it offers no unsubscribe link
+     */
+    public function __construct(
+        public User $user,
+        public string $key,
+        public array $params = [],
+        public bool $test = false,
+        public bool $urgent = false,
+    ) {}
 
     public function via(object $notifiable): array
     {
@@ -45,15 +54,16 @@ class FollowUpMail extends Notification implements ShouldQueue
         foreach ((array) $text('lines', $safe) as $line) {
             $mail->line($line);
         }
-        $mail->action($text('action'), $this->params['url'] ?? Links::app())
-            ->line(trans('followups.unsubscribe', ['url' => $unsubscribe], $locale))
-            ->salutation(trans('followups.salutation', [], $locale))
-            ->reason($text('reason'))
-            // Lets Gmail and others show their own unsubscribe button; it POSTs to the same address.
-            ->withSymfonyMessage(function (Email $message) use ($unsubscribe) {
-                $message->getHeaders()->addTextHeader('List-Unsubscribe', "<{$unsubscribe}>");
-                $message->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
-            });
+        $mail->action($text('action'), $this->params['url'] ?? Links::app());
+        if (! $this->urgent) {
+            $mail->line(trans('followups.unsubscribe', ['url' => $unsubscribe], $locale))
+                // Lets Gmail and others show their own unsubscribe button; it POSTs to the same address.
+                ->withSymfonyMessage(function (Email $message) use ($unsubscribe) {
+                    $message->getHeaders()->addTextHeader('List-Unsubscribe', "<{$unsubscribe}>");
+                    $message->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+                });
+        }
+        $mail->salutation(trans('followups.salutation', [], $locale))->reason($text('reason'));
 
         return config('mail.mailers.followups.host') ? $mail->mailer('followups') : $mail;
     }

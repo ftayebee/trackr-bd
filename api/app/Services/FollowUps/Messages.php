@@ -21,6 +21,9 @@ final class Messages
         'limit_reached' => ['sms'],
     ];
 
+    /** Service alerts: their email goes out even to someone who unsubscribed, so it offers no unsubscribe link. */
+    public const URGENT = ['domain_disconnected'];
+
     /** @return list<string> the messages that have an email */
     public static function emailKeys(): array
     {

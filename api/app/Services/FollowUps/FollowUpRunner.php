@@ -110,7 +110,7 @@ class FollowUpRunner
 
     private function email(Due $due, string $target, bool $test): string
     {
-        $mail = new FollowUpMail($due->user, $due->key, $due->params, $test);
+        $mail = new FollowUpMail($due->user, $due->key, $due->params, $test, $due->urgent);
         $test ? Notification::route('mail', $target)->notify($mail) : $due->user->notify($mail);
 
         return 'sent';

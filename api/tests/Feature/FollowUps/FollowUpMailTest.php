@@ -78,6 +78,25 @@ class FollowUpMailTest extends TestCase
         $this->assertSame('List-Unsubscribe=One-Click', $email->getHeaders()->get('List-Unsubscribe-Post')->getBodyAsString());
     }
 
+    public function test_an_urgent_alert_offers_no_unsubscribe_it_would_not_honour(): void
+    {
+        $user = $this->rahim('en');
+        $alert = new FollowUpMail($user, 'domain_disconnected', ['url' => self::URL, 'host' => 'sst.shop.com', 'container' => 'Shop'], urgent: true);
+
+        $html = (string) $alert->toMail($user)->render();
+        $this->assertStringNotContainsString('/unsubscribe?t=', $html);
+        $this->assertStringContainsString('sent even if you unsubscribed', $html);
+
+        config(['mail.default' => 'array']);
+        app()->forgetInstance('mail.manager');
+        app()->forgetInstance('mailer');
+        Settings::applyMailConfig();
+        config(['mail.default' => 'array']);
+        $user->notifyNow($alert);
+        $email = app('mail.manager')->mailer('array')->getSymfonyTransport()->messages()[0]->getOriginalMessage();
+        $this->assertFalse($email->getHeaders()->has('List-Unsubscribe'));
+    }
+
     public function test_it_goes_through_the_follow_up_mailer_only_when_one_is_set(): void
     {
         $user = $this->rahim();

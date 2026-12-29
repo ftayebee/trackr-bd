@@ -147,7 +147,7 @@ class MailPreviews
                     return (new FollowUpMail($user, $key, [
                         'container' => $sample->container->name, 'host' => $sample->domain->host,
                         'workspace' => $sample->workspace->name, 'url' => Links::app("/containers/{$sample->container->id}"),
-                    ]))->toMail($user);
+                    ], urgent: in_array($key, Messages::URGENT, true)))->toMail($user);
                 };
             }
         }

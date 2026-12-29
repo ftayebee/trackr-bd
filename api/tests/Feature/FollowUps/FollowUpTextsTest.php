@@ -80,7 +80,7 @@ class FollowUpTextsTest extends TestCase
                 $this->assertContains("followup-{$key}-{$locale}", $names);
                 $html = MailPreviews::render("followup-{$key}-{$locale}");
                 $this->assertStringContainsString(e(trans("followups.{$key}.action", [], $locale)), $html);
-                $this->assertStringContainsString('/unsubscribe?t=', $html);
+                $this->assertSame(! in_array($key, Messages::URGENT, true), str_contains($html, '/unsubscribe?t='), "{$key} unsubscribe link");
                 $this->assertDoesNotMatchRegularExpression('/followups\.[a-z_0-9]+\./', $html);
             }
         }
