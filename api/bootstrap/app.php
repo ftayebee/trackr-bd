@@ -3,6 +3,7 @@
 use App\Http\Controllers\Billing\PaddleWebhookController;
 use App\Http\Controllers\Billing\PaymentReturnController;
 use App\Http\Controllers\Billing\StripeWebhookController;
+use App\Http\Controllers\ResendWebhookController;
 use App\Http\Middleware\ContainerApiKey;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureWorkspaceNotSuspended;
@@ -31,6 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 Route::post('payments/ipn/{gateway}', [PaymentReturnController::class, 'ipn'])->name('payments.ipn');
             });
             Route::post('stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
+            // Resend reporting bounced addresses and spam complaints (signature-checked in the controller).
+            Route::post('resend/webhook', ResendWebhookController::class)->middleware('throttle:120,1')->name('resend.webhook');
             Route::middleware(['api', 'auth:sanctum', 'admin', 'throttle:120,1'])
                 ->prefix('api/v1/admin')
                 ->group(base_path('routes/admin.php'));

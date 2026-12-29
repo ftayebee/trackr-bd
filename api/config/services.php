@@ -20,6 +20,8 @@ return [
 
     'resend' => [
         'key' => env('RESEND_API_KEY'),
+        // Signing secret (whsec_...) of the webhook that reports bounces and complaints to /resend/webhook.
+        'webhook_secret' => env('RESEND_WEBHOOK_SECRET'),
     ],
 
     // SMSFlow BD sends phone codes and follow-up SMS. Without a key, messages are written to the log instead.
