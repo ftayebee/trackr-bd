@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\Concerns\RetriesMail;
 use App\Notifications\Messages\TrackrMailMessage;
 use App\Services\FollowUps\Links;
+use App\Services\FollowUps\Texts;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -55,24 +56,24 @@ class FollowUpMail extends Notification implements ShouldQueue
     public function toMail(object $notifiable): TrackrMailMessage
     {
         $locale = $this->user->followUpLocale();
-        $text = fn (string $part, array $with = []) => trans("followups.{$this->key}.{$part}", $with, $locale);
+        $text = fn (string $part, array $with = []) => Texts::line($this->key, $part, $locale, $with);
+        $shared = fn (string $part, array $with = []) => Texts::line(Texts::SHARED, $part, $locale, $with);
+        $values = array_map(strval(...), Arr::except($this->params, 'url'));
         // Names people typed (a container, a domain) go into Markdown lines: they must stay plain text.
-        $safe = array_map(fn ($value) => TrackrMailMessage::literal((string) $value), Arr::except($this->params, 'url'));
+        $safe = array_map(TrackrMailMessage::literal(...), $values);
         $first = trim(strtok($this->user->name, ' ') ?: '');
         // A test copy shows the line but must not be able to unsubscribe the real customer.
         $unsubscribe = $this->test ? rtrim((string) config('platform.frontend_url'), '/').'/unsubscribe' : $this->user->unsubscribeUrl();
 
         $mail = (new TrackrMailMessage)
-            ->subject(($this->test ? "[Test for {$this->user->email}] " : '').$text('subject', $this->params))
-            ->greeting($first !== ''
-                ? trans('followups.greeting', ['name' => TrackrMailMessage::literal($first)], $locale)
-                : trans('followups.greeting_plain', [], $locale));
-        foreach ((array) $text('lines', $safe) as $line) {
+            ->subject(($this->test ? "[Test for {$this->user->email}] " : '').$text('subject', $values))
+            ->greeting($first !== '' ? $shared('greeting', ['name' => TrackrMailMessage::literal($first)]) : $shared('greeting_plain'));
+        foreach (Texts::lines($this->key, $locale, $safe) as $line) {
             $mail->line($line);
         }
         $mail->action($text('action'), $this->params['url'] ?? Links::app());
         if (! $this->urgent) {
-            $mail->line(trans('followups.unsubscribe', ['url' => $unsubscribe], $locale));
+            $mail->line($shared('unsubscribe', ['url' => $unsubscribe]));
         }
         if (! $this->urgent && ! $this->test) {
             // Lets Gmail and others show their own unsubscribe button; it POSTs to the same address.
@@ -81,7 +82,7 @@ class FollowUpMail extends Notification implements ShouldQueue
                 $message->getHeaders()->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
             });
         }
-        $mail->salutation(trans('followups.salutation', [], $locale))->reason($text('reason'));
+        $mail->salutation($shared('salutation'))->reason($text('reason'));
 
         return config('mail.mailers.followups.host') ? $mail->mailer('followups') : $mail;
     }

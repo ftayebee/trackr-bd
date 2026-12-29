@@ -153,7 +153,7 @@ class FollowUpRunner
      */
     private function text(Due $due, string $target, bool $test): void
     {
-        $message = trans("followups.{$due->key}.sms", $due->params + ['site' => Links::site()], $due->user->followUpLocale());
+        $message = Texts::line($due->key, 'sms', $due->user->followUpLocale(), $due->params + ['site' => Links::site()]);
         $key = 'followup-'.substr(hash('sha256', implode('|', [$due->user->id, $due->key, $due->scope, (int) $test])), 0, 32);
 
         $this->sms->send($target, $message, $key);

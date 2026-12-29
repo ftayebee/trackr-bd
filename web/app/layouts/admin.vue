@@ -35,6 +35,7 @@ const sections: ShellNavSection[] = [
     icon: Settings2,
     items: [
       { to: '/admin/notifications', label: 'Notifications', icon: Settings2 },
+      { to: '/admin/followup-texts', label: 'Follow-up texts', icon: MailPlus },
       { to: '/admin/settings', label: 'Settings', icon: Settings2 },
     ],
   },

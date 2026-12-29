@@ -197,7 +197,7 @@ const err = (k: string) => errors.value[k]
 
       <section class="card p-6" data-testid="followup-settings">
         <h2 class="font-display text-lg font-semibold">Follow-ups</h2>
-        <p class="mt-1 text-sm text-muted">Reminder emails and SMS: unconfirmed email, no container, unfinished setup, disconnected domain, data stopped, payment due, limit reached. Checked every hour; each message goes once.</p>
+        <p class="mt-1 text-sm text-muted">Reminder emails and SMS: unconfirmed email, no container, unfinished setup, disconnected domain, data stopped, payment due, limit reached. Checked every hour; each message goes once. <NuxtLink to="/admin/followup-texts" class="text-signal hover:underline">Edit the message texts</NuxtLink>.</p>
         <label class="mt-4 flex items-center gap-3 text-sm">
           <input v-model="data.followups.enabled" type="checkbox" class="h-4 w-4 accent-[var(--color-signal)]">
           Send follow-ups

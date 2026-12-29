@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ContainerAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
 use App\Http\Controllers\Admin\CustomerInviteAdminController;
 use App\Http\Controllers\Admin\DomainAdminController;
+use App\Http\Controllers\Admin\FollowUpTextAdminController;
 use App\Http\Controllers\Admin\GatewayBillingAdminController;
 use App\Http\Controllers\Admin\InvoiceAdminController;
 use App\Http\Controllers\Admin\NotificationAdminController;
@@ -70,6 +71,13 @@ Route::get('settings', [SettingsAdminController::class, 'index']);
 Route::patch('settings', [SettingsAdminController::class, 'update']);
 Route::post('settings/paddle/sync', [SettingsAdminController::class, 'paddleSync'])->middleware('throttle:6,1');
 Route::post('settings/test-email', [SettingsAdminController::class, 'testEmail'])->middleware('throttle:10,1');
+
+Route::controller(FollowUpTextAdminController::class)->prefix('followup-texts')->group(function () {
+    Route::get('/', 'index');
+    Route::put('{key}/{locale}', 'update');
+    Route::delete('{key}/{locale}', 'destroy');
+    Route::post('{key}/{locale}/preview', 'preview')->middleware('throttle:60,1');
+});
 
 Route::controller(NotificationAdminController::class)->prefix('notifications')->group(function () {
     Route::get('/', 'index');

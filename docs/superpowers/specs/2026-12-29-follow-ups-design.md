@@ -92,3 +92,15 @@ The owner asked for nothing to be set up through the env file. Four settings on 
 - **Phone codes per day** (`followups.sms_daily_codes`, default 300).
 
 The three keys are encrypted at rest and never returned; the card shows only that one is saved and its last four characters, and has a remove button for each. The card also shows the webhook address to enter in Resend. The env file is no longer read for any of these.
+
+## Texts in the admin panel
+
+The owner asked for the message texts to be editable without touching code. Admin → Follow-up texts lists every message plus the shared greeting, sign-off and unsubscribe line, in Bangla and English.
+
+- **Storage:** table `followup_texts`, one row per message, language and part (subject, email text, button, footer note, SMS). A part with no row uses the default from `lang/{locale}/followups.php`. Saving an empty text, or the default unchanged, removes the row.
+- **Reading:** `App\Services\FollowUps\Texts` is the only place the email and the SMS get their words from.
+- **Rules on save:** a length limit per part, at most 8 paragraphs, only the placeholders that message has (`Messages::PLACEHOLDERS`), and the unsubscribe line must keep `:url`.
+- **Preview:** renders the typed texts with sample names without saving them; the email is shown as a test copy, so its unsubscribe link has no token.
+- **Reset:** removes every saved part of one message in one language.
+- **Not editable:** who gets a message and when (the timings stay in the rule classes), and the SMS hours.
+- Changes are recorded in the audit log with the message, language and parts, never the text.
