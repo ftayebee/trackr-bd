@@ -49,6 +49,19 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        // Follow-up emails (App\Notifications\FollowUpMail) go through Resend's SMTP service, so its webhook can
+        // report bounces and complaints. With no host set they use the default mailer.
+        'followups' => [
+            'transport' => 'smtp',
+            'scheme' => 'smtps',
+            'host' => env('FOLLOWUP_MAIL_HOST'),
+            'port' => env('FOLLOWUP_MAIL_PORT', 465),
+            'username' => env('FOLLOWUP_MAIL_USERNAME', 'resend'),
+            'password' => env('FOLLOWUP_MAIL_PASSWORD'),
+            'timeout' => null,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],

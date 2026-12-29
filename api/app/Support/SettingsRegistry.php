@@ -47,6 +47,13 @@ class SettingsRegistry
             'tracking.meta_pixel_id' => $string(['regex:/^[0-9]{8,20}$/']) + ['message' => 'A Meta Pixel ID is only digits, e.g. 123456789012345.'],
             'tracking.google_ads_id' => $string(['regex:/^AW-[0-9]{6,15}$/i']) + ['uppercase' => true, 'message' => 'Enter a Google Ads tag ID like AW-123456789.'],
 
+            // Follow-up emails and SMS (followups:run, hourly). Off until switched on; test mode sends every message
+            // to the test address and number instead of the customer.
+            'followups.enabled' => ['type' => 'bool', 'default' => false, 'rules' => ['boolean']],
+            'followups.test_mode' => ['type' => 'bool', 'default' => true, 'rules' => ['boolean']],
+            'followups.test_email' => $string(['email']),
+            'followups.test_phone' => $string(['regex:'.PhoneNumber::PATTERN]) + ['message' => 'Enter a Bangladeshi mobile number as +8801XXXXXXXXX.'],
+
             'mail.host' => $string(),
             'mail.port' => ['type' => 'int', 'default' => 587, 'rules' => ['integer', 'between:1,65535']],
             'mail.username' => $string(),

@@ -26,3 +26,5 @@ Schedule::command('billing:bdt-rate')->everySixHours()->withoutOverlapping();
 Schedule::command('mail:check')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('usage:rollup')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('domains:enforce-limits')->hourly()->withoutOverlapping();
+// Follow-up emails and SMS. Does nothing until switched on in Admin → Settings → Follow-ups.
+Schedule::command('followups:run')->hourly()->withoutOverlapping();
