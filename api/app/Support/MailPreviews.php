@@ -16,6 +16,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\DomainLimitNotification;
 use App\Notifications\DomainStatusChanged;
+use App\Notifications\FollowUpMail;
 use App\Notifications\InvoiceIssued;
 use App\Notifications\InvoiceOverdue;
 use App\Notifications\Messages\TrackrMailMessage;
@@ -29,6 +30,8 @@ use App\Notifications\UsageLimitNotification;
 use App\Notifications\VerifyEmailNotification;
 use App\Notifications\WelcomeNotification;
 use App\Notifications\WorkspaceInvitationNotification;
+use App\Services\FollowUps\Links;
+use App\Services\FollowUps\Messages;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -124,7 +127,32 @@ class MailPreviews
             },
             'alert-channel' => fn () => new PlatformEventMail('customer.signed_up', ['user_id' => 42, 'name' => 'Grace Hopper', 'email' => 'grace@example.test'], now()),
             'test-email' => fn () => new TestEmail,
-        ];
+        ] + self::followUps();
+    }
+
+    /**
+     * Every follow-up email in both languages: followup-{message}-{en|bn}.
+     *
+     * @return array<string, \Closure(): MailMessage>
+     */
+    private static function followUps(): array
+    {
+        $builders = [];
+        foreach (Messages::emailKeys() as $key) {
+            foreach (['en', 'bn'] as $locale) {
+                $builders["followup-{$key}-{$locale}"] = function () use ($key, $locale) {
+                    $sample = self::sample();
+                    $user = (clone $sample->user)->forceFill(['locale' => $locale]);
+
+                    return (new FollowUpMail($user, $key, [
+                        'container' => $sample->container->name, 'host' => $sample->domain->host,
+                        'workspace' => $sample->workspace->name, 'url' => Links::app("/containers/{$sample->container->id}"),
+                    ]))->toMail($user);
+                };
+            }
+        }
+
+        return $builders;
     }
 
     /** One customer with a container, a custom domain and an open invoice, made once per render. */
