@@ -3,7 +3,10 @@
 namespace App\Services\FollowUps;
 
 use App\Notifications\FollowUpMail;
+use App\Services\FollowUps\Rules\AwaitingConfig;
+use App\Services\FollowUps\Rules\Away;
 use App\Services\FollowUps\Rules\EmailUnverified;
+use App\Services\FollowUps\Rules\NoContainer;
 use App\Services\Sms\SmsFailed;
 use App\Services\Sms\SmsSender;
 use App\Support\Settings;
@@ -23,6 +26,9 @@ class FollowUpRunner
     /** @var list<class-string<FollowUpRule>> */
     public const RULES = [
         EmailUnverified::class,
+        NoContainer::class,
+        AwaitingConfig::class,
+        Away::class,
     ];
 
     /** @param  list<FollowUpRule>|null  $rules  null = every rule in RULES */
