@@ -23,6 +23,7 @@ class Workspace extends Model
     {
         return [
             'suspended_at' => 'datetime',
+            'blocked_at' => 'datetime',
             'comped_until' => 'datetime',
             'plan_ending_notified_for' => 'datetime',
             'request_limit_override' => 'integer',

@@ -8,7 +8,9 @@ use App\Services\FollowUps\Rules\Away;
 use App\Services\FollowUps\Rules\DataStopped;
 use App\Services\FollowUps\Rules\DomainDisconnected;
 use App\Services\FollowUps\Rules\EmailUnverified;
+use App\Services\FollowUps\Rules\LimitReached;
 use App\Services\FollowUps\Rules\NoContainer;
+use App\Services\FollowUps\Rules\PaymentDue;
 use App\Services\Sms\SmsFailed;
 use App\Services\Sms\SmsSender;
 use App\Support\Settings;
@@ -33,6 +35,8 @@ class FollowUpRunner
         Away::class,
         DomainDisconnected::class,
         DataStopped::class,
+        PaymentDue::class,
+        LimitReached::class,
     ];
 
     /** @param  list<FollowUpRule>|null  $rules  null = every rule in RULES */

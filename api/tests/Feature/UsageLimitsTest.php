@@ -146,6 +146,39 @@ class UsageLimitsTest extends TestCase
         $this->assertSame('blocked', $this->evaluate($c)->limit_state);
     }
 
+    public function test_blocked_at_is_set_when_blocking_starts_and_cleared_when_it_lifts(): void
+    {
+        $this->limitTo('free', 1000);
+        $c = $this->makeContainer($this->ws);
+        $this->usage($c, 1100);
+
+        $this->evaluate($c);
+        $blockedAt = $this->ws->fresh()->blocked_at;
+        $this->assertTrue(now()->equalTo($blockedAt));
+
+        $this->travel(2)->hours();
+        $this->evaluate($c);
+        $this->assertTrue($blockedAt->equalTo($this->ws->fresh()->blocked_at));
+
+        $this->limitTo('free', 100000);
+        $this->evaluate($c);
+        $this->assertNull($this->ws->fresh()->blocked_at);
+    }
+
+    public function test_a_block_that_predates_the_record_gets_no_block_time(): void
+    {
+        $this->limitTo('free', 1000);
+        $c = $this->makeContainer($this->ws);
+        $this->usage($c, 1100);
+        $this->evaluate($c);
+        $this->ws->forceFill(['blocked_at' => null])->save();
+
+        $this->evaluate($c);
+
+        $this->assertSame('blocked', $this->ws->fresh()->limit_state);
+        $this->assertNull($this->ws->fresh()->blocked_at);
+    }
+
     public function test_paid_enters_grace_then_blocks_after_grace_days(): void
     {
         $this->limitTo('pro', 1000);

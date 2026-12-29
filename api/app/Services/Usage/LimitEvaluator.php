@@ -66,6 +66,9 @@ class LimitEvaluator
             'period_ends_at' => $end,
             'period_requests' => $requests,
             'limit_state' => $state,
+            // When this block began: the limit-reached SMS goes out once, shortly after. A block that was already
+            // there keeps its time (none, if it predates this column).
+            'blocked_at' => $state === 'blocked' ? ($previous === 'blocked' ? $w->blocked_at : $now) : null,
         ])->save();
         foreach ($containers as $c) {
             $c->forceFill([
