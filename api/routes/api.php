@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\PlatformController;
 use App\Http\Controllers\Api\PluginController;
 use App\Http\Controllers\Api\PreferencesController;
 use App\Http\Controllers\Api\RequestLogController;
+use App\Http\Controllers\Api\UnsubscribeController;
 use App\Http\Controllers\Api\UsageController;
 use App\Http\Controllers\Api\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,10 @@ Route::prefix('v1')->group(function () {
     Route::get('invitations/{token}', [InvitationController::class, 'preview'])->middleware('throttle:20,1');
     Route::get('customer-invites/{token}', [CustomerInviteController::class, 'show'])->middleware('throttle:20,1');
     Route::post('customer-invites/{token}/accept', [CustomerInviteController::class, 'accept'])->middleware('throttle:10,1');
+
+    // The unsubscribe link in follow-up emails: a signed token, no sign-in.
+    Route::get('unsubscribe', [UnsubscribeController::class, 'show'])->middleware('throttle:30,1');
+    Route::post('unsubscribe', [UnsubscribeController::class, 'store'])->middleware('throttle:30,1');
 
     // The Trackr BD WordPress plugin: authenticated by a container API key, not a session.
     Route::get('plugin/container', [PluginController::class, 'container'])->middleware(['throttle:60,1', 'container_key']);

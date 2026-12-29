@@ -7,6 +7,7 @@ use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
 use App\Notifications\WelcomeNotification;
 use App\Support\Settings;
+use App\Support\UnsubscribeToken;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -140,6 +141,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function canReceiveSms(): bool
     {
         return $this->phone !== null && $this->sms_opt_in_at !== null;
+    }
+
+    /** The link every follow-up email carries: it opens the unsubscribe page without signing in. */
+    public function unsubscribeUrl(): string
+    {
+        return rtrim(config('platform.frontend_url'), '/').'/unsubscribe?t='.UnsubscribeToken::for($this);
     }
 
     public function hasTwoFactorEnabled(): bool
