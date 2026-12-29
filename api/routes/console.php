@@ -4,6 +4,8 @@ use App\Services\Billing\PaddleClient;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('domains:check-due')->everyMinute()->withoutOverlapping();
+// An active domain whose DNS record was removed: noticed within about two hours (two failed checks in a row).
+Schedule::command('domains:recheck-active')->hourly()->withoutOverlapping();
 Schedule::command('certificates:check')->daily()->withoutOverlapping();
 
 // Docker runtime only: repair container status / ports and resync the gateway bus.

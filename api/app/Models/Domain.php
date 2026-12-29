@@ -32,6 +32,9 @@ class Domain extends Model
             'verified_at' => 'datetime',
             'cert_expires_at' => 'datetime',
             'over_limit_since' => 'datetime',
+            'health_checked_at' => 'datetime',
+            'health_failed_at' => 'datetime',
+            'failing_since' => 'datetime',
         ];
     }
 

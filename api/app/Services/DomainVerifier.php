@@ -112,6 +112,24 @@ class DomainVerifier
     }
 
     /**
+     * What every resolver sees for the domain right now, storing nothing and changing no status.
+     *
+     * @return array<string, string> resolver name => verdict (match|mismatch|proxied|missing|error)
+     */
+    public function observe(Domain $domain): array
+    {
+        $domain->loadMissing('container.region');
+        $region = $domain->container->ingressRegion();
+
+        $verdicts = [];
+        foreach ($this->resolvers->all() as $resolver) {
+            [$verdicts[$resolver->name()]] = $this->checkWith($resolver, $domain, $region->ingress_host, $region->ipv4);
+        }
+
+        return $verdicts;
+    }
+
+    /**
      * @return array{0: string, 1: array, 2: DnsAnswer[]} verdict (match|mismatch|proxied|missing|error), observed values, raw answers
      */
     private function checkWith(DnsResolver $resolver, Domain $domain, string $target, ?string $ipv4): array
