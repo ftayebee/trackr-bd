@@ -5,6 +5,8 @@ namespace App\Services\FollowUps;
 use App\Notifications\FollowUpMail;
 use App\Services\FollowUps\Rules\AwaitingConfig;
 use App\Services\FollowUps\Rules\Away;
+use App\Services\FollowUps\Rules\DataStopped;
+use App\Services\FollowUps\Rules\DomainDisconnected;
 use App\Services\FollowUps\Rules\EmailUnverified;
 use App\Services\FollowUps\Rules\NoContainer;
 use App\Services\Sms\SmsFailed;
@@ -29,6 +31,8 @@ class FollowUpRunner
         NoContainer::class,
         AwaitingConfig::class,
         Away::class,
+        DomainDisconnected::class,
+        DataStopped::class,
     ];
 
     /** @param  list<FollowUpRule>|null  $rules  null = every rule in RULES */
