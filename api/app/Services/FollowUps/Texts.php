@@ -20,6 +20,8 @@ final class Texts
     /** The pseudo-message holding what every email shares: greeting, sign-off and the unsubscribe line. */
     public const SHARED = 'shared';
 
+    private const BANGLA_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
     private const SHARED_PARTS = ['greeting', 'greeting_plain', 'salutation', 'unsubscribe'];
 
     private const EMAIL_PARTS = ['subject', 'lines', 'action', 'reason'];
@@ -86,7 +88,7 @@ final class Texts
     /** @param  array<string, string>  $replace  placeholder => value */
     public static function line(string $key, string $part, string $locale, array $replace = []): string
     {
-        return self::fill(self::raw($key, $part, $locale), $replace);
+        return self::fill(self::raw($key, $part, $locale), $replace + self::times($key, $locale));
     }
 
     /**
@@ -97,6 +99,8 @@ final class Texts
      */
     public static function lines(string $key, string $locale, array $replace = []): array
     {
+        $replace += self::times($key, $locale);
+
         return array_map(fn (string $line) => self::fill($line, $replace), self::paragraphs(self::raw($key, 'lines', $locale)));
     }
 
@@ -254,6 +258,18 @@ final class Texts
 
         // One pass, longest name first: a value that itself looks like a placeholder is left alone.
         return $pairs ? strtr($text, $pairs) : $text;
+    }
+
+    /**
+     * The days or hours a message's texts can name (:days, :hours), in the digits of its language.
+     *
+     * @return array<string, string> placeholder => value
+     */
+    private static function times(string $key, string $locale): array
+    {
+        $times = $key === self::SHARED ? [] : Timing::placeholders($key);
+
+        return array_map(fn (int $number) => $locale === 'bn' ? strtr((string) $number, self::BANGLA_DIGITS) : (string) $number, $times);
     }
 
     private static function id(string $key, string $locale, string $part): string

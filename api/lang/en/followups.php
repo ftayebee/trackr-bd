@@ -72,7 +72,7 @@ return [
     'awaiting_config_3' => [
         'subject' => ':container is still not running',
         'lines' => [
-            'Your container :container was created three days ago and is still not running.',
+            'Your container :container was created :days days ago and is still not running.',
             'It needs one thing: the Container Config string from your GTM server container. The container page shows where to find it, step by step.',
             'If you do not have a GTM server container yet, reply to this email and we will walk you through it.',
         ],
@@ -102,14 +102,14 @@ return [
         'sms' => 'Trackr BD: :host is disconnected, tracking has stopped. Restore its DNS record. Details: :site',
     ],
     'data_stopped' => [
-        'subject' => ':container has received no data for 48 hours',
+        'subject' => ':container has received no data for :hours hours',
         'lines' => [
-            'Your container :container was receiving tracking requests, but none have arrived for two days.',
+            'Your container :container was receiving tracking requests, but none have arrived for the last :hours hours.',
             'Common causes: the GTM web container was changed or unpublished, the tracking script was removed from the site, or the site is down. Open the container page to see its recent requests.',
         ],
         'action' => 'Open the container',
         'reason' => "You're receiving this because one of your Trackr containers stopped receiving data.",
-        'sms' => 'Trackr BD: :container has received no tracking data for 48 hours. Check your site and GTM. Details: :site',
+        'sms' => 'Trackr BD: :container has received no tracking data for :hours hours. Check your site and GTM. Details: :site',
     ],
 
     // SMS only: the app already emails about overdue payments and usage limits.

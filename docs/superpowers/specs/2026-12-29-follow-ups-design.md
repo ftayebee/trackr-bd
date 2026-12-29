@@ -104,3 +104,14 @@ The owner asked for the message texts to be editable without touching code. Admi
 - **Reset:** removes every saved part of one message in one language.
 - **Not editable:** who gets a message and when (the timings stay in the rule classes), and the SMS hours.
 - Changes are recorded in the audit log with the message, language and parts, never the text.
+
+## Timings in the admin panel
+
+The owner asked for the timings to be editable too. Admin → Settings → Follow-ups → Timing holds them; `App\Services\FollowUps\Timing` is the only place the rules and the runner read them from.
+
+- **Reminder days** (1 to 60): email not confirmed (1, 3, 7), no container (1, 4), container waiting for its config (1, 3), stayed away (3). A later reminder of a series must have a later day than the one before it; the check also holds when only one of the two is sent.
+- **Data stopped:** hours without a request (24 to 168, default 48). The "was our own counting working" guard needs requests in at least half of those hours.
+- **SMS hours:** from and until, Bangladesh time (default 9 to 21). Urgent alerts ignore them, as before.
+- **Message names stay:** `unverified_3` is the second reminder whatever day it is on, so saved texts and the record of what was sent keep working. The admin labels no longer name a day.
+- **Texts name the time through placeholders:** `:days` (second config reminder) and `:hours` (data stopped), filled by `Texts` from the settings, in Bangla digits for Bangla.
+- **Not editable:** the 48-hour window in which a due message may still go out, and the 50-request minimum for a data-stopped alert.

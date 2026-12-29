@@ -67,7 +67,17 @@ class Settings
                 $rules[$key.'.*'] = ['string', 'max:255'];
             }
         }
-        Validator::make(Arr::undot($values), $rules, $messages)->validate();
+        // A rule may compare one number with another (a later reminder needs a later day): the saved number
+        // stands in for one that was not sent.
+        $data = $values;
+        foreach ($defs as $key => $def) {
+            if ($def['type'] !== 'int') {
+                continue;
+            }
+            $number = array_key_exists($key, $data) ? $data[$key] : self::get($key);
+            $data[$key] = is_string($number) && ctype_digit($number) ? (int) $number : $number;
+        }
+        Validator::make(Arr::undot($data), $rules, $messages)->validate();
 
         $changed = [];
         foreach ($clear as $key) {

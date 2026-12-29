@@ -12,7 +12,7 @@ interface SettingsData {
   followups: {
     enabled: boolean, test_mode: boolean, test_email: string, test_phone: string
     resend_api_key: Secret, resend_webhook_secret: Secret, sms_api_key: Secret, sms_daily_codes: number, webhook_url: string
-  }
+  } & Record<TimingKey, number>
   defaults: { region: string, plan: string }
   limits: { warn_percent: number, warn2_percent: number, block_percent: number, grace_days: number }
   maintenance: { enabled: boolean, message: string }
@@ -51,6 +51,33 @@ const FOLLOWUP_KEYS = ['resend_api_key', 'resend_webhook_secret', 'sms_api_key']
 type FollowUpKey = typeof FOLLOWUP_KEYS[number]
 /** What is typed into the three key boxes; never filled from the server, which only says whether a key is saved. */
 const followUpKeys = ref<Record<FollowUpKey, string>>({ resend_api_key: '', resend_webhook_secret: '', sms_api_key: '' })
+/** When each follow-up goes out. A group is one kind of reminder; its fields are saved under followups.<key>. */
+const TIMING_GROUPS = [
+  { title: 'Email not confirmed', unit: 'Days after sign-up.', fields: [
+    { key: 'day_unverified_1', label: 'First reminder', min: 1, max: 60 },
+    { key: 'day_unverified_3', label: 'Second reminder, with SMS', min: 1, max: 60 },
+    { key: 'day_unverified_7', label: 'Third reminder', min: 1, max: 60 },
+  ] },
+  { title: 'No container yet', unit: 'Days after sign-up, or after the email was confirmed.', fields: [
+    { key: 'day_no_container_1', label: 'First reminder', min: 1, max: 60 },
+    { key: 'day_no_container_4', label: 'Second reminder', min: 1, max: 60 },
+  ] },
+  { title: 'Container waiting for its config', unit: 'Days after the container was created.', fields: [
+    { key: 'day_awaiting_config_1', label: 'First reminder', min: 1, max: 60 },
+    { key: 'day_awaiting_config_3', label: 'Second reminder', min: 1, max: 60 },
+  ] },
+  { title: 'Stayed away with setup unfinished', unit: 'Days since the last visit.', fields: [
+    { key: 'day_away_3', label: 'Reminder', min: 1, max: 60 },
+  ] },
+  { title: 'Container stopped receiving data', unit: 'Hours without a single request, 24 to 168.', fields: [
+    { key: 'data_stopped_hours', label: 'Alert after', min: 24, max: 168 },
+  ] },
+  { title: 'SMS hours', unit: 'Bangladesh time, 0 to 24. A disconnected-domain alert goes at any hour.', fields: [
+    { key: 'sms_from_hour', label: 'From', min: 0, max: 23 },
+    { key: 'sms_until_hour', label: 'Until', min: 1, max: 24 },
+  ] },
+] as const
+type TimingKey = typeof TIMING_GROUPS[number]['fields'][number]['key']
 const testTo = ref('')
 const platform = usePlatform()
 
@@ -123,6 +150,10 @@ function saveFollowUps() {
   // An empty key box keeps the saved key.
   const keys = Object.fromEntries(FOLLOWUP_KEYS.map(k => [k, followUpKeys.value[k].trim() || null]))
   save('followups', { followups: { enabled: f.enabled, test_mode: f.test_mode, test_email: f.test_email, test_phone: f.test_phone, sms_daily_codes: f.sms_daily_codes, ...keys } })
+}
+function saveTimings() {
+  const f = data.value!.followups
+  save('followups', { followups: Object.fromEntries(TIMING_GROUPS.flatMap(g => g.fields.map(t => [t.key, f[t.key]]))) })
 }
 function keyHint(k: FollowUpKey, unset: string) {
   const s = data.value!.followups[k]
@@ -234,6 +265,25 @@ const err = (k: string) => errors.value[k]
           <button v-if="data.followups.resend_api_key.set" class="btn-ghost text-bad" :disabled="saving === 'followups'" @click="save('followups', { followups: { resend_api_key: { clear: true } } })">Remove Resend key</button>
           <button v-if="data.followups.resend_webhook_secret.set" class="btn-ghost text-bad" :disabled="saving === 'followups'" @click="save('followups', { followups: { resend_webhook_secret: { clear: true } } })">Remove webhook secret</button>
           <button v-if="data.followups.sms_api_key.set" class="btn-ghost text-bad" :disabled="saving === 'followups'" @click="save('followups', { followups: { sms_api_key: { clear: true } } })">Remove SMS key</button>
+        </div>
+        <h3 class="mt-6 text-sm font-semibold">Timing</h3>
+        <p class="mt-1 text-xs text-faint">Each reminder is sent once, on its day or up to 48 hours after it. A changed day applies from the next hourly check and never sends a reminder twice. The texts that name a time take it from here, as <span class="mono">:days</span> and <span class="mono">:hours</span>.</p>
+        <div class="mt-3 grid gap-x-8 gap-y-5 lg:grid-cols-2">
+          <fieldset v-for="g in TIMING_GROUPS" :key="g.title" class="min-w-0">
+            <legend class="text-sm font-medium">{{ g.title }}</legend>
+            <p class="text-xs text-faint">{{ g.unit }}</p>
+            <div class="mt-2 grid grid-cols-3 items-end gap-3">
+              <UiField v-for="t in g.fields" :id="`t-${t.key}`" :key="t.key" :label="t.label">
+                <input :id="`t-${t.key}`" v-model.number="data.followups[t.key]" type="number" :min="t.min" :max="t.max" class="input mt-1.5 w-full" :aria-invalid="!!err(`followups.${t.key}`)">
+              </UiField>
+            </div>
+            <template v-for="t in g.fields" :key="t.key">
+              <p v-if="err(`followups.${t.key}`)" class="mt-1.5 text-xs text-bad">{{ t.label }}: {{ err(`followups.${t.key}`)![0] }}</p>
+            </template>
+          </fieldset>
+        </div>
+        <div class="mt-4">
+          <button class="btn-ghost" :disabled="saving === 'followups'" @click="saveTimings">Save timings</button>
         </div>
       </section>
 

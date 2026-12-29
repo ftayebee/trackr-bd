@@ -7,16 +7,20 @@ use App\Services\FollowUps\FollowUpRule;
 use App\Services\FollowUps\Links;
 use App\Services\FollowUps\Owners;
 use App\Services\FollowUps\Steps;
+use App\Services\FollowUps\Timing;
 use App\Support\Settings;
 use Carbon\CarbonInterface;
 
-/** Signed up but never confirmed the email address, while confirming is required: reminders on days 1, 3 and 7. */
+/**
+ * Signed up but never confirmed the email address, while confirming is required: three reminders, on days 1, 3
+ * and 7 unless the admin panel says otherwise.
+ */
 class EmailUnverified implements FollowUpRule
 {
-    private const DAYS = [1, 3, 7];
+    private const KEYS = ['unverified_1', 'unverified_3', 'unverified_7'];
 
-    /** The day that also sends an SMS, for people whose inbox the emails never reached. */
-    private const SMS_DAY = 3;
+    /** The reminder that also sends an SMS, for people whose inbox the emails never reached. */
+    private const WITH_SMS = 'unverified_3';
 
     public function due(CarbonInterface $now): iterable
     {
@@ -24,14 +28,15 @@ class EmailUnverified implements FollowUpRule
             return;
         }
 
+        $days = Timing::days(...self::KEYS);
         $users = Owners::query()->whereNull('email_verified_at')
-            ->where('created_at', '>', $now->copy()->subDays(max(self::DAYS) + 3))
+            ->where('created_at', '>', $now->copy()->subDays(max($days) + 3))
             ->cursor();
         foreach ($users as $user) {
-            $day = Steps::due($user->created_at, self::DAYS, $now);
-            if ($day !== null) {
-                yield new Due($user, "unverified_{$day}",
-                    channels: $day === self::SMS_DAY ? ['email', 'sms'] : ['email'],
+            $key = Steps::due($user->created_at, $days, $now);
+            if ($key !== null) {
+                yield new Due($user, $key,
+                    channels: $key === self::WITH_SMS ? ['email', 'sms'] : ['email'],
                     params: ['url' => Links::app()]);
             }
         }

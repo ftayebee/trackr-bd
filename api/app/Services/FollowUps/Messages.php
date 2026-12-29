@@ -21,14 +21,17 @@ final class Messages
         'limit_reached' => ['sms'],
     ];
 
-    /** @var array<string, list<string>> the values a message's rule supplies, usable as :name in its subject, body and SMS */
+    /**
+     * @var array<string, list<string>> the values usable as :name in a message's subject, body and SMS: its rule
+     *                                  supplies them, except days and hours, which come from Timing
+     */
     public const PLACEHOLDERS = [
         'unverified_1' => [], 'unverified_3' => [], 'unverified_7' => [],
         'no_container_1' => [], 'no_container_4' => [],
-        'awaiting_config_1' => ['container'], 'awaiting_config_3' => ['container'],
+        'awaiting_config_1' => ['container'], 'awaiting_config_3' => ['container', 'days'],
         'away_3' => [],
         'domain_disconnected' => ['host', 'container'],
-        'data_stopped' => ['container'],
+        'data_stopped' => ['container', 'hours'],
         'payment_due' => ['workspace'],
         'limit_reached' => ['workspace'],
     ];
@@ -36,16 +39,16 @@ final class Messages
     /** @var array<string, string> what the admin panel calls each message */
     public const LABELS = [
         'shared' => 'Greeting, sign-off and unsubscribe line',
-        'unverified_1' => 'Email not confirmed: day 1',
-        'unverified_3' => 'Email not confirmed: day 3',
-        'unverified_7' => 'Email not confirmed: day 7',
-        'no_container_1' => 'No container yet: day 1',
-        'no_container_4' => 'No container yet: day 4',
-        'awaiting_config_1' => 'Container waiting for its config: day 1',
-        'awaiting_config_3' => 'Container waiting for its config: day 3',
-        'away_3' => 'Away for 3 days with setup unfinished',
+        'unverified_1' => 'Email not confirmed: first reminder',
+        'unverified_3' => 'Email not confirmed: second reminder, with SMS',
+        'unverified_7' => 'Email not confirmed: third reminder',
+        'no_container_1' => 'No container yet: first reminder',
+        'no_container_4' => 'No container yet: second reminder',
+        'awaiting_config_1' => 'Container waiting for its config: first reminder',
+        'awaiting_config_3' => 'Container waiting for its config: second reminder',
+        'away_3' => 'Stayed away with setup unfinished',
         'domain_disconnected' => 'Domain disconnected',
-        'data_stopped' => 'No data for 48 hours',
+        'data_stopped' => 'Container stopped receiving data',
         'payment_due' => 'Payment overdue',
         'limit_reached' => 'Monthly limit reached',
     ];

@@ -15,6 +15,10 @@ class SettingsRegistry
     public static function definitions(): array
     {
         $string = fn (array $extra = []) => ['type' => 'string', 'default' => '', 'rules' => ['nullable', 'string', 'max:255', ...$extra]];
+        // The day of a follow-up reminder, later than the reminder before it and earlier than the one after.
+        $day = fn (int $default, ?string $after = null, ?string $before = null) => ['type' => 'int', 'default' => $default,
+            'rules' => ['integer', 'between:1,60', ...($after ? ["gt:followups.day_{$after}"] : []), ...($before ? ["lt:followups.day_{$before}"] : [])],
+            'message' => 'Enter a day from 1 to 60. A later reminder needs a later day than the one before it.'];
 
         return [
             'company.legal_name' => $string(),
@@ -60,6 +64,23 @@ class SettingsRegistry
             'followups.sms_api_key' => [...$string(), 'secret' => true],
             // The most phone-confirmation codes sent in a day, to everyone together. Past it, no code is sent.
             'followups.sms_daily_codes' => ['type' => 'int', 'default' => 300, 'rules' => ['integer', 'between:1,100000']],
+            // When each reminder goes out (App\Services\FollowUps\Timing): the day counted from sign-up, from the
+            // container's creation or from the last visit. A reminder keeps its name when its day is changed.
+            'followups.day_unverified_1' => $day(1, before: 'unverified_3'),
+            'followups.day_unverified_3' => $day(3, after: 'unverified_1', before: 'unverified_7'),
+            'followups.day_unverified_7' => $day(7, after: 'unverified_3'),
+            'followups.day_no_container_1' => $day(1, before: 'no_container_4'),
+            'followups.day_no_container_4' => $day(4, after: 'no_container_1'),
+            'followups.day_awaiting_config_1' => $day(1, before: 'awaiting_config_3'),
+            'followups.day_awaiting_config_3' => $day(3, after: 'awaiting_config_1'),
+            'followups.day_away_3' => $day(3),
+            'followups.data_stopped_hours' => ['type' => 'int', 'default' => 48, 'rules' => ['integer', 'between:24,168'],
+                'message' => 'Enter a number of hours from 24 to 168.'],
+            // SMS that can wait are sent between these hours in Bangladesh; urgent alerts go at any hour.
+            'followups.sms_from_hour' => ['type' => 'int', 'default' => 9, 'rules' => ['integer', 'between:0,23', 'lt:followups.sms_until_hour'],
+                'message' => 'Enter an hour from 0 to 23, earlier than the end hour.'],
+            'followups.sms_until_hour' => ['type' => 'int', 'default' => 21, 'rules' => ['integer', 'between:1,24', 'gt:followups.sms_from_hour'],
+                'message' => 'Enter an hour from 1 to 24, later than the start hour.'],
 
             'mail.host' => $string(),
             'mail.port' => ['type' => 'int', 'default' => 587, 'rules' => ['integer', 'between:1,65535']],

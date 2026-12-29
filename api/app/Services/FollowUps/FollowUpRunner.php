@@ -29,10 +29,6 @@ class FollowUpRunner
 {
     private const SMS_TIMEZONE = 'Asia/Dhaka';
 
-    private const SMS_FROM_HOUR = 9;
-
-    private const SMS_UNTIL_HOUR = 21;
-
     /** @var list<class-string<FollowUpRule>> */
     public const RULES = [
         EmailUnverified::class,
@@ -122,12 +118,17 @@ class FollowUpRunner
         return 'sent';
     }
 
-    /** SMS that can wait go out between 09:00 and 21:00 in Bangladesh; the 48-hour window leaves room for that. */
+    /**
+     * SMS that can wait go out in the daytime in Bangladesh, 09:00 to 21:00 unless the admin panel says otherwise;
+     * the 48-hour window leaves room for that.
+     */
     private function daytime(CarbonInterface $now): bool
     {
         $hour = $now->copy()->setTimezone(self::SMS_TIMEZONE)->hour;
 
-        return $hour >= self::SMS_FROM_HOUR && $hour < self::SMS_UNTIL_HOUR;
+        [$from, $until] = Timing::smsHours();
+
+        return $hour >= $from && $hour < $until;
     }
 
     /** Email stops for an unsubscribed user unless the message is urgent, and always for a dead address. */

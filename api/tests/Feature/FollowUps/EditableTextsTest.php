@@ -54,7 +54,7 @@ class EditableTextsTest extends TestCase
         $this->assertSame(['sms'], array_keys($messages['payment_due']['texts']['en']));
         $this->assertSame(['greeting', 'greeting_plain', 'salutation', 'unsubscribe'], array_keys($messages['shared']['texts']['en']));
         $this->assertSame(['container'], $messages['awaiting_config_1']['placeholders']['lines']);
-        $this->assertSame(['container', 'site', 'url'], $messages['data_stopped']['placeholders']['sms']);
+        $this->assertSame(['container', 'hours', 'site', 'url'], $messages['data_stopped']['placeholders']['sms']);
     }
 
     public function test_an_edited_text_is_what_the_email_says_in_that_language_only(): void
@@ -180,7 +180,7 @@ class EditableTextsTest extends TestCase
         $this->assertStringNotContainsString('/unsubscribe?t=', $response->json('data.html'));
 
         $this->assertDatabaseCount('followup_texts', 0);
-        $this->assertSame(trans('followups.data_stopped.subject', ['container' => 'Shop'], 'en'), $this->mail($this->customer('en'), 'data_stopped', ['container' => 'Shop'])->subject);
+        $this->assertSame(trans('followups.data_stopped.subject', ['container' => 'Shop', 'hours' => 48], 'en'), $this->mail($this->customer('en'), 'data_stopped', ['container' => 'Shop'])->subject);
     }
 
     public function test_a_preview_refuses_what_saving_would_refuse(): void

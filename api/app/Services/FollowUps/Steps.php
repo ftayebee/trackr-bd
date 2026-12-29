@@ -13,16 +13,16 @@ final class Steps
     public const WINDOW_HOURS = 48;
 
     /**
-     * Which reminder of a series is due: the day whose moment has come within the last 48 hours.
+     * Which reminder of a series is due: the latest one whose moment has come within the last 48 hours.
      *
-     * @param  list<int>  $days  days after $since on which a reminder goes out
+     * @param  array<string, int>  $days  message key => days after $since on which that reminder goes out
      */
-    public static function due(CarbonInterface $since, array $days, CarbonInterface $now): ?int
+    public static function due(CarbonInterface $since, array $days, CarbonInterface $now): ?string
     {
-        rsort($days);
-        foreach ($days as $day) {
+        arsort($days);
+        foreach ($days as $key => $day) {
             if (self::within($since->copy()->addDays($day), $now)) {
-                return $day;
+                return $key;
             }
         }
 

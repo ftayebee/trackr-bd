@@ -13,6 +13,8 @@ class FollowUpTextsTest extends TestCase
     /** Everything a rule may pass to a text. */
     private const PARAMS = [
         'container' => 'Shop', 'host' => 'sst.shop.com', 'workspace' => 'Shop', 'site' => 'trackr.bd/app', 'url' => 'https://trackr.bd/app',
+        // Filled by Timing from the admin settings, not by a rule.
+        'days' => 3, 'hours' => 48,
     ];
 
     public function test_the_list_names_every_message_the_rules_send(): void
