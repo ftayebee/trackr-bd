@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\User;
+use App\Services\PhoneVerifier;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -24,6 +25,7 @@ class UserResource extends JsonResource
             'intended_plan' => $this->pendingPlanIntent(),
             'locale' => $this->followUpLocale(),
             'phone' => $this->phone,
+            'phone_pending' => PhoneVerifier::pendingFor($this->resource),
             'sms_opt_in' => $this->sms_opt_in_at !== null,
             'marketing_opt_in' => $this->marketing_opt_in_at !== null,
             'unsubscribed' => $this->unsubscribed_at !== null,

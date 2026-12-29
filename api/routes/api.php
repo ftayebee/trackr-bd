@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MemberController;
+use App\Http\Controllers\Api\PhoneController;
 use App\Http\Controllers\Api\PlanRequestController;
 use App\Http\Controllers\Api\PlatformController;
 use App\Http\Controllers\Api\PluginController;
@@ -35,6 +36,10 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', 'seen'])->group(function () {
         Route::get('me', MeController::class);
         Route::patch('me/preferences', [PreferencesController::class, 'update'])->middleware('throttle:30,1');
+        // The mobile number for urgent SMS; PhoneVerifier limits how many codes can be requested.
+        Route::post('me/phone', [PhoneController::class, 'store'])->middleware('throttle:20,1');
+        Route::post('me/phone/confirm', [PhoneController::class, 'confirm'])->middleware('throttle:20,1');
+        Route::delete('me/phone', [PhoneController::class, 'destroy']);
         Route::delete('me/intended-plan', [MeController::class, 'forgetIntendedPlan']);
 
         Route::apiResource('workspaces', WorkspaceController::class);
