@@ -15,9 +15,9 @@ class PlanLineupTest extends TestCase
     /** A fresh catalog (CatalogSeeder), matching production's prices: code => [requests, domains, log days, replicas, bdt month ৳, bdt year ৳, usd month ¢, usd year ¢, sort] */
     private const LINEUP = [
         'free' => [15_000, 1, 0, 1, null, null, 0, 0, 1],
-        'pro' => [500_000, 1, 3, 1, 389, 3_890, 900, 9_000, 2],
-        'plus' => [1_500_000, 3, 7, 1, 589, 5_890, 1_900, 19_000, 3],
-        'business' => [5_000_000, 5, 30, 2, 999, 9_990, 4_900, 49_000, 4],
+        'pro' => [500_000, 1, 3, 1, 899, 8_990, 900, 9_000, 2],
+        'plus' => [1_500_000, 3, 7, 1, 1_499, 14_990, 1_900, 19_000, 3],
+        'business' => [5_000_000, 5, 30, 2, 4_499, 44_990, 4_900, 49_000, 4],
     ];
 
     /** What the 2026-12-14 migration writes over an existing catalog (Free is left as the seeder made it). */

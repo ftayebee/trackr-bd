@@ -39,7 +39,7 @@ describe('homepage prices', () => {
       const poisha = seededBdt(p.code)
       expect(p.bdtMonth * 100, `${p.code} month`).toBe(poisha?.month ?? 0)
     }
-    expect(PLANS.map(p => p.bdtMonth)).toEqual([0, 389, 589, 999])
+    expect(PLANS.map(p => p.bdtMonth)).toEqual([0, 899, 1499, 4499])
   })
 
   it('match the seeder\'s limits: requests, custom domains, log days', () => {
@@ -54,7 +54,7 @@ describe('homepage prices', () => {
 
   it('mark only Plus as most popular, and start Enterprise at ৳13,999 for 20M+', () => {
     expect(PLANS.filter(p => p.featured).map(p => p.code)).toEqual(['plus'])
-    expect(ENTERPRISE).toEqual({ fromBdt: 1_399, requests: 20_000_000 })
+    expect(ENTERPRISE).toEqual({ fromBdt: 13_999, requests: 20_000_000 })
   })
 
   it.each(LOCALES)('%s no longer says prices come at launch', (locale) => {

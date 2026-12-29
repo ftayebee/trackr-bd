@@ -6,21 +6,21 @@ const plan = (code: string) => PLANS.find(p => p.code === code)!
 
 describe('homepage price for the chosen currency and billing period', () => {
   it('shows taka by the month', () => {
-    expect(shownPrice(plan('pro'), 'BDT', 'month')).toEqual({ perMonth: '৳389', billed: null, months: 1, per1k: '৳0.78' })
-    expect(shownPrice(plan('business'), 'BDT', 'month')).toEqual({ perMonth: '৳999', billed: null, months: 1, per1k: '৳0.20' })
+    expect(shownPrice(plan('pro'), 'BDT', 'month')).toEqual({ perMonth: '৳899', billed: null, months: 1, per1k: '৳1.80' })
+    expect(shownPrice(plan('business'), 'BDT', 'month')).toEqual({ perMonth: '৳4,499', billed: null, months: 1, per1k: '৳0.90' })
   })
 
   it('shows a longer taka period as a month, with the total: monthly × months less the period discount', () => {
-    expect(shownPrice(plan('pro'), 'BDT', 'quarter')).toEqual({ perMonth: '৳370', billed: '৳1,109', months: 3, per1k: '৳0.74' })
-    expect(shownPrice(plan('pro'), 'BDT', 'half')).toEqual({ perMonth: '৳350', billed: '৳2,101', months: 6, per1k: '৳0.70' })
-    expect(shownPrice(plan('pro'), 'BDT', 'year')).toEqual({ perMonth: '৳323', billed: '৳3,874', months: 12, per1k: '৳0.65' })
-    expect(shownPrice(plan('plus'), 'BDT', 'year')).toEqual({ perMonth: '৳489', billed: '৳5,866', months: 12, per1k: '৳0.33' })
-    expect(shownPrice(plan('business'), 'BDT', 'year')).toEqual({ perMonth: '৳829', billed: '৳9,950', months: 12, per1k: '৳0.17' })
+    expect(shownPrice(plan('pro'), 'BDT', 'quarter')).toEqual({ perMonth: '৳854', billed: '৳2,562', months: 3, per1k: '৳1.71' })
+    expect(shownPrice(plan('pro'), 'BDT', 'half')).toEqual({ perMonth: '৳809', billed: '৳4,855', months: 6, per1k: '৳1.62' })
+    expect(shownPrice(plan('pro'), 'BDT', 'year')).toEqual({ perMonth: '৳746', billed: '৳8,954', months: 12, per1k: '৳1.49' })
+    expect(shownPrice(plan('plus'), 'BDT', 'year')).toEqual({ perMonth: '৳1,244', billed: '৳14,930', months: 12, per1k: '৳0.83' })
+    expect(shownPrice(plan('business'), 'BDT', 'year')).toEqual({ perMonth: '৳3,734', billed: '৳44,810', months: 12, per1k: '৳0.75' })
   })
 
   it('uses the discounts the admin set', () => {
     const periods = DEFAULT_PERIODS.map(p => (p.interval === 'year' ? { ...p, discount: 20 } : p))
-    expect(shownPrice(plan('pro'), 'BDT', 'year', undefined, periods).billed).toBe('৳3,734')
+    expect(shownPrice(plan('pro'), 'BDT', 'year', undefined, periods).billed).toBe('৳8,630')
   })
 
   it('shows dollars, with cents only when needed', () => {
@@ -44,7 +44,7 @@ describe('homepage price for the chosen currency and billing period', () => {
 
   it('keeps the list price where the API has none', () => {
     const catalog = { pro: { bdt: { month: null, year: null }, usd: { month: null, year: null } } }
-    expect(shownPrice(plan('pro'), 'BDT', 'month', catalog).perMonth).toBe('৳389')
+    expect(shownPrice(plan('pro'), 'BDT', 'month', catalog).perMonth).toBe('৳899')
     expect(shownPrice(plan('pro'), 'USD', 'year', catalog).billed).toBe('$90')
   })
 })
