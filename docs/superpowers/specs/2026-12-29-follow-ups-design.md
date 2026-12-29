@@ -68,3 +68,16 @@ Marketain's brief (29 Dec 2026) asks for six additions to trackr.bd so that n8n 
 - **Data stopped:** needs at least 50 requests in the 7 days before the last one; skipped when the container is paused or disabled, the workspace is blocked or suspended, or one of its domains is failing.
 - **Previews:** every follow-up, in both languages, is listed on `/dev/mail`.
 - **Dry run:** `followups:run --dry-run` prints what would be sent and sends nothing.
+
+## Changes after the branch review
+
+- **Test mode:** a test copy shows the unsubscribe line but its link carries no token and it has no one-click header, so it cannot unsubscribe the real customer.
+- **Failed sends:** an email that fails every retry, or any delivery that throws, gives its send-log row back; the next hourly run sends it again while it is still due. One failing rule or delivery does not stop the rest of the run.
+- **SMS retries:** the idempotency key is a hash of user, message, scope and test flag, so a retry carries the same key.
+- **Phone codes:** at most `SMS_DAILY_CODE_LIMIT` codes a day for everyone together (default 300). Past it no code is sent and admins get the "Daily limit of SMS codes reached" alert once that day.
+- **Quiet hours:** SMS other than the domain alert are sent between 09:00 and 21:00 Bangladesh time; one that falls outside waits for the next run inside those hours.
+- **Domain disconnected:** at most one alert per domain per day.
+- **Data stopped:** also skipped when fewer than 24 of the last 48 hours have any counted request on the whole platform (our own counting was down), and when one of the container's domains is not routed (`over_limit`).
+- **Payment due:** taka gateways only (the ones invoiced by the app). Paddle and Stripe are not covered.
+- **No SMS key in production:** sends fail and the user is told the code could not be sent; nothing is written to the log.
+- **Urgent alert:** the domain-disconnected email has no unsubscribe line or header.
