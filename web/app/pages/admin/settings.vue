@@ -9,6 +9,7 @@ interface Secret { set: boolean, hint: string }
 interface SettingsData {
   company: { legal_name: string, address: string, tax_id: string, support_email: string, logo_url: string, whatsapp: string }
   signup: { open: boolean, require_verification: boolean, allowed_domains: string[] }
+  followups: { enabled: boolean, test_mode: boolean, test_email: string, test_phone: string }
   defaults: { region: string, plan: string }
   limits: { warn_percent: number, warn2_percent: number, block_percent: number, grace_days: number }
   maintenance: { enabled: boolean, message: string }
@@ -174,6 +175,26 @@ const err = (k: string) => errors.value[k]
           <textarea id="s-domains" v-model="domainsText" rows="3" class="input mono mt-1.5 w-full text-xs" placeholder="acme.com" />
         </UiField>
         <button class="btn-ghost mt-4" :disabled="saving === 'signup'" @click="saveSignup">Save sign-up</button>
+      </section>
+
+      <section class="card p-6" data-testid="followup-settings">
+        <h2 class="font-display text-lg font-semibold">Follow-ups</h2>
+        <p class="mt-1 text-sm text-muted">Reminder emails and SMS: unconfirmed email, no container, unfinished setup, disconnected domain, data stopped, payment due, limit reached. Checked every hour; each message goes once.</p>
+        <label class="mt-4 flex items-center gap-3 text-sm">
+          <input v-model="data.followups.enabled" type="checkbox" class="h-4 w-4 accent-[var(--color-signal)]">
+          Send follow-ups
+        </label>
+        <label class="mt-4 flex items-center gap-3 text-sm">
+          <input v-model="data.followups.test_mode" type="checkbox" class="h-4 w-4 accent-[var(--color-signal)]">
+          Test mode
+        </label>
+        <p class="mt-1 text-xs text-faint">In test mode nothing reaches customers: every email goes to the test address and every SMS to the test number. With no test address or number, nothing is sent.</p>
+        <p v-if="data.followups.enabled && !data.followups.test_mode" class="mt-3 rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">Live: after saving, customers receive these messages.</p>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <UiField id="f-email" label="Test email address" :error="err('followups.test_email')"><input id="f-email" v-model="data.followups.test_email" type="email" class="input mt-1.5 w-full"></UiField>
+          <UiField id="f-phone" label="Test mobile number" hint="As +8801XXXXXXXXX." :error="err('followups.test_phone')"><input id="f-phone" v-model="data.followups.test_phone" type="tel" class="input mono mt-1.5 w-full" placeholder="+8801712345678"></UiField>
+        </div>
+        <button class="btn-ghost mt-4" :disabled="saving === 'followups'" @click="save('followups', { followups: data.followups })">Save follow-ups</button>
       </section>
 
       <section class="card p-6">

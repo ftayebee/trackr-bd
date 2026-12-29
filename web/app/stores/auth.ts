@@ -58,7 +58,12 @@ export const useAuth = defineStore('auth', {
       await this.fetchMe()
     },
 
-    async register(body: { name: string, email: string, password: string, password_confirmation: string, plan?: string, interval?: string, currency?: string }) {
+    async register(body: {
+      name: string, email: string, password: string, password_confirmation: string
+      plan?: string, interval?: string, currency?: string
+      /** Optional mobile number (a code is texted to confirm it) and the two consent boxes. */
+      phone?: string | null, marketing_opt_in?: boolean, sms_opt_in?: boolean
+    }) {
       await ensureCsrf(true)
       await api('/auth/register', { method: 'POST', body })
       await ensureCsrf(true)

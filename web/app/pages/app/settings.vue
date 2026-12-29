@@ -121,6 +121,8 @@ const showCodes = () => withConfirmedPassword(async () => {
       </form>
     </section>
 
+    <AppMessagePreferences />
+
     <section id="two-factor" class="card mt-6 p-6" :class="adminNeeds2fa ? 'ring-1 ring-warn/40' : ''">
       <p v-if="adminNeeds2fa" class="mb-4 rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
         The admin area needs two-factor sign-in. Set it up here, then open the admin again.

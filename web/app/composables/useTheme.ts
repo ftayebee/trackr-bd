@@ -6,7 +6,7 @@
 export type ThemeChoice = 'system' | 'light' | 'dark'
 
 export const THEME_KEY = 'trackr-theme'
-const CONSOLE_PREFIXES = ['/app', '/admin', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/two-factor', '/invitations']
+const CONSOLE_PREFIXES = ['/app', '/admin', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/two-factor', '/invitations', '/unsubscribe']
 
 export function isConsolePath(path: string): boolean {
   return CONSOLE_PREFIXES.some(p => path === p || path.startsWith(`${p}/`))

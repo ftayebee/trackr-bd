@@ -18,6 +18,15 @@ export interface User {
   is_admin: boolean
   /** The paid plan picked on the pricing table before sign-up, until a container is on a paid plan. */
   intended_plan: import('~/utils/plan-intent').PlanIntent | null
+  /** Language of reminder emails and SMS: Bangla unless the user chose English. */
+  locale: 'bn' | 'en'
+  /** The confirmed mobile number (+8801XXXXXXXXX), and one still waiting for its SMS code. */
+  phone: string | null
+  phone_pending: string | null
+  sms_opt_in: boolean
+  marketing_opt_in: boolean
+  /** Opted out of reminder emails. Urgent service emails are still sent. */
+  unsubscribed: boolean
 }
 
 export interface Workspace {

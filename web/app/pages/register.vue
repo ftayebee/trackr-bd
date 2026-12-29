@@ -2,6 +2,7 @@
 import { normalizeSite } from '~/utils/landing/site'
 import { catalogFromApi, type ApiPlan, type CatalogPrices } from '~/data/landing/plans'
 import type { Container } from '~/utils/types'
+import { normalizePhone } from '~/utils/phone'
 import { afterSignupPath, firstContainerName, intentFromQuery, intentSummary, offeredIntent, payPath } from '~/utils/plan-intent'
 
 definePageMeta({ layout: 'auth', middleware: 'guest' })
@@ -9,7 +10,11 @@ useSeoMeta({ title: 'Create account · Trackr' })
 
 const auth = useAuth()
 const route = useRoute()
-const form = reactive({ name: '', email: (route.query.email as string) ?? '', password: '', password_confirmation: '' })
+const form = reactive({
+  name: '', email: (route.query.email as string) ?? '', password: '', password_confirmation: '',
+  phone: '', marketing_opt_in: false, sms_opt_in: false,
+})
+const toast = useToast()
 const errors = ref<Record<string, string[]>>({})
 const busy = ref(false)
 const rawSite = typeof route.query.site === 'string' ? route.query.site : ''
@@ -35,10 +40,17 @@ const chosen = computed(() => {
 const closed = computed(() => platform.info.value?.signup_open === false)
 
 async function submit() {
-  busy.value = true
   errors.value = {}
+  // The mobile number is optional, but a mistyped one is caught before the account exists.
+  const phone = form.phone.trim() ? normalizePhone(form.phone) : null
+  if (form.phone.trim() && !phone) {
+    errors.value = { phone: ['Enter a Bangladeshi mobile number, like 01712345678.'] }
+    return
+  }
+  busy.value = true
   try {
-    await auth.register({ ...form, ...(intent ?? {}) })
+    await auth.register({ ...form, phone, ...(intent ?? {}) })
+    if (auth.user?.phone_pending) toast.info('We sent a code to your mobile. Enter it under Messages on your Account page.')
     const redirect = route.query.redirect as string | undefined
     // Chose a paid plan: make their first container, then open payment on Billing. Someone who still has to
     // verify their email does that first, so they land in the dashboard, which says so.
@@ -81,6 +93,19 @@ async function submit() {
       <UiField id="password_confirmation" label="Confirm password">
         <input id="password_confirmation" v-model="form.password_confirmation" type="password" class="input" autocomplete="new-password" required>
       </UiField>
+      <UiField id="phone" label="Mobile number" :error="errors.phone" hint="Optional. Bangladeshi mobile, e.g. 01712345678.">
+        <input id="phone" v-model="form.phone" type="tel" inputmode="tel" class="input" autocomplete="tel" placeholder="01712345678">
+      </UiField>
+      <div class="space-y-3">
+        <label class="flex items-start gap-3 text-sm">
+          <input v-model="form.marketing_opt_in" type="checkbox" class="mt-0.5 h-4 w-4 accent-[var(--color-signal)]" data-testid="marketing-opt-in">
+          <span>Email me offers and new features<span class="block text-xs text-faint" lang="bn">অফার ও নতুন ফিচারের খবর ইমেইলে পেতে চাই</span></span>
+        </label>
+        <label class="flex items-start gap-3 text-sm">
+          <input v-model="form.sms_opt_in" type="checkbox" class="mt-0.5 h-4 w-4 accent-[var(--color-signal)]" data-testid="sms-opt-in">
+          <span>Send me SMS about urgent issues<span class="block text-xs text-faint" lang="bn">জরুরি বিষয়ে SMS পেতে চাই</span></span>
+        </label>
+      </div>
       <button class="btn-primary w-full" :disabled="busy">
         <UiSpinner v-if="busy" /> Create account
       </button>
