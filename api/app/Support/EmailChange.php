@@ -20,7 +20,8 @@ class EmailChange
         }
 
         $required = (bool) Settings::get('signup.require_verification');
-        $user->forceFill(['email' => $newEmail] + ($required ? ['email_verified_at' => null] : []))->save();
+        // A bounce belongs to the old address: the new one starts clean.
+        $user->forceFill(['email' => $newEmail, 'email_bounced_at' => null] + ($required ? ['email_verified_at' => null] : []))->save();
 
         Notification::route('mail', $old)->notify(new SecurityAlert('email_changed', $newEmail));
         if ($required) {

@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\MemberController;
 use App\Http\Controllers\Api\PlanRequestController;
 use App\Http\Controllers\Api\PlatformController;
 use App\Http\Controllers\Api\PluginController;
+use App\Http\Controllers\Api\PreferencesController;
 use App\Http\Controllers\Api\RequestLogController;
 use App\Http\Controllers\Api\UsageController;
 use App\Http\Controllers\Api\WorkspaceController;
@@ -31,8 +32,9 @@ Route::prefix('v1')->group(function () {
     Route::get('plugin/container', [PluginController::class, 'container'])->middleware(['throttle:60,1', 'container_key']);
     Route::get('plugin/update', [PluginController::class, 'update'])->middleware('throttle:60,1');
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'seen'])->group(function () {
         Route::get('me', MeController::class);
+        Route::patch('me/preferences', [PreferencesController::class, 'update'])->middleware('throttle:30,1');
         Route::delete('me/intended-plan', [MeController::class, 'forgetIntendedPlan']);
 
         Route::apiResource('workspaces', WorkspaceController::class);

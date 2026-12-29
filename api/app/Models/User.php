@@ -37,6 +37,12 @@ class User extends Authenticatable implements MustVerifyEmail
             'is_admin' => 'boolean',
             'disabled_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'last_seen_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
+            'sms_opt_in_at' => 'datetime',
+            'marketing_opt_in_at' => 'datetime',
+            'unsubscribed_at' => 'datetime',
+            'email_bounced_at' => 'datetime',
         ];
     }
 
@@ -122,6 +128,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function sendEmailVerificationNotification(): void
     {
         $this->notify(new VerifyEmailNotification);
+    }
+
+    /** The language follow-up emails and SMS are written in: Bangla unless the user chose English. */
+    public function followUpLocale(): string
+    {
+        return $this->locale === 'en' ? 'en' : 'bn';
+    }
+
+    /** SMS goes only to a number the user confirmed, and only if they ticked the SMS box. */
+    public function canReceiveSms(): bool
+    {
+        return $this->phone !== null && $this->sms_opt_in_at !== null;
     }
 
     public function hasTwoFactorEnabled(): bool

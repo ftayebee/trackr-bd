@@ -22,6 +22,11 @@ class UserResource extends JsonResource
             'current_workspace_id' => $this->current_workspace_id,
             'is_admin' => $this->is_admin,
             'intended_plan' => $this->pendingPlanIntent(),
+            'locale' => $this->followUpLocale(),
+            'phone' => $this->phone,
+            'sms_opt_in' => $this->sms_opt_in_at !== null,
+            'marketing_opt_in' => $this->marketing_opt_in_at !== null,
+            'unsubscribed' => $this->unsubscribed_at !== null,
             'created_at' => $this->created_at,
         ];
     }

@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureWorkspaceNotSuspended;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\RedirectIfAuthenticated;
+use App\Http\Middleware\TrackLastSeen;
 use App\Http\Middleware\ValidateRelativeSignature;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -48,6 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'signed' => ValidateRelativeSignature::class,
             'container_key' => ContainerApiKey::class,
             'guest' => RedirectIfAuthenticated::class,
+            'seen' => TrackLastSeen::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
