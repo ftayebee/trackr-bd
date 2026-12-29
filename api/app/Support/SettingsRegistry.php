@@ -53,6 +53,13 @@ class SettingsRegistry
             'followups.test_mode' => ['type' => 'bool', 'default' => true, 'rules' => ['boolean']],
             'followups.test_email' => $string(['email']),
             'followups.test_phone' => $string(['regex:'.PhoneNumber::PATTERN]) + ['message' => 'Enter a Bangladeshi mobile number as +8801XXXXXXXXX.'],
+            // Resend sends the follow-up emails and reports bounces to /resend/webhook; without its key they go
+            // through the normal mailer. SMSFlow BD sends phone codes and follow-up SMS.
+            'followups.resend_api_key' => [...$string(), 'secret' => true],
+            'followups.resend_webhook_secret' => [...$string(), 'secret' => true],
+            'followups.sms_api_key' => [...$string(), 'secret' => true],
+            // The most phone-confirmation codes sent in a day, to everyone together. Past it, no code is sent.
+            'followups.sms_daily_codes' => ['type' => 'int', 'default' => 300, 'rules' => ['integer', 'between:1,100000']],
 
             'mail.host' => $string(),
             'mail.port' => ['type' => 'int', 'default' => 587, 'rules' => ['integer', 'between:1,65535']],

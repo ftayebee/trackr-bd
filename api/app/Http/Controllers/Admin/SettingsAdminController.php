@@ -69,6 +69,8 @@ class SettingsAdminController extends Controller
     private function response()
     {
         $data = Settings::forAdmin();
+        // Read-only: the address to give Resend when adding the webhook whose secret is saved here.
+        $data['followups']['webhook_url'] = route('resend.webhook');
         foreach (self::$sections as $name => $section) {
             $data[$name] = $section();
         }

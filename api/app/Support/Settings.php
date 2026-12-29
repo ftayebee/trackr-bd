@@ -90,7 +90,7 @@ class Settings
         if ($changed && $by) {
             AdminAudit::record('settings.updated', null, null, ['keys' => $changed]);
         }
-        if (array_filter($changed, fn ($k) => str_starts_with($k, 'mail.') || str_starts_with($k, 'payments.'))) {
+        if (array_filter($changed, fn ($k) => str_starts_with($k, 'mail.') || str_starts_with($k, 'payments.') || str_starts_with($k, 'followups.'))) {
             self::applyRuntimeConfig();
         }
 
@@ -106,7 +106,7 @@ class Settings
     }
 
     /**
-     * Put settings that override .env into effect: SMTP, and payment gateway keys. Runs at app start, after
+     * Put settings that live in the admin panel into effect: SMTP, the follow-up mailer, and payment gateway keys. Runs at app start, after
      * saving, and before each queued job (a long-running worker picks up changes made since it started).
      */
     public static function applyRuntimeConfig(): void
@@ -169,6 +169,11 @@ class Settings
                 config(['mail.from.address' => $from, 'mail.from.name' => self::get('mail.from_name') ?: config('app.name')]);
             }
         }
+        // Follow-up emails go through Resend's SMTP service when its API key is saved, so its webhook can
+        // report bounces and complaints. Without a key the mailer has no host and they use the default mailer.
+        $resend = self::get('followups.resend_api_key');
+        config(['mail.mailers.followups.host' => $resend !== '' ? 'smtp.resend.com' : null, 'mail.mailers.followups.password' => $resend ?: null]);
+
         app()->forgetInstance('mail.manager');
         app()->forgetInstance('mailer');
     }

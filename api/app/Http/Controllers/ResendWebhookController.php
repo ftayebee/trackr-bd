@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -47,7 +48,7 @@ class ResendWebhookController extends Controller
 
     private function signedByResend(Request $request, string $body): bool
     {
-        $secret = (string) config('services.resend.webhook_secret');
+        $secret = Settings::get('followups.resend_webhook_secret');
         $id = (string) $request->header('svix-id');
         $timestamp = (string) $request->header('svix-timestamp');
         $signatures = (string) $request->header('svix-signature');

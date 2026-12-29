@@ -3,6 +3,7 @@
 namespace Tests\Feature\FollowUps;
 
 use App\Models\User;
+use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -14,7 +15,7 @@ class ResendWebhookTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.resend.webhook_secret' => self::SECRET]);
+        Settings::put('followups.resend_webhook_secret', self::SECRET);
     }
 
     private function rahim(): User
@@ -143,7 +144,7 @@ class ResendWebhookTest extends TestCase
     public function test_without_a_secret_everything_is_refused(): void
     {
         $user = $this->rahim();
-        config(['services.resend.webhook_secret' => null]);
+        Settings::put('followups.resend_webhook_secret', '');
 
         $this->signed($this->bounce('rahim@example.com'))->assertUnauthorized();
 

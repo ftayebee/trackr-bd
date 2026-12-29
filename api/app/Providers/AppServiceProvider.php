@@ -65,9 +65,10 @@ class AppServiceProvider extends ServiceProvider
             ? new RedisGatewayCerts(config('platform.gateway.connection'))
             : new InMemoryGatewayCerts);
 
-        // Without a key: development writes the SMS to the log; production says it could not be sent.
+        // The key is saved in Admin → Settings. Without one: development writes the SMS to the log; production
+        // says it could not be sent.
         $this->app->bind(SmsSender::class, fn ($app) => match (true) {
-            (bool) config('services.smsflow.key') => new SmsFlowSender(config('services.smsflow.key'), config('services.smsflow.url')),
+            Settings::get('followups.sms_api_key') !== '' => new SmsFlowSender(Settings::get('followups.sms_api_key'), config('services.smsflow.url')),
             $app->isProduction() => new UnconfiguredSmsSender,
             default => new LogSmsSender,
         });

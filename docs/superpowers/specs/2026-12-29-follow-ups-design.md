@@ -52,16 +52,16 @@ Marketain's brief (29 Dec 2026) asks for six additions to trackr.bd so that n8n 
 - Follow-ups are sent through Resend; existing emails stay on the current mail server.
 - Payment due and Limit reached add SMS only.
 - Offers: consent is stored, nothing is sent.
-- Work happens on a branch; keys arrive through the server's env file.
+- Work happens on a branch; keys were first planned for the server's env file; since 29 Dec 2026 they are saved in Admin → Settings → Follow-ups (see the last section).
 
 ## Left to the builder (my calls)
 - **Who gets follow-ups:** the owner of each workspace (`workspaces.owner_id`), skipping admins, disabled users and deleted workspaces. A user who owns several workspaces is treated per workspace for container, domain, billing and usage messages, and once for account messages.
 - **Late steps are skipped.** A step is sent only within 48 hours of the moment it became due, so switching the system on never mails the backlog.
 - **Send log:** table `followup_sends` (user, message key, scope such as the container or domain, channel, test flag, sent time), unique per user + key + scope + channel + test flag.
 - **Stops:** email follow-ups stop for unsubscribed or bounced users, except Domain disconnected, which ignores unsubscribe. SMS always needs a confirmed number and the SMS box ticked.
-- **Resend without a new package:** a second mailer named `followups` uses Resend's SMTP service, configured by `FOLLOWUP_MAIL_*` env values; with none set it falls back to the default mailer. The webhook verifies Resend's Svix signature with `RESEND_WEBHOOK_SECRET`.
+- **Resend without a new package:** a second mailer named `followups` uses Resend's SMTP service, configured from the Resend API key saved in the admin panel; with none saved it falls back to the default mailer. The webhook verifies Resend's Svix signature with the signing secret saved in the admin panel.
 - **Emails** use the existing Trackr layout, carry the unsubscribe link, and set `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
-- **SMS** goes through SMSFlow BD's send API with `SMSFLOW_API_KEY`; with no key the message is logged instead of sent.
+- **SMS** goes through SMSFlow BD's send API with the key saved in the admin panel; with no key the message is logged instead of sent.
 - **Phone numbers:** Bangladeshi mobiles only, stored as `+8801XXXXXXXXX`. Codes last 10 minutes and allow 5 tries. Limits: 1 code a minute and 5 a day per user, 3 a day per number, 10 a day per IP.
 - **Last dashboard open:** `users.last_seen_at`, written at most every 5 minutes by a middleware on the signed-in API routes.
 - **DNS recheck:** a check fails when at least one resolver answered and none saw the right record. No answer at all, or a Cloudflare-proxied answer, changes nothing. The domain's status stays `active`.
@@ -74,10 +74,21 @@ Marketain's brief (29 Dec 2026) asks for six additions to trackr.bd so that n8n 
 - **Test mode:** a test copy shows the unsubscribe line but its link carries no token and it has no one-click header, so it cannot unsubscribe the real customer.
 - **Failed sends:** an email that fails every retry, or any delivery that throws, gives its send-log row back; the next hourly run sends it again while it is still due. One failing rule or delivery does not stop the rest of the run.
 - **SMS retries:** the idempotency key is a hash of user, message, scope and test flag, so a retry carries the same key.
-- **Phone codes:** at most `SMS_DAILY_CODE_LIMIT` codes a day for everyone together (default 300). Past it no code is sent and admins get the "Daily limit of SMS codes reached" alert once that day.
+- **Phone codes:** at most a set number of codes a day for everyone together (default 300). Past it no code is sent and admins get the "Daily limit of SMS codes reached" alert once that day.
 - **Quiet hours:** SMS other than the domain alert are sent between 09:00 and 21:00 Bangladesh time; one that falls outside waits for the next run inside those hours.
 - **Domain disconnected:** at most one alert per domain per day.
 - **Data stopped:** also skipped when fewer than 24 of the last 48 hours have any counted request on the whole platform (our own counting was down), and when one of the container's domains is not routed (`over_limit`).
 - **Payment due:** taka gateways only (the ones invoiced by the app). Paddle and Stripe are not covered.
 - **No SMS key in production:** sends fail and the user is told the code could not be sent; nothing is written to the log.
 - **Urgent alert:** the domain-disconnected email has no unsubscribe line or header.
+
+## Keys in the admin panel
+
+The owner asked for nothing to be set up through the env file. Four settings on the Follow-ups card of Admin → Settings replace the env values:
+
+- **Resend API key** (`followups.resend_api_key`): follow-up emails go through `smtp.resend.com` with it. Empty means the normal mailer.
+- **Resend webhook signing secret** (`followups.resend_webhook_secret`): empty means every webhook call is refused.
+- **SMSFlow BD API key** (`followups.sms_api_key`): empty means no SMS (production fails the send, development logs it).
+- **Phone codes per day** (`followups.sms_daily_codes`, default 300).
+
+The three keys are encrypted at rest and never returned; the card shows only that one is saved and its last four characters, and has a remove button for each. The card also shows the webhook address to enter in Resend. The env file is no longer read for any of these.

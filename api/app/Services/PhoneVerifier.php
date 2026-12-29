@@ -7,6 +7,7 @@ use App\Services\Sms\SmsFailed;
 use App\Services\Sms\SmsSender;
 use App\Support\PhoneNumber;
 use App\Support\PlatformEvents;
+use App\Support\Settings;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +55,7 @@ class PhoneVerifier
             "phone-code:user-day:{$user->id}" => [5, self::DAY],
             "phone-code:number:{$number}" => [3, self::DAY],
             // Every sign-up is a new user and attackers have many addresses: this bounds what all of them can cost.
-            self::ALL => [max(1, (int) config('services.smsflow.daily_codes')), self::DAY],
+            self::ALL => [max(1, Settings::get('followups.sms_daily_codes')), self::DAY],
         ] + ($ip ? ["phone-code:ip:{$ip}" => [10, self::DAY]] : []);
         foreach ($limits as $key => [$max]) {
             if (RateLimiter::tooManyAttempts($key, $max)) {

@@ -9,7 +9,10 @@ interface Secret { set: boolean, hint: string }
 interface SettingsData {
   company: { legal_name: string, address: string, tax_id: string, support_email: string, logo_url: string, whatsapp: string }
   signup: { open: boolean, require_verification: boolean, allowed_domains: string[] }
-  followups: { enabled: boolean, test_mode: boolean, test_email: string, test_phone: string }
+  followups: {
+    enabled: boolean, test_mode: boolean, test_email: string, test_phone: string
+    resend_api_key: Secret, resend_webhook_secret: Secret, sms_api_key: Secret, sms_daily_codes: number, webhook_url: string
+  }
   defaults: { region: string, plan: string }
   limits: { warn_percent: number, warn2_percent: number, block_percent: number, grace_days: number }
   maintenance: { enabled: boolean, message: string }
@@ -44,6 +47,10 @@ const regions = ref<Region[]>([])
 const plans = ref<Plan[]>([])
 const domainsText = ref('')
 const mailPassword = ref('')
+const FOLLOWUP_KEYS = ['resend_api_key', 'resend_webhook_secret', 'sms_api_key'] as const
+type FollowUpKey = typeof FOLLOWUP_KEYS[number]
+/** What is typed into the three key boxes; never filled from the server, which only says whether a key is saved. */
+const followUpKeys = ref<Record<FollowUpKey, string>>({ resend_api_key: '', resend_webhook_secret: '', sms_api_key: '' })
 const testTo = ref('')
 const platform = usePlatform()
 
@@ -51,6 +58,7 @@ function set(d: SettingsData) {
   data.value = d
   domainsText.value = d.signup.allowed_domains.join('\n')
   mailPassword.value = ''
+  followUpKeys.value = { resend_api_key: '', resend_webhook_secret: '', sms_api_key: '' }
 }
 onMounted(async () => {
   const [s, r, p] = await Promise.all([
@@ -109,6 +117,16 @@ function saveTracking() {
     meta_pixel_id: clean(t.meta_pixel_id),
     google_ads_id: clean(t.google_ads_id).toUpperCase(),
   } })
+}
+function saveFollowUps() {
+  const f = data.value!.followups
+  // An empty key box keeps the saved key.
+  const keys = Object.fromEntries(FOLLOWUP_KEYS.map(k => [k, followUpKeys.value[k].trim() || null]))
+  save('followups', { followups: { enabled: f.enabled, test_mode: f.test_mode, test_email: f.test_email, test_phone: f.test_phone, sms_daily_codes: f.sms_daily_codes, ...keys } })
+}
+function keyHint(k: FollowUpKey, unset: string) {
+  const s = data.value!.followups[k]
+  return s.set ? `Saved (ends in ${s.hint}). Leave empty to keep it.` : unset
 }
 function saveMail() {
   const { password: _p, ...mail } = data.value!.mail
@@ -194,7 +212,29 @@ const err = (k: string) => errors.value[k]
           <UiField id="f-email" label="Test email address" :error="err('followups.test_email')"><input id="f-email" v-model="data.followups.test_email" type="email" class="input mt-1.5 w-full"></UiField>
           <UiField id="f-phone" label="Test mobile number" hint="As +8801XXXXXXXXX." :error="err('followups.test_phone')"><input id="f-phone" v-model="data.followups.test_phone" type="tel" class="input mono mt-1.5 w-full" placeholder="+8801712345678"></UiField>
         </div>
-        <button class="btn-ghost mt-4" :disabled="saving === 'followups'" @click="save('followups', { followups: data.followups })">Save follow-ups</button>
+        <h3 class="mt-6 text-sm font-semibold">Sending</h3>
+        <p class="mt-1 text-xs text-faint">The keys are stored encrypted and are never shown again after saving.</p>
+        <div class="mt-3 grid gap-4 sm:grid-cols-2">
+          <UiField id="f-resend" label="Resend API key" :hint="keyHint('resend_api_key', 'Not set: follow-up emails go through the normal email server below.')" :error="err('followups.resend_api_key')">
+            <input id="f-resend" v-model="followUpKeys.resend_api_key" type="password" class="input mono mt-1.5 w-full" autocomplete="new-password" placeholder="re_…">
+          </UiField>
+          <UiField id="f-resend-secret" label="Resend webhook signing secret" :hint="keyHint('resend_webhook_secret', 'Not set: bounces and spam complaints are not recorded.')" :error="err('followups.resend_webhook_secret')">
+            <input id="f-resend-secret" v-model="followUpKeys.resend_webhook_secret" type="password" class="input mono mt-1.5 w-full" autocomplete="new-password" placeholder="whsec_…">
+          </UiField>
+          <UiField id="f-sms" label="SMSFlow BD API key" :hint="keyHint('sms_api_key', 'Not set: no SMS is sent, and phone numbers cannot be confirmed.')" :error="err('followups.sms_api_key')">
+            <input id="f-sms" v-model="followUpKeys.sms_api_key" type="password" class="input mono mt-1.5 w-full" autocomplete="new-password">
+          </UiField>
+          <UiField id="f-codes" label="Phone codes per day, all users together" hint="Past this number no more codes are sent that day, and admins are alerted." :error="err('followups.sms_daily_codes')">
+            <input id="f-codes" v-model.number="data.followups.sms_daily_codes" type="number" min="1" max="100000" class="input mt-1.5 w-full">
+          </UiField>
+        </div>
+        <p class="mt-3 text-xs text-faint">In Resend, add a webhook to <span class="mono select-all text-fg" data-testid="resend-webhook-url">{{ data.followups.webhook_url }}</span> for the events <span class="mono">email.bounced</span> and <span class="mono">email.complained</span>, then paste its signing secret above.</p>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <button class="btn-ghost" :disabled="saving === 'followups'" @click="saveFollowUps">Save follow-ups</button>
+          <button v-if="data.followups.resend_api_key.set" class="btn-ghost text-bad" :disabled="saving === 'followups'" @click="save('followups', { followups: { resend_api_key: { clear: true } } })">Remove Resend key</button>
+          <button v-if="data.followups.resend_webhook_secret.set" class="btn-ghost text-bad" :disabled="saving === 'followups'" @click="save('followups', { followups: { resend_webhook_secret: { clear: true } } })">Remove webhook secret</button>
+          <button v-if="data.followups.sms_api_key.set" class="btn-ghost text-bad" :disabled="saving === 'followups'" @click="save('followups', { followups: { sms_api_key: { clear: true } } })">Remove SMS key</button>
+        </div>
       </section>
 
       <section class="card p-6">

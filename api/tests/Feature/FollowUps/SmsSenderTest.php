@@ -6,6 +6,7 @@ use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsFailed;
 use App\Services\Sms\SmsFlowSender;
 use App\Services\Sms\SmsSender;
+use App\Support\Settings;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -14,7 +15,7 @@ class SmsSenderTest extends TestCase
 {
     public function test_it_posts_the_message_with_the_key_and_idempotency_header(): void
     {
-        config(['services.smsflow.key' => 'sk_test']);
+        Settings::put('followups.sms_api_key', 'sk_test');
         Http::fake(['smsflow.bd/*' => Http::response(['ok' => true])]);
 
         $sender = app(SmsSender::class);
@@ -30,7 +31,7 @@ class SmsSenderTest extends TestCase
 
     public function test_an_error_answer_throws(): void
     {
-        config(['services.smsflow.key' => 'sk_test']);
+        Settings::put('followups.sms_api_key', 'sk_test');
         Http::fake(['smsflow.bd/*' => Http::response(['error' => 'insufficient balance'], 500)]);
 
         $this->expectException(SmsFailed::class);
@@ -40,7 +41,7 @@ class SmsSenderTest extends TestCase
 
     public function test_a_connection_error_throws(): void
     {
-        config(['services.smsflow.key' => 'sk_test']);
+        Settings::put('followups.sms_api_key', 'sk_test');
         Http::fake(['smsflow.bd/*' => Http::failedConnection()]);
 
         $this->expectException(SmsFailed::class);
@@ -50,7 +51,7 @@ class SmsSenderTest extends TestCase
 
     public function test_without_a_key_nothing_is_sent(): void
     {
-        config(['services.smsflow.key' => null]);
+        Settings::put('followups.sms_api_key', '');
         Http::fake();
 
         $sender = app(SmsSender::class);
@@ -62,7 +63,7 @@ class SmsSenderTest extends TestCase
 
     public function test_production_without_a_key_fails_instead_of_logging_codes(): void
     {
-        config(['services.smsflow.key' => null]);
+        Settings::put('followups.sms_api_key', '');
         $this->app['env'] = 'production';
         Http::fake();
 

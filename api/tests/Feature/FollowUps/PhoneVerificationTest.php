@@ -5,6 +5,7 @@ namespace Tests\Feature\FollowUps;
 use App\Models\User;
 use App\Services\PhoneVerifier;
 use App\Services\Sms\SmsSender;
+use App\Support\Settings;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\SpySms;
@@ -163,7 +164,7 @@ class PhoneVerificationTest extends TestCase
 
     public function test_the_platform_sends_only_so_many_codes_a_day(): void
     {
-        config(['services.smsflow.daily_codes' => 2]);
+        Settings::put('followups.sms_daily_codes', 2);
         $sms = new SpySms;
         $this->app->instance(SmsSender::class, $sms);
         $verifier = app(PhoneVerifier::class);

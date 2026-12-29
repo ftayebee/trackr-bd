@@ -20,16 +20,12 @@ return [
 
     'resend' => [
         'key' => env('RESEND_API_KEY'),
-        // Signing secret (whsec_...) of the webhook that reports bounces and complaints to /resend/webhook.
-        'webhook_secret' => env('RESEND_WEBHOOK_SECRET'),
     ],
 
-    // SMSFlow BD sends phone codes and follow-up SMS. Without a key, messages are written to the log instead.
+    // SMSFlow BD sends phone codes and follow-up SMS. Its API key and the daily code limit are saved in
+    // Admin → Settings (followups.sms_api_key, followups.sms_daily_codes).
     'smsflow' => [
-        'key' => env('SMSFLOW_API_KEY'),
-        'url' => env('SMSFLOW_URL', 'https://smsflow.bd/api/v1/sms/send'),
-        // The most phone-confirmation codes sent in a day, to everyone together. Past it, no code is sent.
-        'daily_codes' => (int) env('SMS_DAILY_CODE_LIMIT', 300),
+        'url' => 'https://smsflow.bd/api/v1/sms/send',
     ],
 
     'ses' => [
