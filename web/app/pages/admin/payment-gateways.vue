@@ -137,6 +137,17 @@ async function test(g: PaymentGatewayRow) {
   } finally { busy.value = null }
 }
 
+/** Paddle only: fetch its subscriptions and recent invoices now. The same job runs every night. */
+async function syncPaddle() {
+  busy.value = 'sync-paddle'
+  try {
+    const res = await api<{ message: string }>('/api/v1/admin/settings/paddle/sync', { method: 'POST' })
+    tests.value.paddle = { ok: true, message: res.message || 'Synced with Paddle.' }
+    await load()
+  } catch (e) {
+    tests.value.paddle = { ok: false, message: toApiError(e).message }
+  } finally { busy.value = null }
+}
 </script>
 
 <template>
@@ -203,6 +214,10 @@ async function test(g: PaymentGatewayRow) {
             <button class="btn-ghost h-8 px-3 text-[13px]" :disabled="busy === `test-${g.key}`" @click="test(g)">
               <svg v-if="busy === `test-${g.key}`" class="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" /></svg><svg v-else class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" /></svg>
               Test connection
+            </button>
+            <button v-if="g.key === 'paddle' && g.configured" class="btn-ghost h-8 px-3 text-[13px]" :disabled="busy === 'sync-paddle'"
+              title="Fetch subscriptions and invoices from Paddle now. This also runs every night." @click="syncPaddle">
+              {{ busy === 'sync-paddle' ? 'Syncing…' : 'Sync now' }}
             </button>
             <button class="btn-ghost ml-auto h-8 px-3 text-[13px] text-bad/80 hover:text-bad" :data-testid="`gateway-remove-${g.key}`"
               :disabled="busy === `remove-${g.key}`" @click="remove(g)">
