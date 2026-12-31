@@ -4,6 +4,7 @@ import { supportLinks } from '~/utils/support'
 import { intentFromQuery, methodForCurrency } from '~/utils/plan-intent'
 import { fitPeriod, periodLabel, periodsFor, perPeriod, type BillingPeriod } from '~/utils/billing-periods'
 import { fmtCount } from '~/utils/usage-charts'
+import { couponDiscount, couponLabel, type CouponInfo } from '~/utils/coupon'
 
 const platformInfo = usePlatform()
 onMounted(() => platformInfo.load())
@@ -30,6 +31,11 @@ const payOpen = ref(false)
 /** The plan to point out in the picker: the one chosen on the pricing table. */
 const suggested = ref<string | null>(null)
 const base = computed(() => `/api/v1/workspaces/${props.workspaceId}/plan`)
+/** A coupon code for the first payment: what the customer typed, the code the API accepted, and why one was refused. */
+const couponInput = ref('')
+const coupon = ref<CouponInfo | null>(null)
+const couponError = ref('')
+const couponBusy = ref(false)
 
 async function load() {
   try { billing.value = await api<AccountPlan>(base.value) } catch { billing.value = null }
@@ -82,6 +88,32 @@ function priceLabel(p: BillingPlanOption) {
   return planPriceLabel({ code: p.code, amount: amountFor(p), currency: currency.value, interval: interval.value, bdt: p.bdt_estimate?.[interval.value] ?? null, bdtExact: (p.bdt[interval.value] ?? null) !== null })
 }
 
+async function applyCoupon() {
+  const code = couponInput.value.trim()
+  if (!code) return
+  couponBusy.value = true
+  couponError.value = ''
+  try {
+    coupon.value = await api<CouponInfo>(`${base.value}/coupon`, { method: 'POST', body: { code } })
+    couponInput.value = coupon.value.code
+  } catch (e) {
+    coupon.value = null
+    couponError.value = message(e)
+  } finally { couponBusy.value = false }
+}
+function removeCoupon() {
+  coupon.value = null
+  couponInput.value = ''
+  couponError.value = ''
+}
+/** What the applied code takes off this plan's first payment, or null when there is no code or it does not fit the plan. */
+function couponOff(p: BillingPlanOption): number | null {
+  const amount = amountFor(p)
+  return coupon.value && !subscribed.value && p.code !== 'free' && amount !== null ? couponDiscount(coupon.value, amount, currency.value) : null
+}
+/** The applied code, but only for a plan it fits: checkout refuses a code that does not. */
+const couponFor = (p: BillingPlanOption) => (couponOff(p) !== null ? coupon.value!.code : null)
+
 function message(e: unknown) {
   const err = toApiError(e)
   return Object.values(err.errors)[0]?.[0] ?? err.message
@@ -94,12 +126,12 @@ async function choose(p: BillingPlanOption) {
     if (!subscribed.value) {
       if (method.value !== 'paddle') {
         const { redirect_url } = await api<{ redirect_url: string }>(`${base.value}/checkout`, {
-          method: 'POST', body: { plan: p.code, interval: interval.value, gateway: method.value, phone: needsPhone.value ? phone.value.trim() : null },
+          method: 'POST', body: { plan: p.code, interval: interval.value, gateway: method.value, phone: needsPhone.value ? phone.value.trim() : null, coupon: couponFor(p) },
         })
         window.location.href = redirect_url
         return
       }
-      const params = await api<CheckoutParams>(`${base.value}/checkout`, { method: 'POST', body: { plan: p.code, interval: interval.value, gateway: 'paddle' } })
+      const params = await api<CheckoutParams>(`${base.value}/checkout`, { method: 'POST', body: { plan: p.code, interval: interval.value, gateway: 'paddle', coupon: couponFor(p) } })
       pickerOpen.value = false
       if (await openCheckout(params) === 'completed') await waitForPlan(p.code)
       return
@@ -155,14 +187,20 @@ async function updateCard() {
 /**
  * ?upgrade=1 opens the picker; ?upgrade=<plan>&interval=&currency= (right after sign-up, or the reminder's
  * "Pay now") opens it on that plan's billing period with a payment method in that currency.
+ * ?coupon=<code> (a link from a campaign) opens it with that code applied.
  */
 function openFromQuery() {
-  const wanted = route.query.upgrade
+  const code = route.query.coupon
+  const wanted = route.query.upgrade ?? (typeof code === 'string' ? '1' : undefined)
   if (typeof wanted !== 'string') return
   const intent = intentFromQuery({ plan: wanted, interval: route.query.interval, currency: route.query.currency })
-  router.replace({ query: { ...route.query, upgrade: undefined, interval: undefined, currency: undefined } })
+  router.replace({ query: { ...route.query, upgrade: undefined, interval: undefined, currency: undefined, coupon: undefined } })
   if (!billing.value?.can_manage) return
   openPicker()
+  if (typeof code === 'string' && code.trim() && !subscribed.value) {
+    couponInput.value = code.trim().slice(0, 40)
+    applyCoupon()
+  }
   if (!intent) return
   if (!subscribed.value) method.value = methodForCurrency(methods.value, intent.currency) ?? method.value
   // After the method, so the periods are the ones its currency offers.
@@ -293,6 +331,18 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
         <label for="plan-phone" class="label">Mobile number</label>
         <input id="plan-phone" v-model="phone" inputmode="tel" autocomplete="tel" class="input mt-1.5 w-full" placeholder="01712345678">
       </div>
+      <div v-if="!subscribed && methods.length" class="mb-5 max-w-sm" data-testid="plan-coupon">
+        <label for="plan-coupon" class="label">Coupon code</label>
+        <p v-if="coupon" class="mt-1.5 flex items-center justify-between gap-3 rounded-xl border border-signal/50 bg-signal/10 px-3 py-2 text-sm" data-testid="plan-coupon-applied">
+          <span><span class="mono font-semibold">{{ coupon.code }}</span> · {{ couponLabel(coupon, fmtMinor) }} your first payment</span>
+          <button type="button" class="text-xs text-muted underline underline-offset-2 hover:text-fg" @click="removeCoupon">Remove</button>
+        </p>
+        <form v-else class="mt-1.5 flex gap-2" @submit.prevent="applyCoupon">
+          <input id="plan-coupon" v-model="couponInput" class="input w-full uppercase placeholder:normal-case" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Have a code?" :aria-invalid="!!couponError" aria-describedby="plan-coupon-error">
+          <button class="btn-ghost shrink-0" :disabled="couponBusy || !couponInput.trim()"><UiSpinner v-if="couponBusy" /> Apply</button>
+        </form>
+        <p v-if="couponError" id="plan-coupon-error" class="mt-1.5 text-xs text-bad" role="alert">{{ couponError }}</p>
+      </div>
       <div class="flex justify-center">
         <div class="inline-flex flex-wrap justify-center rounded-3xl bg-surface-2 p-1 text-sm sm:rounded-full" role="radiogroup" aria-label="Billing interval">
           <button v-for="i in periods" :key="i.interval" type="button" role="radio" :aria-checked="interval === i.interval"
@@ -308,6 +358,10 @@ const gatewayLabel = computed(() => billing.value?.gateways.find(g => g.key === 
             <span v-if="p.custom" class="rounded-full bg-signal/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-signal" data-testid="plan-custom">Custom for you</span>
           </p>
           <p class="mt-1 text-sm text-muted">{{ priceLabel(p) }}</p>
+          <p v-if="couponOff(p) !== null" class="mt-1 text-sm font-medium text-signal" data-testid="plan-first-payment">
+            First payment {{ fmtMinor(amountFor(p)! - couponOff(p)!, currency) }}, then {{ fmtMinor(amountFor(p), currency) }} / {{ perPeriod(interval) }}
+          </p>
+          <p v-else-if="coupon && !subscribed && p.code !== 'free'" class="mt-1 text-xs text-muted">{{ coupon.code }} can't be used with this plan and period.</p>
           <ul class="mt-3 flex-1 space-y-1 text-xs text-muted">
             <li>{{ fmtNumber(p.request_limit) }} requests / month, shared</li>
             <li>{{ containerLimitLabel(p.container_limit) }}</li>

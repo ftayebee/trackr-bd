@@ -53,7 +53,8 @@ class StripeGateway implements PaymentGateway
         return ['ok' => true, 'message' => 'Stripe accepted the secret key.'];
     }
 
-    public function checkout(GatewaySubscription $sub, string $email, string $successUrl, string $cancelUrl): string
+    /** $coupon is a Stripe coupon id (createOneTimeCoupon) to take off the first invoice. */
+    public function checkout(GatewaySubscription $sub, string $email, string $successUrl, string $cancelUrl, ?string $coupon = null): string
     {
         $meta = ['gateway_subscription_id' => (string) $sub->id, 'workspace_id' => (string) $sub->workspace_id];
         $session = $this->send('post', '/checkout/sessions', [
@@ -64,9 +65,23 @@ class StripeGateway implements PaymentGateway
             'line_items' => [['quantity' => 1, 'price_data' => $this->priceData($sub->plan, $sub->interval, $sub->amount_minor)]],
             'metadata' => $meta,
             'subscription_data' => ['metadata' => $meta],
+            ...($coupon ? ['discounts' => [['coupon' => $coupon]]] : []),
         ]);
 
         return $session['url'] ?? throw new GatewayException('Stripe: no checkout URL came back.');
+    }
+
+    /** A Stripe coupon for one checkout: an amount off the first invoice only, usable once and within a day. */
+    public function createOneTimeCoupon(string $code, int $amountOffMinor): string
+    {
+        return $this->send('post', '/coupons', [
+            'name' => "Coupon {$code}",
+            'amount_off' => $amountOffMinor,
+            'currency' => 'usd',
+            'duration' => 'once',
+            'max_redemptions' => 1,
+            'redeem_by' => now()->addDay()->timestamp,
+        ])['id'] ?? throw new GatewayException('Stripe: the coupon could not be created.');
     }
 
     public function retrieve(string $subscriptionId): array

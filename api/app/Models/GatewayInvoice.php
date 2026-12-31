@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 /** One billing period of a gateway subscription: open until a verified payment marks it paid. */
 #[Fillable([
     'gateway_subscription_id', 'workspace_id', 'container_id', 'plan_id', 'interval', 'currency', 'amount_minor',
-    'status', 'period_start', 'period_end', 'due_at', 'paid_at', 'paid_gateway', 'reference',
+    'coupon_code', 'discount_minor', 'status', 'period_start', 'period_end', 'due_at', 'paid_at', 'paid_gateway', 'reference',
 ])]
 #[Hidden(['pay_token'])]
 class GatewayInvoice extends Model
@@ -31,6 +31,7 @@ class GatewayInvoice extends Model
     {
         return [
             'amount_minor' => 'integer',
+            'discount_minor' => 'integer',
             'period_start' => 'datetime',
             'period_end' => 'datetime',
             'due_at' => 'datetime',

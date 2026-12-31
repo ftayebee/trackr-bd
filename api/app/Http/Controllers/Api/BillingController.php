@@ -9,6 +9,7 @@ use App\Models\GatewaySubscription;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Workspace;
+use App\Services\Billing\Coupons;
 use App\Services\Billing\SubscriptionManager;
 use App\Services\Billing\WorkspacePlans;
 use App\Services\Payments\GatewayException;
@@ -33,6 +34,7 @@ class BillingController extends Controller
         private readonly SubscriptionManager $subscriptions,
         private readonly LocalBilling $local,
         private readonly GatewayRegistry $gateways,
+        private readonly Coupons $coupons,
     ) {}
 
     public function show(Request $request, Workspace $workspace)
@@ -45,7 +47,10 @@ class BillingController extends Controller
     public function checkout(Request $request, Workspace $workspace)
     {
         $this->authorize('manageBilling', $workspace);
-        $data = $request->validate(['gateway' => ['nullable', 'string', Rule::in(array_keys(GatewayRegistry::DRIVERS))]]);
+        $data = $request->validate([
+            'gateway' => ['nullable', 'string', Rule::in(array_keys(GatewayRegistry::DRIVERS))],
+            'coupon' => ['nullable', 'string', 'max:40'],
+        ]);
         $gateway = $data['gateway'] ?? 'paddle';
         if ($workspace->isPaying()) {
             return response()->json(['error' => 'already_subscribed', 'message' => 'Your account already has a subscription. Change its plan instead.'], 409);
@@ -53,10 +58,19 @@ class BillingController extends Controller
         if (! $this->offered($gateway)) {
             throw ValidationException::withMessages(['gateway' => 'This payment method is not available.']);
         }
+        // A coupon discounts this first payment only; renewals bill the plan's price.
+        $coupon = filled($data['coupon'] ?? null) ? $this->coupons->resolve($data['coupon'], $workspace) : null;
         if ($gateway === 'paddle') {
             [$plan, $interval] = $this->validated($request, requireInterval: true, intervals: BillingPeriods::USD, workspace: $workspace);
 
-            return $this->paddle(fn () => response()->json($this->subscriptions->checkout($workspace->load('owner'), $plan, $interval)));
+            return $this->paddle(function () use ($workspace, $plan, $interval, $coupon) {
+                $params = $this->subscriptions->checkout($workspace->load('owner'), $plan, $interval, $coupon);
+                if ($coupon) {
+                    AuditLog::record('subscription.checkout_started', $workspace, $workspace, ['plan' => $plan->code, 'interval' => $interval, 'gateway' => 'paddle', 'coupon' => $coupon->code]);
+                }
+
+                return response()->json($params);
+            });
         }
 
         $plan = Plan::where('code', $request->validate(['plan' => ['required', 'string', Rule::exists('plans', 'code')]])['plan'])->firstOrFail();
@@ -65,14 +79,30 @@ class BillingController extends Controller
         $interval = $request->validate(['interval' => ['required', Rule::in($intervals)]])['interval'];
         $workspace->load('owner');
 
-        return $this->gateway(function () use ($request, $workspace, $plan, $interval, $gateway) {
+        return $this->gateway(function () use ($request, $workspace, $plan, $interval, $gateway, $coupon) {
             $url = $gateway === 'stripe'
-                ? $this->local->checkoutStripe($workspace, $plan, $interval, $workspace->billingEmail())
-                : $this->local->checkoutTaka($workspace, $plan, $interval, $gateway, $this->payer($request, $workspace));
-            AuditLog::record('subscription.checkout_started', $workspace, $workspace, ['plan' => $plan->code, 'interval' => $interval, 'gateway' => $gateway]);
+                ? $this->local->checkoutStripe($workspace, $plan, $interval, $workspace->billingEmail(), $coupon)
+                : $this->local->checkoutTaka($workspace, $plan, $interval, $gateway, $this->payer($request, $workspace), $coupon);
+            AuditLog::record('subscription.checkout_started', $workspace, $workspace, array_filter(['plan' => $plan->code, 'interval' => $interval, 'gateway' => $gateway, 'coupon' => $coupon?->code]));
 
             return response()->json(['redirect_url' => $url]);
         });
+    }
+
+    /**
+     * Check a coupon code before checkout. The plan picker works out each plan's first payment from the answer;
+     * checkout works it out again and has the last word.
+     */
+    public function coupon(Request $request, Workspace $workspace)
+    {
+        $this->authorize('manageBilling', $workspace);
+        $code = $request->validate(['code' => ['required', 'string', 'max:40']])['code'];
+        if ($workspace->isPaying()) {
+            throw ValidationException::withMessages(['coupon' => 'Coupon codes are for a first payment. Your account already has a subscription.']);
+        }
+        $coupon = $this->coupons->resolve($code, $workspace);
+
+        return response()->json(['code' => $coupon->code, 'type' => $coupon->type, 'value' => $coupon->value, 'currency' => $coupon->currency]);
     }
 
     public function changePlan(Request $request, Workspace $workspace)

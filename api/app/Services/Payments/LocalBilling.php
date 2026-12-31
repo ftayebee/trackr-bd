@@ -2,6 +2,7 @@
 
 namespace App\Services\Payments;
 
+use App\Models\Coupon;
 use App\Models\GatewayInvoice;
 use App\Models\GatewayPaymentAttempt;
 use App\Models\GatewaySubscription;
@@ -10,6 +11,7 @@ use App\Models\Workspace;
 use App\Notifications\InvoiceIssued;
 use App\Notifications\InvoiceOverdue;
 use App\Notifications\PaymentReceived;
+use App\Services\Billing\Coupons;
 use App\Services\Billing\PlanNotices;
 use App\Services\Billing\WorkspacePlans;
 use App\Services\Payments\Gateways\StripeGateway;
@@ -28,24 +30,37 @@ use Illuminate\Validation\ValidationException;
  */
 class LocalBilling
 {
-    public function __construct(private readonly GatewayRegistry $registry, private readonly WorkspacePlans $plans) {}
+    public function __construct(
+        private readonly GatewayRegistry $registry,
+        private readonly WorkspacePlans $plans,
+        private readonly Coupons $coupons,
+    ) {}
 
-    /** Start a prepaid taka subscription: a pending subscription, its first invoice, and a redirect to pay it. */
-    public function checkoutTaka(Workspace $workspace, Plan $plan, string $interval, string $gateway, Payer $payer): string
+    /**
+     * Start a prepaid taka subscription: a pending subscription, its first invoice, and a redirect to pay it.
+     * A coupon comes off that first invoice only: the subscription keeps the plan's price, which renewals bill.
+     */
+    public function checkoutTaka(Workspace $workspace, Plan $plan, string $interval, string $gateway, Payer $payer, ?Coupon $coupon = null): string
     {
         $this->assertUsable($gateway, 'BDT');
         $amount = $plan->bdtPrice($interval);
         if (! $amount) {
             throw ValidationException::withMessages(['plan' => "{$plan->name} has no taka price for this interval."]);
         }
+        $discount = $coupon ? $this->coupons->discount($coupon, $amount, 'BDT') : 0;
 
-        $attempt = DB::transaction(function () use ($workspace, $plan, $interval, $gateway, $amount) {
+        $attempt = DB::transaction(function () use ($workspace, $plan, $interval, $gateway, $amount, $coupon, $discount) {
             $this->voidPending($workspace);
             $sub = GatewaySubscription::create([
                 'workspace_id' => $workspace->id, 'plan_id' => $plan->id,
                 'interval' => $interval, 'gateway' => $gateway, 'currency' => 'BDT', 'amount_minor' => $amount, 'status' => 'pending',
             ]);
-            $invoice = $this->invoiceFor($sub, $plan, $interval, $amount, now(), now());
+            $invoice = $this->invoiceFor($sub, $plan, $interval, $amount - $discount, now(), now(), $coupon?->code, $discount);
+            if ($coupon) {
+                $this->coupons->reserve($coupon, $workspace, $gateway, 'BDT', $amount, $discount, [
+                    'gateway_subscription_id' => $sub->id, 'gateway_invoice_id' => $invoice->id,
+                ]);
+            }
 
             return $this->newAttempt($invoice, $gateway);
         });
@@ -88,14 +103,15 @@ class LocalBilling
         return $invoice;
     }
 
-    /** Start a Stripe subscription through Checkout; the webhook activates it. */
-    public function checkoutStripe(Workspace $workspace, Plan $plan, string $interval, string $email): string
+    /** Start a Stripe subscription through Checkout; the webhook activates it. A coupon comes off its first invoice only. */
+    public function checkoutStripe(Workspace $workspace, Plan $plan, string $interval, string $email, ?Coupon $coupon = null): string
     {
         $this->assertUsable('stripe', 'USD');
         $amount = $plan->activePrice($interval)?->amount_cents;
         if (! $amount) {
             throw ValidationException::withMessages(['plan' => "{$plan->name} has no price for this interval."]);
         }
+        $discount = $coupon ? $this->coupons->discount($coupon, $amount, 'USD') : 0;
         $sub = DB::transaction(function () use ($workspace, $plan, $interval, $amount) {
             $this->voidPending($workspace);
 
@@ -105,8 +121,16 @@ class LocalBilling
             ]);
         });
         $back = rtrim(config('platform.frontend_url'), '/').'/app/billing';
+        $stripe = app(StripeGateway::class);
+        $stripeCoupon = null;
+        if ($coupon) {
+            $stripeCoupon = $stripe->createOneTimeCoupon($coupon->code, $discount);
+            $this->coupons->reserve($coupon, $workspace, 'stripe', 'USD', $amount, $discount, [
+                'gateway_subscription_id' => $sub->id, 'external_id' => $stripeCoupon,
+            ]);
+        }
 
-        return app(StripeGateway::class)->checkout($sub, $email, "{$back}?payment=paid", "{$back}?payment=canceled");
+        return $stripe->checkout($sub, $email, "{$back}?payment=paid", "{$back}?payment=canceled", $stripeCoupon);
     }
 
     /** Pay an open invoice with any enabled gateway of its currency. */
@@ -184,12 +208,14 @@ class LocalBilling
             'status' => 'active',
             'plan_id' => $invoice->plan_id,
             'interval' => $invoice->interval,
-            'amount_minor' => $invoice->amount_minor,
+            // The plan's price: a coupon took its discount off this invoice only.
+            'amount_minor' => $invoice->amount_minor + $invoice->discount_minor,
             'current_period_start' => $sub->status === 'pending' ? $invoice->period_start : ($sub->current_period_start ?? $invoice->period_start),
             'current_period_end' => $invoice->period_end,
             'grace_ends_at' => null,
         ])->save();
         $this->syncPlan($sub, replaceComp: true);
+        $this->coupons->markRedeemed($sub, $invoice);
         if ($started) {
             // The first payment starts it; renewals do not.
             $plan = $sub->plan()->value('name') ?? 'a plan';
@@ -458,13 +484,15 @@ class LocalBilling
         }
     }
 
-    private function invoiceFor(GatewaySubscription $sub, Plan $plan, string $interval, int $amount, \DateTimeInterface $start, \DateTimeInterface $due): GatewayInvoice
+    /** $amount is what the invoice asks for: the price less $discount, when a coupon ($couponCode) took one off. */
+    private function invoiceFor(GatewaySubscription $sub, Plan $plan, string $interval, int $amount, \DateTimeInterface $start, \DateTimeInterface $due, ?string $couponCode = null, int $discount = 0): GatewayInvoice
     {
         $start = Carbon::instance($start);
 
         return GatewayInvoice::create([
             'gateway_subscription_id' => $sub->id, 'workspace_id' => $sub->workspace_id,
             'plan_id' => $plan->id, 'interval' => $interval, 'currency' => $sub->currency, 'amount_minor' => $amount, 'status' => 'open',
+            'coupon_code' => $couponCode, 'discount_minor' => $discount,
             'period_start' => $start, 'period_end' => $start->copy()->addMonthsNoOverflow(BillingPeriods::months($interval)),
             'due_at' => $due,
         ]);

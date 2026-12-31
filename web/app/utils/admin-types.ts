@@ -235,6 +235,36 @@ export interface AdminAuditEntry extends AuditEntry {
 
 export type PlanRequestStatus = 'new' | 'contacted' | 'won' | 'closed'
 
+/** A coupon code: a discount on a customer's first payment. */
+export interface AdminCoupon {
+  id: number
+  code: string
+  note: string | null
+  type: 'percent' | 'fixed'
+  /** percent: 1 to 99; fixed: minor units of its currency. */
+  value: number
+  currency: 'BDT' | 'USD' | null
+  label: string
+  max_redemptions: number | null
+  redeemed_count: number
+  new_customers_only: boolean
+  active: boolean
+  starts_at: string | null
+  expires_at: string | null
+  state: 'live' | 'scheduled' | 'expired' | 'used_up' | 'off'
+  created_at: string
+  redemptions?: {
+    id: number
+    workspace: { id: string, name: string } | null
+    gateway: string
+    currency: string
+    full_minor: number
+    discount_minor: number
+    invoice: { id: number, number: string | null } | null
+    redeemed_at: string
+  }[]
+}
+
 /** A custom plan request from the pricing page. */
 export interface AdminPlanRequest {
   id: number

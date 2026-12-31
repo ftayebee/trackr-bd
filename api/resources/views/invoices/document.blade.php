@@ -166,7 +166,7 @@
           @if ($period)<p class="detail">Period: {{ $period }}</p>@endif
         </td>
         <td style="color:#1c2b51;">{{ $billing }}</td>
-        <td class="num amount">{{ $amount }}</td>
+        <td class="num amount">{{ $subtotal }}</td>
       </tr>
       @if ($includes)
         <tr class="included">
@@ -209,7 +209,10 @@
       </td>
       <td style="width:44%;">
         <table class="totals">
-          <tr><td class="k">Subtotal</td><td class="v">{{ $amount }}</td></tr>
+          <tr><td class="k">Subtotal</td><td class="v">{{ $subtotal }}</td></tr>
+          @if ($discount)
+            <tr><td class="k">Coupon {{ $invoice->coupon_code }}</td><td class="v">&minus; {{ $discount }}</td></tr>
+          @endif
           <tr><td class="k">{{ $paid ? 'Amount paid' : 'Amount due' }}</td><td class="v">{{ $amount }}</td></tr>
         </table>
         <table class="total-box">

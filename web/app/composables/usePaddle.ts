@@ -48,6 +48,7 @@ export function usePaddle() {
         items: [{ priceId: p.price_id, quantity: 1 }],
         customer: { id: p.customer_id },
         customData: p.custom_data,
+        ...(p.discount_id ? { discountId: p.discount_id } : {}),
         settings: { displayMode: 'overlay', theme: 'dark', allowLogout: false },
       })
     })

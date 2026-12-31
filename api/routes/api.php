@@ -92,6 +92,7 @@ Route::prefix('v1')->group(function () {
         Route::controller(BillingController::class)->prefix('workspaces/{workspace}/plan')->group(function () {
             Route::get('/', 'show');
             Route::post('checkout', 'checkout')->middleware('throttle:20,1');
+            Route::post('coupon', 'coupon')->middleware('throttle:10,1');
             Route::post('change', 'changePlan')->middleware('throttle:10,1');
             Route::post('cancel', 'cancel')->middleware('throttle:10,1');
             Route::post('resume', 'resume')->middleware('throttle:10,1');

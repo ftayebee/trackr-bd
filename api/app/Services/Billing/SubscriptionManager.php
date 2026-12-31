@@ -2,6 +2,7 @@
 
 namespace App\Services\Billing;
 
+use App\Models\Coupon;
 use App\Models\Plan;
 use App\Models\PlanPrice;
 use App\Models\Subscription;
@@ -23,16 +24,41 @@ class SubscriptionManager
     /** Downgrades are swapped this long before the renewal, so the renewal bills the new price. */
     public const SCHEDULE_LEAD_MINUTES = 60;
 
-    public function __construct(private readonly BillingAccounts $accounts, private readonly SubscriptionMapper $mapper) {}
+    public function __construct(
+        private readonly BillingAccounts $accounts,
+        private readonly SubscriptionMapper $mapper,
+        private readonly Coupons $coupons,
+        private readonly PaddleClient $paddle,
+    ) {}
 
-    /** What Paddle.js needs to open a checkout for this account. */
-    public function checkout(Workspace $workspace, Plan $plan, string $interval): array
+    /**
+     * What Paddle.js needs to open a checkout for this account. A coupon becomes a Paddle discount made for this
+     * checkout: it applies to the first bill only (recur: false), once, and for this price.
+     */
+    public function checkout(Workspace $workspace, Plan $plan, string $interval, ?Coupon $coupon = null): array
     {
         $price = $this->priceFor($plan, $interval);
+        $discountMinor = $coupon ? $this->coupons->discount($coupon, (int) $price->amount_cents, 'USD') : 0;
         $account = $this->accounts->forWorkspace($workspace);
         $customer = $account->createAsCustomer();
+        $discountId = null;
+        if ($coupon) {
+            $discountId = $this->paddle->createDiscount([
+                'description' => "Coupon {$coupon->code}: {$workspace->name}",
+                'enabled_for_checkout' => true,
+                'recur' => false,
+                'usage_limit' => 1,
+                'expires_at' => now()->addDay()->toIso8601ZuluString(),
+                'restrict_to' => [$price->paddle_price_id],
+                ...($coupon->type === 'percent'
+                    ? ['type' => 'percentage', 'amount' => (string) $coupon->value]
+                    : ['type' => 'flat', 'amount' => (string) $coupon->value, 'currency_code' => 'USD']),
+            ])['id'] ?? throw new PaddleException('Paddle did not return the discount.');
+            $this->coupons->reserve($coupon, $workspace, 'paddle', 'USD', (int) $price->amount_cents, $discountMinor, ['external_id' => $discountId]);
+        }
 
         return [
+            'discount_id' => $discountId,
             'client_token' => (string) config('cashier.client_side_token'),
             'environment' => config('cashier.sandbox') ? 'sandbox' : 'production',
             'price_id' => $price->paddle_price_id,

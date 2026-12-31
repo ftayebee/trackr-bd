@@ -49,6 +49,12 @@ class PaddleClient
         return $this->send('patch', "/prices/{$id}", ['status' => 'archived']);
     }
 
+    /** A discount a checkout can apply by its id. */
+    public function createDiscount(array $body): array
+    {
+        return $this->send('post', '/discounts', $body);
+    }
+
     public function createCustomer(string $email, ?string $name = null): array
     {
         return $this->send('post', '/customers', array_filter(['email' => $email, 'name' => $name]));

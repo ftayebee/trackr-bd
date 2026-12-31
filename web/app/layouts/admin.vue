@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, CreditCard, Inbox, MailPlus, LayoutDashboard, LayoutGrid, ScrollText, Settings2, Wallet } from 'lucide-vue-next'
+import { Building2, CreditCard, Inbox, MailPlus, LayoutDashboard, LayoutGrid, ScrollText, Settings2, TicketPercent, Wallet } from 'lucide-vue-next'
 import type { ShellNavSection } from '~/components/app/AppShell.vue'
 
 const sections: ShellNavSection[] = [
@@ -27,6 +27,7 @@ const sections: ShellNavSection[] = [
       { to: '/admin/invoices', label: 'Invoices', icon: CreditCard },
       { to: '/admin/plans', label: 'Plans & pricing', icon: CreditCard },
       { to: '/admin/plan-requests', label: 'Plan requests', icon: Inbox },
+      { to: '/admin/coupons', label: 'Coupons', icon: TicketPercent },
       { to: '/admin/payment-gateways', label: 'Payment gateways', icon: Wallet },
     ],
   },

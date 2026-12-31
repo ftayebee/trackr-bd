@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuditLogAdminController;
 use App\Http\Controllers\Admin\ContainerAdminController;
+use App\Http\Controllers\Admin\CouponAdminController;
 use App\Http\Controllers\Admin\CustomerAdminController;
 use App\Http\Controllers\Admin\CustomerInviteAdminController;
 use App\Http\Controllers\Admin\DomainAdminController;
@@ -127,6 +128,14 @@ Route::controller(PlanRequestAdminController::class)->prefix('plan-requests')->g
     Route::get('/', 'index');
     Route::patch('{planRequest}', 'update');
     Route::delete('{planRequest}', 'destroy');
+});
+
+Route::controller(CouponAdminController::class)->prefix('coupons')->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'store');
+    Route::get('{coupon}', 'show');
+    Route::put('{coupon}', 'update');
+    Route::delete('{coupon}', 'destroy');
 });
 
 Route::controller(SubscriptionAdminController::class)->prefix('subscriptions')->group(function () {

@@ -211,6 +211,8 @@ export interface CheckoutParams {
   customer_id: string
   email: string
   custom_data: Record<string, string | number>
+  /** The Paddle discount made for a coupon code: it applies to the first bill only. */
+  discount_id?: string | null
 }
 
 export interface Invoice {

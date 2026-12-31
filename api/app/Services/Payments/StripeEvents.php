@@ -6,6 +6,7 @@ use App\Models\GatewayInvoice;
 use App\Models\GatewaySubscription;
 use App\Notifications\PaymentFailed;
 use App\Notifications\PaymentReceived;
+use App\Services\Billing\Coupons;
 use App\Services\Billing\WorkspacePlans;
 use App\Services\Payments\Gateways\StripeGateway;
 use App\Support\Money;
@@ -24,6 +25,7 @@ class StripeEvents
         private readonly StripeGateway $stripe,
         private readonly LocalBilling $billing,
         private readonly WorkspacePlans $plans,
+        private readonly Coupons $coupons,
     ) {}
 
     public function apply(array $event): void
@@ -95,6 +97,7 @@ class StripeEvents
             $sub->current_period_end = $end;
         }
         $sub->forceFill(['status' => 'active'])->save();
+        $this->coupons->markRedeemed($sub, $record);
         $workspace = $sub->workspace;
         if ($workspace && $workspace->billing_state === 'past_due') {
             $workspace->forceFill(['billing_state' => null])->save();

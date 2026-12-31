@@ -7,6 +7,7 @@ use App\Models\BillingAccount;
 use App\Models\Subscription;
 use App\Models\Workspace;
 use App\Notifications\PaymentFailed;
+use App\Services\Billing\Coupons;
 use App\Services\Billing\SubscriptionMapper;
 use App\Services\Billing\TransactionLinker;
 use App\Support\PlatformEvents;
@@ -36,6 +37,9 @@ class ApplySubscriptionEvent
             $payload['data']['custom_data'] ?? [],
             Carbon::parse($payload['occurred_at'] ?? now())->utc(),
         );
+        if ($event instanceof SubscriptionCreated) {
+            app(Coupons::class)->markRedeemedByPaddle($sub->refresh(), $payload['data']['discount']['id'] ?? null);
+        }
     }
 
     public function handleTransactionCompleted(TransactionCompleted $event): void

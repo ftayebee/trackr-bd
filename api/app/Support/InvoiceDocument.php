@@ -122,6 +122,9 @@ class InvoiceDocument
             'paid' => in_array($invoice->status, ['paid', 'paid_late'], true),
             'method' => $method,
             'amount' => Money::format($invoice->amount_minor, $invoice->currency),
+            // A coupon takes its discount off the first invoice: the line shows the plan's price, the total what is paid.
+            'subtotal' => Money::format($invoice->amount_minor + $invoice->discount_minor, $invoice->currency),
+            'discount' => $invoice->discount_minor ? Money::format($invoice->discount_minor, $invoice->currency) : null,
             'period' => $invoice->period_start
                 ? $invoice->period_start->toFormattedDateString().($invoice->period_end ? ' to '.$invoice->period_end->toFormattedDateString() : ' onwards')
                 : null,
