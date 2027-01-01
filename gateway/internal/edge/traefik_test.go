@@ -41,6 +41,20 @@ func TestTraefikConfigRoutesApprovedCustomDomains(t *testing.T) {
 	}
 }
 
+// Traefik ranks routers by rule length unless told otherwise. Another stack on the same
+// Traefik with a longer wildcard rule for the customer's parent domain would take the
+// connection, and the gateway would never see the handshake that issues the certificate.
+func TestTraefikCustomDomainOutranksLongerWildcardRules(t *testing.T) {
+	const host = "data.shop.example"
+	otherStack := "HostSNI(`shop.example`) || HostSNIRegexp(`^[a-z0-9-]+\\.shop\\.example$`)"
+
+	routers := TraefikConfig([]string{host}, opt)["tcp"].(map[string]any)["routers"].(map[string]any)
+	priority, _ := routers[routerName(host)].(map[string]any)["priority"].(int)
+	if priority <= len(otherStack) {
+		t.Fatalf("priority = %d: a wildcard rule of length %d on the same Traefik would win", priority, len(otherStack))
+	}
+}
+
 func TestTraefikConfigStableRouterNames(t *testing.T) {
 	a := TraefikConfig([]string{"a.example", "b.example"}, opt)["tcp"].(map[string]any)["routers"].(map[string]any)
 	b := TraefikConfig([]string{"b.example", "a.example"}, opt)["tcp"].(map[string]any)["routers"].(map[string]any)

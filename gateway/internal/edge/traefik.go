@@ -40,6 +40,13 @@ const (
 	serviceName      = "trackr-gateway-tls"
 	transportName    = "trackr-proxy"
 	staticRouterName = "trackr-static"
+
+	// customHostPriority ranks a customer domain's router above any rule Traefik sorts by
+	// its default, the rule's length. Without it a longer rule from another stack on the
+	// same Traefik (a wildcard for the customer's parent domain) takes the connection, and
+	// the gateway never sees the handshake that issues the certificate. An approved host
+	// is an exact name whose DNS the control plane verified, so it is the most specific match.
+	customHostPriority = 100000
 )
 
 // CheckStaticRule validates GW_TRAEFIK_STATIC_RULE. Empty means no static router.
@@ -85,7 +92,9 @@ func TraefikConfig(hosts []string, opt TraefikOptions) map[string]any {
 		if skipped(host, opt.Skip) || !validHost(host) {
 			continue
 		}
-		routers[routerName(host)] = router(fmt.Sprintf("HostSNI(`%s`)", host))
+		r := router(fmt.Sprintf("HostSNI(`%s`)", host))
+		r["priority"] = customHostPriority
+		routers[routerName(host)] = r
 	}
 	if opt.StaticRule != "" {
 		routers[staticRouterName] = router(opt.StaticRule)
